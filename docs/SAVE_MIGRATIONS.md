@@ -46,3 +46,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.17.0: sem mudança no save (polimento visual).
 - 0.18.0: sem mudança no save (somente gráficos).
 - 0.19.0: sem mudança de SAVE_VERSION. Designs ganham chaves opcionais: cor 'custom:rrggbb', cam_x/cam_y e logo_x/logo_y (ausentes = posição padrão).
+- 0.20.0: sem mudança de SAVE_VERSION nem de designs. Visão técnica é só visual; assets externos entram por tools/empire_asset_forge (catálogo separado do save).

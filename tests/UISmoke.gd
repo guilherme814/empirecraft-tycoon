@@ -371,6 +371,7 @@ func _ready() -> void:
 	await test_touch_scroll()
 	test_save_slots()
 	test_position_pad()
+	test_exploded_view()
 	print("UI smoke: %s" % ("OK" if failures == 0 else "%d falha(s)" % failures))
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -391,6 +392,29 @@ func test_position_pad() -> void:
 	ok(pc.distance_to(pl) > 10.0, "alças da câmera e do logo em posições diferentes")
 	ok(pad._rect().has_point(pc) and pad._rect().has_point(pl), "alças ficam dentro do aparelho")
 	pad.free()
+
+func test_exploded_view() -> void:
+	var x := DeviceExploded.new()
+	var specs := {"battery": 80, "camera": 99, "display": 70}
+	x.build(specs, {"w": 5, "h": 5, "parts": {"battery": "poly"}})
+	x.set_explode(1.0)
+	ok(x._layers.size() == 5 and x._labels.size() == 5, "visão técnica tem 5 camadas com etiqueta")
+	var zs: Array = []
+	for L in x._layers:
+		zs.append((L.node as Node3D).position.z)
+	ok(zs[0] < zs[1] and zs[1] < zs[2] and zs[2] < zs[3] and zs[3] < zs[4], "camadas se afastam em ordem (traseira → tela)")
+	x.set_explode(0.0)
+	ok(absf((x._layers[4].node as Node3D).position.z - (x._layers[0].node as Node3D).position.z) < 0.1, "montado: camadas coladas")
+	ok((x._labels[2] as Label3D).text.contains("Li-polímero") or (x._labels[2] as Label3D).text.contains("polímero"), "etiqueta da bateria mostra a peça escolhida")
+	x.free()
+	var v := DeviceViewer.new()
+	add_child(v)
+	v.set_device("phone", specs, 1.0, {})
+	v.set_internals(true)
+	ok(v._internals, "visualizador liga a visão técnica no smartphone")
+	v.set_device("watch", specs, 1.0, {})
+	ok(not v._internals, "relógio não tem visão técnica")
+	v.queue_free()
 
 func test_save_slots() -> void:
 	var camp := Company.new(21)

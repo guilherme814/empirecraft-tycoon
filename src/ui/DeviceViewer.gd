@@ -10,6 +10,12 @@ var _t: float = 0.0
 var _cam: Camera3D
 var _pivot: Node3D
 var _model: DeviceModel
+var _exploded: DeviceExploded
+var _internals: bool = false     # visão técnica ligada
+var _e: float = 0.0              # 0 = montado, 1 = explodido (anima)
+var _cat_now: String = "phone"
+var _tech_btn: Button
+var _cam_base: Vector3 = Vector3(0, 0.15, 4.0)
 var _shadow: MeshInstance3D
 var _sweep: OmniLight3D
 var _key: String = ""
@@ -150,12 +156,33 @@ func _ready() -> void:
 	_vp.add_child(_pivot)
 	_model = DeviceModel.new()
 	_pivot.add_child(_model)
+	_exploded = DeviceExploded.new()
+	_exploded.visible = false
+	_pivot.add_child(_exploded)
 	_place_camera("phone")
 	gui_input.connect(_on_gui_input)
+	_tech_btn = UI.button("Visão técnica", _toggle_internals, "normal", 64, 280)
+	_tech_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_tech_btn.offset_left = -300.0
+	_tech_btn.offset_top = -84.0
+	_tech_btn.offset_right = -16.0
+	_tech_btn.offset_bottom = -16.0
+	_tech_btn.visible = false
+	add_child(_tech_btn)
+
+func _toggle_internals() -> void:
+	set_internals(not _internals)
+
+## Liga/desliga a visão explodida (só smartphone). A transição é animada em _process.
+func set_internals(on: bool) -> void:
+	_internals = on and _cat_now == "phone"
+	if _tech_btn != null:
+		_tech_btn.text = "Ver aparelho" if _internals else "Visão técnica"
 
 func _place_camera(cat: String) -> void:
 	var dist := DeviceModel.camera_distance(cat)
-	_cam.position = Vector3(0, 0.15, dist)
+	_cam_base = Vector3(0, 0.15, dist)
+	_cam.position = _cam_base * (1.0 + 0.55 * _e)
 	_cam.look_at(Vector3(0, 0, 0), Vector3.UP)
 
 ## quality_ratio = qualidade / expectativa do mercado (define o acabamento).
@@ -166,6 +193,13 @@ func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Di
 		return
 	_key = k
 	_model.build(cat, specs, quality_ratio, design)
+	_cat_now = cat
+	if _tech_btn != null:
+		_tech_btn.visible = cat == "phone"
+	if cat != "phone":
+		_internals = false
+	else:
+		_exploded.build(specs, design)
 	_shadow.position = Vector3(0, _model.floor_y - 0.05, 0)
 	if _ring != null:
 		_ring.position = Vector3(0, _model.floor_y - 0.045, 0)
@@ -185,7 +219,16 @@ func _process(delta: float) -> void:
 		_idle -= delta
 	elif spin_speed != 0.0:
 		_yaw += delta * spin_speed
-	_pivot.rotation = Vector3(_pitch, _yaw, 0)
+	var target := 1.0 if _internals else 0.0
+	if not is_equal_approx(_e, target):
+		_e = move_toward(_e, target, delta * 1.6)
+		_exploded.set_explode(_e)
+		_model.visible = _e <= 0.001
+		_exploded.visible = _e > 0.001
+		_cam.position = _cam_base * (1.0 + 0.55 * _e)
+		if _tech_btn != null:
+			_tech_btn.text = "Ver aparelho" if _internals else "Visão técnica"
+	_pivot.rotation = Vector3(_pitch + 0.22 * _e, _yaw, 0)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
