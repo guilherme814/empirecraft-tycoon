@@ -86,6 +86,22 @@ func poly(pts: PackedVector2Array, center: Vector3, scale: float, color: Color) 
 	for i in range(0, tri.size(), 3):
 		_i.append_array(PackedInt32Array([k + tri[i], k + tri[i + 2], k + tri[i + 1]]))
 
+## Acrescenta um modelo externo já "assado" por AssetCatalog.baked(): continua sendo uma única malha com
+## cor por vértice (mesmo material do resto do cenário), sem nós extras por móvel. `tints` troca a cor de
+## um material pelo nome (ex.: {"Madeira": cor_da_mesa}).
+func add_baked(parts: Array, xf: Transform3D, tints: Dictionary = {}) -> void:
+	var nb := xf.basis.inverse().transposed()
+	for p in parts:
+		var col: Color = tints.get(p.name, p.color)
+		var k := _v.size()
+		for v in p.verts:
+			_v.append(xf * v)
+			_c.append(col)
+		for nn in p.normals:
+			_n.append((nb * nn).normalized())
+		for i in p.indices:
+			_i.append(k + i)
+
 func build() -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if _v.is_empty():

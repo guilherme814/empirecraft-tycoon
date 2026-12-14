@@ -1,5 +1,63 @@
 {
-  "assets": {},
-  "credits": [],
+  "assets": {
+    "office_chair_executive": {
+      "category": "office",
+      "credit": "Cadeira executiva — Projeto Device Empire (Original)",
+      "name": "Cadeira executiva",
+      "path": "res://assets/models/office/office_chair_executive.glb"
+    },
+    "office_desk_modern": {
+      "category": "office",
+      "credit": "Mesa moderna — Projeto Device Empire (Original)",
+      "name": "Mesa moderna",
+      "path": "res://assets/models/office/office_desk_modern.glb"
+    },
+    "office_monitor": {
+      "category": "office",
+      "credit": "Monitor — Projeto Device Empire (Original)",
+      "name": "Monitor",
+      "path": "res://assets/models/office/office_monitor.glb"
+    },
+    "smartphone_premium": {
+      "category": "device",
+      "credit": "Smartphone premium — Projeto Device Empire (Original)",
+      "name": "Smartphone premium",
+      "path": "res://assets/models/devices/smartphone_premium.glb"
+    }
+  },
+  "credits": [
+    {
+      "attribution_required": false,
+      "author": "Projeto Device Empire",
+      "id": "office_chair_executive",
+      "license": "Original",
+      "name": "Cadeira executiva",
+      "url": "local"
+    },
+    {
+      "attribution_required": false,
+      "author": "Projeto Device Empire",
+      "id": "office_desk_modern",
+      "license": "Original",
+      "name": "Mesa moderna",
+      "url": "local"
+    },
+    {
+      "attribution_required": false,
+      "author": "Projeto Device Empire",
+      "id": "office_monitor",
+      "license": "Original",
+      "name": "Monitor",
+      "url": "local"
+    },
+    {
+      "attribution_required": false,
+      "author": "Projeto Device Empire",
+      "id": "smartphone_premium",
+      "license": "Original",
+      "name": "Smartphone premium",
+      "url": "local"
+    }
+  ],
   "schema": 1
 }

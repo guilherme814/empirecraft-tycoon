@@ -11,6 +11,7 @@ const PATH := "res://assets/manifests/game_catalog.json"
 static var _entries: Dictionary = {}
 static var _credits: Array = []
 static var _loaded: bool = false
+static var _baked: Dictionary = {}
 
 ## Interpreta o texto do manifesto. Devolve {} se estiver malformado (o jogo segue sem assets externos).
 static func parse(text: String) -> Dictionary:
@@ -81,3 +82,48 @@ static func instantiate(id: String) -> Node3D:
 	var wrap := Node3D.new()   # raiz que não é Node3D: embrulha para poder posicionar
 	wrap.add_child(node)
 	return wrap
+
+## Geometria do modelo "assada" (vértices já no espaço da raiz, uma entrada por material) para juntar
+## na malha única do cenário com MeshBuilder.add_baked(). Materiais chamados "Tela" ficam de fora porque
+## o jogo desenha as telas por conta própria. Lista vazia se o asset não existe/não foi importado.
+static func baked(id: String) -> Array:
+	if _baked.has(id):
+		return _baked[id]
+	var out: Array = []
+	var root := instantiate(id)
+	if root != null:
+		_collect(root, Transform3D.IDENTITY, out)
+		root.free()
+	_baked[id] = out
+	return out
+
+static func _collect(n: Node, xf: Transform3D, out: Array) -> void:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var mesh: Mesh = (n as MeshInstance3D).mesh
+		var nb := t.basis.inverse().transposed()
+		for s in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(s)
+			var mname := mat.resource_name if mat != null else ""
+			if mname == "Tela":
+				continue
+			var arrays := mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			if idx.is_empty():
+				for i in verts.size():
+					idx.append(i)
+			var tv := PackedVector3Array()
+			var tn := PackedVector3Array()
+			for i in verts.size():
+				tv.append(t * verts[i])
+				tn.append((nb * norms[i]).normalized())
+			var col := Color.WHITE
+			if mat is BaseMaterial3D:
+				col = (mat as BaseMaterial3D).albedo_color
+			out.append({"name": mname, "color": col, "verts": tv, "normals": tn, "indices": idx})
+	for ch in n.get_children():
+		_collect(ch, t, out)

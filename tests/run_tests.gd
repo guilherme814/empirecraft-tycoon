@@ -1228,3 +1228,17 @@ func test_asset_catalog() -> void:
 	check(AssetCatalog.ids().is_empty(), "manifesto quebrado deixa o catálogo vazio sem travar")
 	AssetCatalog.load_manifest(true)
 	check(FileAccess.file_exists(AssetCatalog.PATH), "game_catalog.json existe no projeto")
+	# pacote 01 (originais aprovados): precisa ter sido importado e "assar" em geometria utilizável
+	for id in ["office_desk_modern", "office_chair_executive", "office_monitor", "smartphone_premium"]:
+		check(AssetCatalog.has_asset(id), "%s está no catálogo do jogo" % id)
+		var parts := AssetCatalog.baked(id)
+		var tris := 0
+		var has_screen := false
+		for p in parts:
+			tris += p.indices.size() / 3
+			has_screen = has_screen or p.name == "Tela"
+		check(tris > 50 and tris < 30000, "%s assado com triângulos plausíveis (%d)" % [id, tris])
+		check(not has_screen, "%s: material Tela fica de fora (o jogo desenha as telas)" % id)
+	var mb := MeshBuilder.new()
+	mb.add_baked(AssetCatalog.baked("office_desk_modern"), Transform3D.IDENTITY, {"Madeira": Color.RED})
+	check(mb.vertex_count() > 50, "MeshBuilder junta o modelo externo na malha única")

@@ -22,6 +22,16 @@ Depois, abra o projeto no Godot para importar o GLB e use `AssetCatalog.instanti
 (`src/core/AssetCatalog.gd`). Se o id não existir ou o arquivo não estiver importado, devolve `null` e a
 cena continua com o modelo procedural.
 
+## Pacote 01 (obra original)
+`models/make_pack_01.py` gera, sem Blender, quatro GLB originais (licença `Original`): `smartphone_premium`,
+`office_desk_modern`, `office_chair_executive` e `office_monitor` (tela no nó `Screen`, material `Tela`).
+Medidas em metros, pivô no centro (celular) ou na base (móveis), frente em +Z, materiais nomeados em português.
+O kit (`models/glb_kit.py`) é a fonte desses modelos: para mudar um, edite o script, gere de novo
+(`make_pack_01.py --out /tmp/x`), troque o arquivo em `assets/` e rode `eaf.py approve ID` para gravar o novo hash.
+No escritório, a mesa e a cadeira executiva entram na malha única do cenário (`AssetCatalog.baked()` +
+`MeshBuilder.add_baked()`), sem custo extra de desenho. Monitor e smartphone já estão aprovados e importados,
+mas ainda não são usados em cena.
+
 ## Categorias e orçamentos iniciais (a validar no aparelho, não são limites universais)
 | Categoria | Pasta | Triângulos | Textura |
 |---|---|---|---|

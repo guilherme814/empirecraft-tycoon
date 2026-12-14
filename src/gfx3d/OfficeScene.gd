@@ -781,6 +781,12 @@ func _chair(f: MeshBuilder, pos: Vector3, yaw: float, col: Color, kind: String =
 	# `yaw` aponta para onde a pessoa olha; o encosto fica atrás
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
+	if kind == "executive":
+		var parts := AssetCatalog.baked("office_chair_executive")
+		if not parts.is_empty():
+			# o modelo olha para +Z (encosto em -Z); no jogo o encosto fica em +back → gira yaw + PI
+			f.add_baked(parts, Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * 0.66), pos))
+			return
 	var c := col
 	var bh := 0.42
 	if kind == "executive":
@@ -825,9 +831,15 @@ func _pod(f: MeshBuilder, pod: Dictionary) -> void:
 	for si in 2:
 		var s := 1.0 if si == 0 else -1.0
 		# mesa
-		f.box(Vector3(cx, 0.49, cz + s * 0.43), Vector3(1.7, 0.05, 0.76), dcol, 0.0, 0.0)
-		f.box(Vector3(cx - 0.8, 0.245, cz + s * 0.43), Vector3(0.05, 0.49, 0.66), dedge)
-		f.box(Vector3(cx + 0.8, 0.245, cz + s * 0.43), Vector3(0.05, 0.49, 0.66), dedge)
+		var desk_parts := AssetCatalog.baked("office_desk_modern")
+		if not desk_parts.is_empty():
+			# modelo externo aprovado: 1,6 x 0,75 m, tampo a 0,74 m → ajusta para o tamanho do jogo (tampo em 0,515)
+			var dxf := Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI).scaled(Vector3(1.0625, 0.696, 1.013)), Vector3(cx, 0.0, cz + s * 0.43))
+			f.add_baked(desk_parts, dxf, {"Madeira": dcol})
+		else:
+			f.box(Vector3(cx, 0.49, cz + s * 0.43), Vector3(1.7, 0.05, 0.76), dcol, 0.0, 0.0)
+			f.box(Vector3(cx - 0.8, 0.245, cz + s * 0.43), Vector3(0.05, 0.49, 0.66), dedge)
+			f.box(Vector3(cx + 0.8, 0.245, cz + s * 0.43), Vector3(0.05, 0.49, 0.66), dedge)
 		# monitor(es) (moldura); a tela acesa vem em _build_screens
 		for md in _monitors(prof):
 			var mx := cx + float(md[0])
