@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_presentations()
 	test_acquisitions()
 	test_custom_color()
+	test_asset_catalog()
 	test_chip_realism()
 	if failures.is_empty():
 		print("ALL TESTS PASSED")
@@ -1212,3 +1213,18 @@ func test_custom_color() -> void:
 	dm.free()
 	cp.free()
 
+
+func test_asset_catalog() -> void:
+	var good := '{"schema":1,"assets":{"office_desk_01":{"name":"Mesa","category":"office","path":"res://assets/models/office/office_desk_01.glb"},"fuga":{"path":"res://../etc/passwd"}},"credits":[{"id":"office_desk_01"}]}'
+	AssetCatalog.set_manifest_for_test(good)
+	check(AssetCatalog.has_asset("office_desk_01"), "catálogo reconhece asset aprovado")
+	check(AssetCatalog.path_of("office_desk_01").ends_with("office_desk_01.glb"), "catálogo devolve o caminho")
+	check(not AssetCatalog.has_asset("fuga"), "caminho fora de res://assets/ é ignorado")
+	check(AssetCatalog.ids("office") == ["office_desk_01"] and AssetCatalog.ids("store").is_empty(), "lista por categoria")
+	check(AssetCatalog.credits().size() == 1, "créditos disponíveis")
+	check(AssetCatalog.instantiate("office_desk_01") == null, "arquivo ainda não importado vira null (jogo usa o modelo procedural)")
+	check(AssetCatalog.instantiate("nao_existe") == null, "id desconhecido vira null")
+	AssetCatalog.set_manifest_for_test("isto não é json")
+	check(AssetCatalog.ids().is_empty(), "manifesto quebrado deixa o catálogo vazio sem travar")
+	AssetCatalog.load_manifest(true)
+	check(FileAccess.file_exists(AssetCatalog.PATH), "game_catalog.json existe no projeto")

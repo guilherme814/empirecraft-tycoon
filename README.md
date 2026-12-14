@@ -10,7 +10,7 @@ Inspirado na linhagem dos tycoons de PC (Game Dev Tycoon, Devices Tycoon), redes
 poucas telas, alvos grandes, **automação nativa** (contratar até lotar, treinar todos, pesquisar tudo)
 e economia pensada para sessões curtas.
 
-## Estado atual (v0.4)
+## Estado atual (v0.19)
 Loop jogável completo: **Equipe → Pesquisa → Produto → Testes → Lançamento → Avaliações → Vendas → Mercado**,
 com marketing, feedback de clientes e equipe, chips próprios, SO próprio e **lealdade à marca** (fãs compram no dia 1).
 Veja [docs/DESIGN.md](docs/DESIGN.md) para as regras, a arquitetura e o roteiro.
@@ -26,6 +26,12 @@ godot --headless --path . --script res://tests/run_tests.gd   # simulação (sem
 godot --headless --path . res://tests/UISmoke.tscn            # interface
 godot --headless --path . --script res://tests/bot_balance.gd -- 3   # bot joga 3 anos e imprime a economia
 ```
+
+## Asset Forge (assets 3D externos)
+Modelos, texturas e áudios externos passam pelo **Empire Asset Forge** (`tools/empire_asset_forge`): catálogo
+com licença, validação de formato/orçamento/hash e manifesto que o jogo lê por id (`AssetCatalog`).
+Veja [tools/empire_asset_forge/README.md](tools/empire_asset_forge/README.md). Créditos em
+[docs/CREDITS_ASSETS.md](docs/CREDITS_ASSETS.md).
 
 ## APK
 O GitHub Actions (`.github/workflows/build.yml`) roda os testes e gera o APK. O build mais recente fica

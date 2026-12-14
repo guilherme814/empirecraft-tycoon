@@ -20,6 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Asset Forge (testes e validação do catálogo de assets)
+        run: |
+          python3 -m unittest discover -s tools/empire_asset_forge/tests
+          python3 tools/empire_asset_forge/validators/validate_assets.py
+          python3 tools/empire_asset_forge/eaf.py export
+          git diff --exit-code -- assets/manifests docs/CREDITS_ASSETS.md || { echo "::error::game_catalog.json/CREDITS desatualizados: rode 'python3 tools/empire_asset_forge/eaf.py export' e faça commit"; exit 1; }
+
       - name: Baixar Godot
         run: |
           mkdir -p godot && cd godot

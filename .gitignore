@@ -10,3 +10,12 @@ build/
 # Segredos (nunca no repositório)
 api_config.json
 .env
+
+# Asset Forge: relatórios gerados e pastas de trabalho
+tools/empire_asset_forge/reports/*
+!tools/empire_asset_forge/reports/.gitkeep
+tools/empire_asset_forge/incoming/*
+!tools/empire_asset_forge/incoming/.gitkeep
+tools/empire_asset_forge/rejected/*
+!tools/empire_asset_forge/rejected/.gitkeep
+__pycache__/
