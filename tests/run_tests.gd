@@ -791,6 +791,10 @@ func test_retail_operations() -> void:
 	check(p.stock < before_stock, "loja recebe estoque físico do centro de distribuição")
 	check(Stores.inventory_total(c, p.id) > 0 and Stores.store_inventory_total(c, int(store.id)) > 0, "estoque físico é rastreado por produto e por loja")
 	check(Stores.inventory_value(c) > 0.0 and Logistics.value(c) >= Stores.inventory_value(c), "estoque em lojas integra o valor do inventário")
+	check(Stores.est_revenue(c, store) > 0.0, "previsão de receita usa a demanda local e o mix de produtos")
+	check(is_finite(Stores.est_net(c, store)), "previsão líquida da loja é um valor finito")
+	var total_stock_expected := p.stock + Stores.inventory_total(c, p.id)
+	check(Logistics.total_stock(c) >= total_stock_expected, "estoque total inclui unidades distribuídas nas lojas")
 	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
 	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
 	var awareness_before := p.awareness
@@ -806,6 +810,15 @@ func test_retail_operations() -> void:
 	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(saved.stores.size() == 1 and saved.stores[0].has("inventory"), "estoque e estado da loja sobrevivem ao save")
 	check(Stores.monthly_cost(saved.stores[0]) == Stores.monthly_cost(c.stores[0]), "serviços continuam cobrando após carregar")
+	var inv_before_retire := Stores.inventory_total(c, p.id)
+	check(inv_before_retire == 0, "estoque foi devolvido ao centro ao fechar a loja")
+	check(Stores.open(c, spec).ok, "abre loja para validar retirada de linha")
+	var retire_store: Dictionary = c.stores[0]
+	for i in 5:
+		c.advance_day()
+	c.retire(p.id)
+	check(Stores.inventory_total(c, p.id) == 0 and p.stock == 0, "retirada de linha recolhe estoque das lojas antes da liquidação")
+	check(Stores.store_inventory_total(c, int(retire_store.id)) == 0, "nenhuma unidade retirada permanece exposta na loja")
 	check(Stores.inventory_total(saved, p.id) == Stores.inventory_total(c, p.id), "estoque distribuído continua correto após carregar")
 
 func test_tutorial() -> void:
