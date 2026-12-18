@@ -429,6 +429,17 @@ func _analysis_card() -> void:
 	var body := UI.vbox(6)
 	card.add_child(body)
 	body.add_child(UI.label("ENGENHARIA DO PRODUTO", 21, Palette.ACCENT))
+	var category: Dictionary = GameData.category(_cat_id)
+	if (category.axes as Dictionary).has("camera"):
+		var camera := Components.chosen(_design, "camera")
+		if camera.has("sensor_mp"):
+			body.add_child(UI.kv("Sensor principal", "%d MP · %.1f mm² · f/%.1f" % [int(camera.sensor_mp), float(camera.sensor_area_mm2), float(camera.aperture_f)], Palette.TEXT, 20))
+			body.add_child(UI.kv("Foco e vídeo", "%s · %s · até %d fps" % ["OIS" if bool(camera.ois) else "sem OIS", "PDAF" if bool(camera.pdaf) else "foco básico", int(camera.max_video_fps)], Palette.MUTED, 19))
+	if (category.axes as Dictionary).has("display"):
+		var display := Components.chosen(_design, "display")
+		if display.has("resolution_mp"):
+			body.add_child(UI.kv("Tela", "%.1f″ · %s · %.2f MP" % [float(display.diagonal_in), str(display.aspect_ratio), float(display.resolution_mp)], Palette.TEXT, 20))
+			body.add_child(UI.kv("Painel", "%d Hz · %d nits · %s" % [int(display.refresh_hz), int(display.brightness_nits), str(display.technology)], Palette.MUTED, 19))
 	body.add_child(UI.kv("Peso estimado", "%.0f g" % float(an.weight_g), Palette.TEXT, 23))
 	var temp := float(an.temperature_c)
 	var temp_color := Palette.GOOD if temp < 42.0 else (Palette.WARN if temp < 58.0 else Palette.BAD)
