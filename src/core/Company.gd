@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 20
+const SAVE_VERSION := 21
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -25,6 +25,8 @@ var research_points: float = Rules.START_RESEARCH_POINTS
 var staff: Array = []             # Employee
 var candidates: Array = []        # Employee (ainda não contratados)
 var office_level: Dictionary = {}
+var department_leads: Dictionary = {} # profession -> employee id
+var software_apps: Array = []          # projetos e apps publicados pelo ecossistema próprio
 var research_levels: Dictionary = {}
 var products: Array = []          # Product
 var market: Market
@@ -167,6 +169,31 @@ func effect(key: String) -> float:
 
 # ───────────────────────── equipe ─────────────────────────
 
+## Produtividade individual ajustada pela coordenação do departamento.
+func employee_productivity(e: Employee) -> float:
+	var factor := e.productivity_factor()
+	var leader_id := int(department_leads.get(e.profession, 0))
+	if leader_id <= 0:
+		return factor
+	var leader: Employee = _find_in(staff, leader_id)
+	if leader == null or leader.profession != e.profession:
+		return factor
+	return factor * clampf(1.0 + float(leader.leadership - 50) * 0.0015, 0.925, 1.075)
+
+## Nomeia ou remove o responsável por um departamento.
+func set_department_lead(prof: String, employee_id: int) -> Dictionary:
+	if GameData.profession(prof).is_empty():
+		return _fail("Departamento inválido")
+	if employee_id <= 0:
+		department_leads.erase(prof)
+		return _ok("Liderança removida")
+	var employee: Employee = _find_in(staff, employee_id)
+	if employee == null or employee.profession != prof:
+		return _fail("O líder precisa pertencer ao departamento")
+	department_leads[prof] = employee_id
+	add_log("%s assumiu a liderança de %s" % [employee.emp_name, GameData.profession(prof).name], "good", "success")
+	return _ok("Liderança atualizada")
+
 func staff_of(prof: String) -> Array:
 	return staff.filter(func(e): return e.profession == prof)
 
@@ -238,6 +265,7 @@ func _roll_employee(prof: String, ag: Dictionary) -> Employee:
 		if a == primary:
 			v += 12
 		e.set(a, clampi(v, 1, 100))
+	e.leadership = clampi(base + rng.randi_range(-15, 15) + (10 if prof == "manager" else 0), 1, 100)
 	e.hired_day = day
 	return e
 
@@ -437,7 +465,7 @@ func research_all(reserve: float = 10000.0) -> Dictionary:
 func _research_tick() -> void:
 	var rp := 0.0
 	for e in staff_of("researcher"):
-		rp += (0.3 + float(e.insight) / 100.0) * e.productivity_factor()
+		rp += (0.3 + float(e.insight) / 100.0) * employee_productivity(e)
 	research_points += rp * Founding.origin_mult(self, "research")
 
 func research_per_day() -> float:
@@ -495,7 +523,7 @@ func team_factor() -> float:
 	var n := 0
 	for prof in ["engineer", "programmer"]:
 		for e in staff_of(prof):
-			sum += float(e.craft) * e.productivity_factor()
+			sum += float(e.craft) * employee_productivity(e)
 			n += 1
 	if n == 0:
 		return 0.75
@@ -504,7 +532,7 @@ func team_factor() -> float:
 func design_bonus() -> float:
 	var b := effect("design_bonus")
 	for e in staff_of("designer"):
-		b += 0.03 * float(e.insight) / 50.0 * e.productivity_factor()
+		b += 0.03 * float(e.insight) / 50.0 * employee_productivity(e)
 	return minf(b, 0.5)
 
 ## Estimativa mostrada ao jogador antes de iniciar (sem o fator sorte).
@@ -677,7 +705,7 @@ func dev_work_per_day() -> float:
 	var work := 0.0
 	for prof in DEV_PROFESSIONS:
 		for e in staff_of(prof):
-			work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0) * e.productivity_factor()
+			work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0) * employee_productivity(e)
 	return work * (1.0 + effect("dev_speed"))
 
 ## Erros de programação de um projeto em desenvolvimento (indicador, não afeta o save):
@@ -915,6 +943,7 @@ func advance_day() -> void:
 	_develop()
 	_research_tick()
 	_os_tick()
+	SoftwareStudio.tick(self)
 	Chips.tick(self)
 	Marketing.tick(self)
 	Lab.tick(self)
@@ -964,6 +993,7 @@ func _month_end() -> void:
 	_expense(rent, "rent")
 	_deals_month()
 	Stores.monthly(self)
+	SoftwareStudio.monthly(self)
 	Acquisitions.monthly(self)
 	if loan > 0.0:
 		_expense(loan * LOAN_RATE, "interest")
@@ -1466,7 +1496,7 @@ func _os_tick() -> void:
 		return
 	var work := 0.0
 	for e in staff_of("programmer"):
-		work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0)
+		work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0) * employee_productivity(e)
 	dev["work"] = float(dev.work) + work * 0.6 * (1.0 + effect("dev_speed"))
 	if float(dev.work) >= float(dev.req):
 		own_os["version"] = int(own_os.get("version", 0)) + 1
@@ -1623,7 +1653,7 @@ func to_dict() -> Dictionary:
 		prod_d.append(p.to_dict())
 	return {
 		"version": SAVE_VERSION, "name": company_name, "day": day, "money": money, "reputation": reputation,
-		"rp": research_points, "staff": staff_d, "candidates": cand_d, "office": office_level,
+		"rp": research_points, "staff": staff_d, "candidates": cand_d, "office": office_level, "department_leads": department_leads, "software_apps": software_apps,
 		"research": research_levels, "products": prod_d, "market": market.to_dict(),
 		"seed": seed_value, "rng_state": str(rng.state), "next_id": next_id, "game_over": game_over,
 		"log": log_entries, "income_month": income_month, "expense_month": expense_month,
@@ -1653,6 +1683,8 @@ static func from_dict(d: Dictionary) -> Company:
 		c.staff.append(Employee.from_dict(ed))
 	for ed in d.get("candidates", []):
 		c.candidates.append(Employee.from_dict(ed))
+	c.department_leads = (d.get("department_leads", {}) as Dictionary).duplicate()
+	c.software_apps = (d.get("software_apps", []) as Array).duplicate(true)
 	var off: Dictionary = d.get("office", {})
 	for k in off:
 		c.office_level[k] = int(off[k])
