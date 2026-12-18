@@ -63,6 +63,9 @@ jobs:
       KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KS_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
       KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      QA_KS_B64: ${{ secrets.ANDROID_QA_KEYSTORE_BASE64 }}
+      QA_KS_ALIAS: ${{ secrets.ANDROID_QA_KEYSTORE_ALIAS }}
+      QA_KS_PASS: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -101,14 +104,24 @@ jobs:
           export/android/android_sdk_path = "${ANDROID_HOME}"
           export/android/java_sdk_path = "${JAVA_HOME}"
           SETTINGS
-          # Keystore de debug gerada na hora (APK instalável; para a Play Store use uma keystore sua em Secrets).
-          keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
-            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          {
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore"
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
-          } >> "$GITHUB_ENV"
+          if [ -n "$QA_KS_B64" ]; then
+            echo "$QA_KS_B64" | base64 -d > "$HOME/qa.keystore"
+            {
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/qa.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=$QA_KS_ALIAS"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$QA_KS_PASS"
+            } >> "$GITHUB_ENV"
+            echo "QA signing: persistent keystore configured."
+          else
+            keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EmpireCraft QA,O=Open Testing,C=BR"
+            {
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "::warning::ANDROID_QA_KEYSTORE_* secrets ausentes; este APK não terá assinatura persistente entre execuções."
+          fi
 
       - name: Keystore de lançamento (opcional, só se os Secrets existirem)
         if: env.KS_B64 != ''
@@ -125,10 +138,25 @@ jobs:
           "$GODOT_BIN" --headless --editor --quit-after 300 || true
           "$GODOT_BIN" --headless --editor --quit
 
+      - name: Versionar build Android (versionCode crescente)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          path = Path("export_presets.cfg")
+          text = path.read_text(encoding="utf-8")
+          code = 100000 + int(os.environ["GITHUB_RUN_NUMBER"])
+          updated, count = re.subn(r"(?m)^version/code=\\d+$", f"version/code={code}", text, count=1)
+          if count != 1:
+              raise SystemExit("Não foi possível atualizar version/code")
+          path.write_text(updated, encoding="utf-8")
+          print(f"Android versionCode: {code}")
+          PY
+
       - name: Exportar APK
         run: |
           mkdir -p build
-          if [ -n "$KS_B64" ]; then MODE=--export-release; else MODE=--export-debug; fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ -n "$KS_B64" ]; then MODE=--export-release; else MODE=--export-debug; fi
           "$GODOT_BIN" --headless $MODE "Android" build/EmpireCraft.apk 2>&1 | tee export.log
           test -s build/EmpireCraft.apk || { echo "::error::APK não foi gerado"; exit 1; }
           ls -la build
