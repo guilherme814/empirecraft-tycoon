@@ -144,9 +144,9 @@ Esta seção separa o que já existe no código do que ainda é apenas objetivo.
 - **Persistência:** SAVE_VERSION 21; os campos de liderança, aplicativos e melhorias de lojas têm defaults para saves anteriores.
 
 ### Validação conhecida
-- CI #129: testes da simulação passaram com as quatro frentes e testes específicos de Software Studio, liderança, melhorias de loja e decisões autônomas dos rivais. O job Android desse run ainda estava em andamento na última consulta.
-- CI #130: validação adicional da regra de vendas com concorrência mais ativa; execução ainda pendente na última consulta.
-- CI #131: alterações visuais do escritório 3D ainda em validação.
+- CI #129, #130, #131 e #132: testes de simulação e teste de fumaça da interface concluídos com sucesso, incluindo as quatro frentes, persistência, migração e atualização visual do escritório.
+- CI #133: importação do projeto em andamento para o HEAD atual (renomeação de fixture de migração); testes e UI smoke ainda pendentes nessa execução.
+- Jobs de APK Android dos runs anteriores permanecem em fila/em execução; nenhum APK do HEAD atual foi confirmado.
 - Não declarar APK final nem integração concluída até confirmar o HEAD atual e os jobs correspondentes.
 
 ### Próximas fatias dentro destas quatro frentes
