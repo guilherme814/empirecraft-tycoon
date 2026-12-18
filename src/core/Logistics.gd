@@ -14,7 +14,11 @@ static func complexity(cat_id: String) -> float:
 ## Capacidade do fabricante em "unidades-padrão" por dia (notebook = 1,5; console = 2,0 etc.).
 static func capacity(c: Company, mfr: String) -> float:
 	if mfr == "own" and c.factory_level > 0:
-		return float(GameData.manufacturers().own_factory.capacity[c.factory_level - 1])
+		var base := float(GameData.manufacturers().own_factory.capacity[c.factory_level - 1])
+		var automation: Dictionary = c.factory_automation_info()
+		var levels: Array = automation.get("capacity", [1.0])
+		var mult := float(levels[mini(c.factory_automation, levels.size() - 1)]) if not levels.is_empty() else 1.0
+		return base * mult
 	return float(c.contractor(mfr if mfr != "own" else "fabrix").get("capacity", 20))
 
 static func lead_days(c: Company, mfr: String) -> int:
@@ -79,12 +83,13 @@ static func value(c: Company) -> float:
 	var v := 0.0
 	for p in c.products:
 		v += float(p.stock) * p.avg_cost
+	v += Stores.inventory_value(c)
 	return v
 
 static func total_stock(c: Company) -> int:
 	var n := 0
 	for p in c.products:
-		n += p.stock
+		n += p.stock + Stores.inventory_total(c, p.id)
 	return n
 
 ## Todo dia: recebe pedidos prontos (com defeitos descartados) e repõe sozinho quem está no automático.
@@ -116,7 +121,7 @@ static func target(p: Product) -> int:
 
 static func _auto(c: Company, p: Product) -> void:
 	var tgt := target(p)
-	var have := p.stock + pipeline(p)
+	var have := p.stock + Stores.inventory_total(c, p.id) + pipeline(p)
 	if float(have) > 0.5 * float(tgt):
 		return
 	var qty := maxi(tgt - have, 10)

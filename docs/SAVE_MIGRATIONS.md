@@ -47,3 +47,9 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.18.0: sem mudança no save (somente gráficos).
 - 0.19.0: sem mudança de SAVE_VERSION. Designs ganham chaves opcionais: cor 'custom:rrggbb', cam_x/cam_y e logo_x/logo_y (ausentes = posição padrão).
 - 0.20.0: sem mudança de SAVE_VERSION nem de designs. Visão técnica é só visual; assets externos entram por tools/empire_asset_forge (catálogo separado do save).
+- 0.21.0: SAVE_VERSION 16. Novo campo opcional `factory_automation` (nível 0..3); saves anteriores carregam com nível 0, sem alterar fábricas já construídas.
+- 0.22.0: SAVE_VERSION 17. Lojas passam a persistir layout, serviços, produto em destaque, estoque físico e resultado mensal; saves antigos recebem valores padrão e inventário vazio.
+- 0.22.1: SAVE_VERSION 17 mantém o inventário distribuído e adiciona métricas de comissão e unidades do último mês às lojas; campos ausentes são inicializados como zero.
+- 0.22.2: SAVE_VERSION 17 inclui comissão mensal, unidades do último mês, inventário físico por loja e dados de layout/serviços; campos ausentes são normalizados ao carregar.
+- 0.23.0: SAVE_VERSION 18. Lojas persistem custo médio por produto do estoque distribuído; saves da versão 17 inicializam esse custo com o custo médio do produto ao carregar.
+- 0.23.1: SAVE_VERSION 18 normaliza o dia do último fechamento de loja; saves antigos usam zero e exibem a previsão até fechar o primeiro mês.

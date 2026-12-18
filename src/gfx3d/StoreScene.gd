@@ -88,6 +88,8 @@ func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
 				e.box(Vector3(dx, 0.4 + float(r) * 0.4, 0.515), Vector3(0.16, 0.2, 0.02), acc if (d + r + k) % 2 == 0 else Color("5aa9ff"), 0.0, 0.0)
 	# mesas de demonstração
 	var tables := {"kiosk": 0, "store": 1, "flagship": 2}[str(spec.size)] as int
+	if str(spec.get("layout", "open")) != "open":
+		tables = mini(tables + 1, 2)
 	for k in tables:
 		var tx := W * (0.3 + 0.4 * float(k)) if tables == 2 else W * 0.35
 		var tz := D * 0.5
@@ -103,6 +105,18 @@ func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
 	f.box(Vector3(cx, 0.62, cz), Vector3(2.08, 0.05, 0.68), th.shelf, 0.0, 0.0)
 	e.box(Vector3(cx, 0.3, cz + 0.305), Vector3(1.4, 0.18, 0.01), acc, 0.0, 0.0)
 	f.box(Vector3(cx - 0.5, 0.78, cz), Vector3(0.28, 0.2, 0.04), Color("20242e"))
+	# Estruturas visuais opcionais dos serviços contratados.
+	var services: Array = spec.get("services", [])
+	if services.has("repair"):
+		f.box(Vector3(1.0, 0.46, 1.55), Vector3(1.25, 0.12, 0.62), th.sign, 0.0, 0.04)
+		e.box(Vector3(1.0, 0.54, 1.55), Vector3(0.9, 0.025, 0.38), acc, 0.0, 0.0)
+	if services.has("tradein"):
+		f.box(Vector3(W * 0.28, 0.36, D * 0.72), Vector3(1.15, 0.55, 0.55), th.sign.lightened(0.08), 0.0, 0.05)
+	if services.has("cafe"):
+		f.box(Vector3(W * 0.25, 0.42, D * 0.78), Vector3(0.85, 0.06, 0.85), th.shelf, 0.0, 0.12)
+	if services.has("events"):
+		f.box(Vector3(W * 0.5, 1.15, 0.035), Vector3(minf(W - 1.0, 2.2), 0.72, 0.06), Color("111827"), 0.0, 0.0)
+		e.box(Vector3(W * 0.5, 1.15, 0.075), Vector3(minf(W - 1.25, 1.95), 0.5, 0.01), acc, 0.0, 0.0)
 	# plantas, capacho, placa na calçada
 	for pos in [Vector3(W - 0.5, 0, 0.6), Vector3(0.6, 0, D - 0.6), Vector3(W - 0.5, 0, D - 0.6)]:
 		_store_plant(f, pos)

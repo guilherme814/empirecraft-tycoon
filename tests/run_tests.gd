@@ -32,6 +32,8 @@ func _initialize() -> void:
 	test_rival_reactions()
 	test_store_country_summary()
 	test_logistics()
+	test_factory_automation()
+	test_retail_operations()
 	test_tutorial()
 	test_device_variants()
 	test_logo_symbols()
@@ -732,6 +734,107 @@ func test_logistics() -> void:
 	var left := p.stock
 	c.retire(p.id)
 	check(p.stock == 0 and (left == 0 or c.money > cash), "tirar de linha liquida o estoque")
+
+
+func test_factory_automation() -> void:
+	var c := staffed(73)
+	c.money = 3000000.0
+	c.research_levels["res_factory"] = 1
+	check(c.factory_automation_blocker() == "Construa uma fábrica própria primeiro", "automação exige fábrica própria")
+	check(c.build_factory().ok, "constrói fábrica própria para automação")
+	var base_capacity := Logistics.capacity(c, "own")
+	var base_cost := float(c.mfr_stats("own").cost)
+	var base_rent := c.monthly_rent()
+	var money_before := c.money
+	check(c.upgrade_factory_automation().ok, "instala primeiro nível de automação")
+	check(c.factory_automation == 1 and c.money < money_before, "automação cobra investimento e atualiza nível")
+	check(Logistics.capacity(c, "own") > base_capacity, "automação aumenta capacidade produtiva")
+	check(float(c.mfr_stats("own").cost) < base_cost, "automação reduz custo unitário")
+	check(c.monthly_rent() > base_rent, "automação adiciona manutenção mensal")
+	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(saved.factory_automation == 1, "nível de automação sobrevive ao save")
+	check(is_equal_approx(Logistics.capacity(saved, "own"), Logistics.capacity(c, "own")), "capacidade automatizada permanece após carregar")
+	for i in 2:
+		check(c.upgrade_factory_automation().ok, "instala nível adicional de automação %d" % (i + 2))
+	check(c.factory_automation == 3 and c.factory_automation_blocker() == "Automação no nível máximo", "automação respeita o limite máximo")
+	check(not c.upgrade_factory_automation().ok, "não permite ultrapassar o nível máximo")
+
+
+func test_retail_operations() -> void:
+	var rp := _released_company(91)
+	var c: Company = rp[0]
+	var p: Product = rp[1]
+	c.money = 1.0e7
+	p.auto_stock = false
+	p.stock = 50000
+	var spec := Stores.default_spec("br")
+	spec.layout = "experience"
+	spec.services = ["repair", "tradein", "events"]
+	spec.featured_product = p.id
+	var base_cost := Stores.monthly_cost(Stores.default_spec("br"))
+	check(Stores.open(c, spec).ok, "abre loja com layout e serviços")
+	var store: Dictionary = c.stores[0]
+	check(str(store.layout) == "experience" and store.services.size() == 3, "configuração comercial persiste na loja")
+	check(Stores.monthly_cost(store) > base_cost, "serviços adicionam custo operacional real")
+	check(Stores.experience(store) > Stores.experience(Stores.default_spec("br")), "layout e serviços melhoram experiência")
+	var cash_before_invalid := c.money
+	var invalid_update := Stores.update(c, int(store.id), "luxury", int(store.staff), "layout_inexistente", ["repair"], p.id)
+	check(not invalid_update.ok and is_equal_approx(c.money, cash_before_invalid) and str(store.facade) == "minimal", "configuração inválida não cobra reforma nem altera a loja")
+	var cash_before_renovation := c.money
+	check(Stores.update(c, int(store.id), "tech", int(store.staff), "gallery", ["repair", "events"], p.id).ok, "reforma altera fachada, layout e serviços")
+	check(c.money < cash_before_renovation and str(store.layout) == "gallery", "reforma cobra CAPEX e aplica novo layout")
+	# Retorna ao layout/serviços usados no teste de demanda.
+	check(Stores.update(c, int(store.id), "minimal", int(store.staff), "experience", ["repair", "tradein", "events"], p.id).ok, "reconfiguração comercial é aplicada")
+	var before_stock := p.stock
+	for i in 35:
+		c.advance_day()
+	check(p.stock < before_stock, "loja recebe estoque físico do centro de distribuição")
+	check(Stores.inventory_total(c, p.id) > 0 and Stores.store_inventory_total(c, int(store.id)) > 0, "estoque físico é rastreado por produto e por loja")
+	check(Stores.inventory_value(c) > 0.0 and Logistics.value(c) >= Stores.inventory_value(c), "estoque em lojas integra o valor do inventário")
+	check(store.get("inventory_cost", {}).has(str(p.id)), "loja mantém custo médio próprio por produto")
+	check(Stores.est_revenue(c, store) > 0.0, "previsão de receita usa a demanda local e o mix de produtos")
+	check(is_finite(Stores.est_net(c, store)), "previsão líquida da loja é um valor finito")
+	var total_stock_expected := p.stock + Stores.inventory_total(c, p.id)
+	check(Logistics.total_stock(c) >= total_stock_expected, "estoque total inclui unidades distribuídas nas lojas")
+	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
+	var retail_stats: Dictionary = c.market_stats.get(p.category, {})
+	check(retail_stats.has("retail_units") and retail_stats.has("retail_revenue") and float(retail_stats.get("retail_revenue", 0.0)) >= 0.0, "indicadores do mercado expõem o canal de lojas")
+	var estimate_with_retail := c.daily_sales_estimate()
+	var store_ema_before := p.store_ema
+	p.store_ema = 0.0
+	check(estimate_with_retail > c.daily_sales_estimate(), "projeção de vendas da empresa inclui o canal de lojas")
+	p.store_ema = store_ema_before
+	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
+	var awareness_before := p.awareness
+	Stores.monthly(c)
+	check(p.awareness >= awareness_before, "serviço de eventos aumenta consciência do produto em destaque")
+	check(int(store.last_units) > 0 and int(store.last_month_day) > 0, "resultado mensal registra unidades e data do fechamento")
+	var inventory_before_close := Stores.inventory_total(c, p.id)
+	var central_before_close := p.stock
+	var central_cost_before_close := p.avg_cost
+	var store_cost_before_close := float(store.inventory_cost[str(p.id)])
+	var expected_weighted_cost := (float(central_before_close) * central_cost_before_close + float(inventory_before_close) * store_cost_before_close) / float(maxi(1, central_before_close + inventory_before_close))
+	p.avg_cost = central_cost_before_close * 1.4
+	central_cost_before_close = p.avg_cost
+	expected_weighted_cost = (float(central_before_close) * central_cost_before_close + float(inventory_before_close) * store_cost_before_close) / float(maxi(1, central_before_close + inventory_before_close))
+	check(Stores.close(c, int(store.id)).ok, "fecha loja")
+	check(p.stock == central_before_close + inventory_before_close, "fechamento devolve estoque ao centro")
+	check(is_equal_approx(p.avg_cost, expected_weighted_cost), "devolução recalcula o custo médio ponderado entre centro e loja")
+	# Estoque de lojas também integra o valor contábil e a reposição automática.
+	check(Stores.open(c, spec).ok, "reabre loja para teste de persistência")
+	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(saved.stores.size() == 1 and saved.stores[0].has("inventory"), "estoque e estado da loja sobrevivem ao save")
+	check(Stores.monthly_cost(saved.stores[0]) == Stores.monthly_cost(c.stores[0]), "serviços continuam cobrando após carregar")
+	var inv_before_retire := Stores.inventory_total(c, p.id)
+	check(inv_before_retire == 0, "estoque foi devolvido ao centro ao fechar a loja")
+	check(Stores.open(c, spec).ok, "abre loja para validar retirada de linha")
+	var retire_store: Dictionary = c.stores[0]
+	for i in 5:
+		c.advance_day()
+	c.retire(p.id)
+	check(Stores.inventory_total(c, p.id) == 0 and p.stock == 0, "retirada de linha recolhe estoque das lojas antes da liquidação")
+	check(Stores.store_inventory_total(c, int(retire_store.id)) == 0, "nenhuma unidade retirada permanece exposta na loja")
+	check(Stores.inventory_total(saved, p.id) == Stores.inventory_total(c, p.id), "estoque distribuído continua correto após carregar")
 
 func test_tutorial() -> void:
 	var c := Company.new(41)
