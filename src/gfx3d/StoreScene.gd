@@ -12,6 +12,7 @@ const DIMS := {"kiosk": Vector2(5.0, 4.6), "store": Vector2(8.0, 6.6), "flagship
 
 var _key: String = ""
 var _merchandise: Array = []
+var _display_models: Array = []
 var _customer_ids: Array = []
 var _customer_serial: int = 0
 var _customer_spawn_timer: float = 2.0
@@ -33,6 +34,9 @@ func _tick_only(dt: float) -> void:
 		workers.erase(id)
 		_customer_ids.erase(id)
 		gone.queue_free()
+	for model in _display_models:
+		if is_instance_valid(model):
+			(model as Node3D).rotate_y(dt * 0.12)
 	_customer_spawn_timer -= dt
 	if _customer_spawn_timer <= 0.0:
 		_try_spawn_customer()
@@ -61,6 +65,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, merchandi
 		return
 	_key = key
 	_merchandise = merchandise.duplicate(true)
+	_display_models.clear()
 	_customer_ids.clear()
 	_customer_serial = 0
 	_customer_spawn_timer = 1.5
@@ -143,6 +148,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, merchandi
 			device.position = Vector3(pos.x, pos.y + 0.18, pos.z)
 			device.rotation.y = PI
 			_static_root.add_child(device)
+			_display_models.append(device)
 			var tag := Label3D.new()
 			tag.text = str(item.get("name", "Dispositivo")).substr(0, 16)
 			tag.font_size = 24
@@ -223,6 +229,9 @@ func show_store(spec: Dictionary, released: int, country_color: Color, merchandi
 	var door := Vector3(W * 0.5, 0, D - 0.65)
 	var aisle := Vector3(W * 0.5, 0, D * 0.62)
 	var browse := Vector3(W * 0.28, 0, 1.15)
+	if not shelf_slots.is_empty():
+		var first_slot: Vector3 = shelf_slots[0].pos
+		browse = Vector3(first_slot.x, 0, first_slot.z + 0.38)
 	var checkout := Vector3(cx - 1.1, 0, cz + 0.72)
 	_customer_routes = [
 		[entry, door, aisle, browse],
