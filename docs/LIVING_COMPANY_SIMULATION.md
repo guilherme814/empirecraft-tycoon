@@ -166,7 +166,7 @@ Cada aplicativo deve possuir:
 2. Cliente espera atendimento; vendedor se desloca até a área e apresenta o aparelho.
 3. Cliente decide comprar, comparar, desistir ou pedir assistência.
 4. Caixa mostra fila, atendimento e tempo de espera.
-5. Compra visual só confirma uma transação já resolvida pelo modelo Stores; nunca duplica a venda.
+5. O ciclo visual agora inclui estados de exame, espera no caixa e saída; a confirmação de compra ainda deve ser conectada a um resultado já resolvido pelo modelo Stores, nunca duplicando a venda.
 6. Reposição física altera as prateleiras conforme inventário.
 7. Ruptura de estoque deixa o espaço vazio e pode direcionar clientes a outro produto.
 8. Garantia, devolução, reparo e trade-in geram visitas e atividades visuais próprias.
