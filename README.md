@@ -10,10 +10,14 @@ Inspirado na linhagem dos tycoons de PC (Game Dev Tycoon, Devices Tycoon), redes
 poucas telas, alvos grandes, **automação nativa** (contratar até lotar, treinar todos, pesquisar tudo)
 e economia pensada para sessões curtas.
 
-## Estado atual (v0.19)
+## Estado atual (v0.21)
 Loop jogável completo: **Equipe → Pesquisa → Produto → Testes → Lançamento → Avaliações → Vendas → Mercado**,
-com marketing, feedback de clientes e equipe, chips próprios, SO próprio e **lealdade à marca** (fãs compram no dia 1).
-Veja [docs/DESIGN.md](docs/DESIGN.md) para as regras, a arquitetura e o roteiro.
+com marketing, feedback de clientes e equipe, chips próprios, SO próprio, **lealdade à marca**, visão técnica do smartphone,
+lojas com prateleiras configuráveis e clientes animados. A cena de loja é uma representação visual; a economia continua
+sendo calculada pelo núcleo determinístico em `src/core/Stores.gd`.
+Veja [docs/DESIGN.md](docs/DESIGN.md) para as regras e arquitetura, [docs/HARDWARE_MODULAR.md](docs/HARDWARE_MODULAR.md)
+para o hardware e [docs/ROADMAP_VISUAL_POLISH.md](docs/ROADMAP_VISUAL_POLISH.md) para o plano de polimento por fases.
+A auditoria técnica da versão está em [docs/AUDIT_V021.md](docs/AUDIT_V021.md).
 
 ## Rodando
 ```bash
