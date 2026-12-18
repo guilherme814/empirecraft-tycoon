@@ -13,6 +13,22 @@ if ! command -v "$GODOT_BIN" >/dev/null 2>&1 && [[ ! -x "$GODOT_BIN" ]]; then
   exit 2
 fi
 mkdir -p "$(dirname "$VERSION_FILE")" "$(dirname "$APK_PATH")"
+QA_KEY_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/empirecraft-tycoon"
+QA_KEYSTORE="${EMPIRECRAFT_QA_KEYSTORE:-$QA_KEY_DIR/qa.keystore}"
+mkdir -p "$QA_KEY_DIR"
+if [[ -z "${GODOT_ANDROID_KEYSTORE_DEBUG_PATH:-}" ]]; then
+  if [[ ! -f "$QA_KEYSTORE" ]]; then
+    if ! command -v keytool >/dev/null 2>&1; then
+      echo "keytool não encontrado. Instale um JDK 17 para gerar a chave QA local." >&2
+      exit 2
+    fi
+    keytool -genkey -v -keystore "$QA_KEYSTORE" -storepass empirecraftqa -alias empirecraftqa \
+      -keypass empirecraftqa -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EmpireCraft Local QA,O=Open Testing,C=BR"
+  fi
+  export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$QA_KEYSTORE"
+  export GODOT_ANDROID_KEYSTORE_DEBUG_USER="empirecraftqa"
+  export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="empirecraftqa"
+fi
 cp "$PRESET" "$TEMP_PRESET"
 restore_preset() { cp "$TEMP_PRESET" "$PRESET"; rm -f "$TEMP_PRESET"; }
 trap restore_preset EXIT
