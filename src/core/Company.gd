@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 16
+const SAVE_VERSION := 17
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -720,6 +720,8 @@ func retire(prod_id: int) -> Dictionary:
 	if p == null:
 		return _fail("Produto não encontrado")
 	p.state = Product.STATE_RETIRED
+	for store in stores:
+		Stores.return_inventory(self, int(store.id), prod_id)
 	var left: float = float(p.stock) * float(p.avg_cost)
 	if p.stock > 0:
 		_cash_in(left * 0.4, "inventory")      # liquidação: recupera 40% do custo
@@ -765,8 +767,9 @@ func demand_floor(p: Product, exp_q: float) -> float:
 	return Rules.MIN_DAILY_DEMAND * Market.decay(maxi(0, day - p.release_day - p.refresh_days), float(cat.lifetime)) * minf(1.0, eq / exp_q)
 
 ## Registra a venda. Só sai do estoque: devolve quantas unidades foram realmente vendidas.
-func _book_sale(p: Product, units: int, cat_id: String) -> int:
-	units = mini(units, p.stock)
+func _book_sale(p: Product, units: int, cat_id: String, from_store: bool = false) -> int:
+	if not from_store:
+		units = mini(units, p.stock)
 	if units <= 0:
 		return 0
 	var revenue: float = float(units) * p.price
@@ -777,7 +780,8 @@ func _book_sale(p: Product, units: int, cat_id: String) -> int:
 	if comm > 0.0:
 		_expense(comm, "commission")
 	_pl_expense(cost, "cogs")
-	p.stock -= units
+	if not from_store:
+		p.stock -= units
 	p.units_total += units
 	p.revenue_total += revenue
 	p.cost_total += cost
@@ -1609,6 +1613,15 @@ static func from_dict(d: Dictionary) -> Company:
 		st["units"] = int(st.get("units", 0))
 		st["revenue"] = float(st.get("revenue", 0.0))
 		st["carry"] = st.get("carry", {})
+		st["layout"] = str(st.get("layout", "open"))
+		st["services"] = st.get("services", []).duplicate()
+		st["featured_product"] = int(st.get("featured_product", 0))
+		st["inventory"] = (st.get("inventory", {}) as Dictionary).duplicate()
+		st["revenue_month"] = float(st.get("revenue_month", 0.0))
+		st["cogs_month"] = float(st.get("cogs_month", 0.0))
+		st["units_month"] = int(st.get("units_month", 0))
+		st["last_net"] = float(st.get("last_net", 0.0))
+		st["last_revenue"] = float(st.get("last_revenue", 0.0))
 		c.stores.append(st)
 	c.game_over = bool(d.get("game_over", false))
 	c.sandbox = bool(d.get("sandbox", false))
