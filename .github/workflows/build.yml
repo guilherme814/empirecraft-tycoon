@@ -27,6 +27,9 @@ jobs:
           python3 tools/empire_asset_forge/eaf.py export
           git diff --exit-code -- assets/manifests docs/CREDITS_ASSETS.md || { echo "::error::game_catalog.json/CREDITS desatualizados: rode 'python3 tools/empire_asset_forge/eaf.py export' e faça commit"; exit 1; }
 
+      - name: Validar scripts de instalação QA
+        run: bash -n tools/android/install_qa.sh tools/android/export_and_install_qa.sh
+
       - name: Baixar Godot
         run: |
           mkdir -p godot && cd godot
@@ -105,7 +108,12 @@ jobs:
           export/android/java_sdk_path = "${JAVA_HOME}"
           SETTINGS
           if [ -n "$QA_KS_B64" ]; then
+            if [ -z "$QA_KS_ALIAS" ] || [ -z "$QA_KS_PASS" ]; then
+              echo "::error::Configure ANDROID_QA_KEYSTORE_ALIAS e ANDROID_QA_KEYSTORE_PASSWORD junto com a keystore."
+              exit 1
+            fi
             echo "$QA_KS_B64" | base64 -d > "$HOME/qa.keystore"
+            keytool -list -keystore "$HOME/qa.keystore" -storepass "$QA_KS_PASS" -alias "$QA_KS_ALIAS" >/dev/null
             {
               echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/qa.keystore"
               echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=$QA_KS_ALIAS"
