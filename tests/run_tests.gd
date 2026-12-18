@@ -179,7 +179,10 @@ func test_software_studio() -> void:
 	app["req"] = 0.1
 	SoftwareStudio.tick(c)
 	check(str(app.state) == "ready", "programadores concluem o projeto de software")
-	check(SoftwareStudio.publish(c, int(app.id)).ok, "aplicativo pronto pode ser publicado")
+	var qa := SoftwareStudio.run_qa(c, int(app.id))
+	check(bool(qa.get("passed", false)), "build de software passa pela matriz QA")
+	check(SoftwareStudio.publish(c, int(app.id)).ok, "aplicativo validado pode ser publicado")
+	check(str(app.get("version", "")) == "1.0.0" and app.get("release_history", []).size() == 1, "release registra versão semântica e histórico")
 	SoftwareStudio.monthly(c)
 	check(float(app.users) > 0.0 and float(app.revenue_last) > 0.0, "base instalada gera adoção e receita recorrente")
 	check(float(c.ledger.get("software", 0.0)) > 0.0 and float(c.ledger.get("software_ops", 0.0)) < 0.0, "receita e manutenção de software entram no ledger")
