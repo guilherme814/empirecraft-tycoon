@@ -1032,6 +1032,16 @@ func test_components() -> void:
 	check(Components.part_blocker(c, Components.part("display", "oled"), d2) == "", "OLED liberado após pesquisa")
 	check(c.estimate_quality("phone", specs, d2) > q0, "OLED aumenta a qualidade")
 	check(c.estimate_unit_cost("phone", specs, d2) > u0, "OLED aumenta o custo")
+	var camera_base := {"parts": {"camera": "cam12"}}
+	var camera_pro := {"parts": {"camera": "cam108"}}
+	check(Components.axis_q(camera_pro, "camera") > Components.axis_q(camera_base, "camera"), "sensor, OIS e PDAF elevam a qualidade fotográfica")
+	check(Components.axis_cost(camera_pro, "camera") > Components.axis_cost(camera_base, "camera"), "sensor e estabilização elevam o custo real da câmera")
+	var display_base := {"parts": {"display": "lcd"}}
+	var display_pro := {"parts": {"display": "ltpo"}}
+	check(Components.axis_q(display_pro, "display") > Components.axis_q(display_base, "display"), "resolução, taxa e brilho elevam a qualidade da tela")
+	check(Components.axis_cost(display_pro, "display") > Components.axis_cost(display_base, "display"), "painel de maior resolução e brilho eleva o custo")
+	check(int(Components.part("display", "ltpo").refresh_hz) == 120 and int(Components.part("display", "ltpo").brightness_nits) == 1600, "painel expõe taxa de atualização e brilho")
+	check(int(Components.part("camera", "cam108").sensor_mp) == 108 and bool(Components.part("camera", "cam108").ois), "sensor expõe resolução e estabilização óptica")
 	# câmera top exige ISP no chip
 	c.research_levels["res_specs"] = 6
 	var d3 := base_d.duplicate(true)
