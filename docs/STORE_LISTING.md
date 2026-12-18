@@ -57,3 +57,5 @@ O resultado operacional mensal de cada loja considera receita, custo dos produto
 O resultado líquido exibido por loja também desconta comissões comerciais, além do custo médio dos produtos vendidos e das despesas fixas/serviços. A reposição automática soma estoque central, estoque distribuído e pedidos em produção para não encomendar unidades que já estão nas filiais.
 
 A aba Lojas permite selecionar o produto em destaque, alternar serviços e escolher layout tanto na abertura quanto na reforma. Alterar fachada ou layout exige CAPEX de reforma; validações são feitas antes de qualquer cobrança.
+
+A prévia 3D também reflete o layout escolhido e os serviços instalados: áreas de demonstração e elementos visuais para assistência, troca, lounge e eventos.
