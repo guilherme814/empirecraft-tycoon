@@ -131,14 +131,15 @@ func test_employee_fatigue() -> void:
 	check(legacy_employee.fatigue == 0.0 and legacy_employee.last_rest_day == -14,
 		"funcionário de save antigo recebe estado de fadiga compatível")
 	var v19_save: Dictionary = c.to_dict()
-	v19_save["version"] = 19
+	v19_save["version"] = 20
 	for employee_data in v19_save["staff"]:
 		employee_data.erase("fatigue")
 		employee_data.erase("rest_day")
+		employee_data.erase("leadership")
 	var migrated := Company.from_dict(v19_save)
 	var migrated_employee: Employee = migrated._find_in(migrated.staff, e.id)
-	check(migrated != null and migrated_employee.fatigue == 0.0 and migrated_employee.last_rest_day == -14,
-		"migração de save v19 para v20 mantém funcionários antigos válidos")
+	check(migrated != null and migrated_employee.fatigue == 0.0 and migrated_employee.last_rest_day == -14 and migrated_employee.leadership == 25,
+		"migração de save v20 para v21 mantém funcionários antigos válidos")
 	c.advance_day()
 	check(e.fatigue > 0.0, "fadiga evolui junto com a passagem do dia")
 
@@ -935,6 +936,21 @@ func test_retail_operations() -> void:
 	check(str(store.layout) == "experience" and store.services.size() == 3, "configuração comercial persiste na loja")
 	check(Stores.monthly_cost(store) > base_cost, "serviços adicionam custo operacional real")
 	check(Stores.experience(store) > Stores.experience(Stores.default_spec("br")), "layout e serviços melhoram experiência")
+	var local_before_display := Stores._local(c, p.category, store)
+	var monthly_before_investment := Stores.monthly_cost(store)
+	check(Stores.upgrade(c, int(store.id), "display").ok, "instala melhoria de vitrine")
+	check(float(store.display_level) == 1.0 and Stores._local(c, p.category, store) > local_before_display, "vitrine melhora alcance e conversão local")
+	check(Stores.monthly_cost(store) > monthly_before_investment, "vitrine gera manutenção recorrente")
+	check(Stores.upgrade(c, int(store.id), "service").ok and Stores.upgrade(c, int(store.id), "marketing").ok,
+		"atendimento e marketing local podem ser melhorados")
+	check(not Stores.upgrade(c, int(store.id), "invalid").ok, "investimento inválido é rejeitado")
+	var store_save := Company.from_dict(c.to_dict())
+	var restored_store: Dictionary = store_save.stores[0]
+	check(int(restored_store.display_level) == 1 and int(restored_store.service_level) == 1 and int(restored_store.local_marketing) == 1,
+		"níveis comerciais persistem no save/load")
+	for i in 2:
+		check(Stores.upgrade(c, int(store.id), "display").ok, "vitrine pode evoluir até o nível máximo")
+	check(not Stores.upgrade(c, int(store.id), "display").ok, "vitrine não ultrapassa o nível máximo")
 	var cash_before_invalid := c.money
 	var invalid_update := Stores.update(c, int(store.id), "luxury", int(store.staff), "layout_inexistente", ["repair"], p.id)
 	check(not invalid_update.ok and is_equal_approx(c.money, cash_before_invalid) and str(store.facade) == "minimal", "configuração inválida não cobra reforma nem altera a loja")
