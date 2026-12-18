@@ -14,7 +14,10 @@ Proposta (conversa de planejamento): um produto = estrutura-base + componentes i
 | ProductEconomy | `Economy.gd`, custo por peça (`cost`) | prévia de custo de fabricação por componente |
 | ProductValidation | testes/lab (`Lab.gd`) | checagem antes da fabricação |
 
-## Painel de engenharia (implementação inicial)\nO estúdio apresenta peso estimado, temperatura sob carga sustentada e autonomia relativa quando aplicável. Peso e temperatura são indicadores comparativos derivados do formato, dimensões, acabamento, tiers das peças, consumo/TDP e capacidade térmica. São explicitamente estimativas e não alteram preço, qualidade, demanda ou simulação.\n\n## Regra de ouro
+## Painel de engenharia (implementação inicial)
+O estúdio apresenta peso estimado, temperatura sob carga sustentada e autonomia relativa quando aplicável. Peso e temperatura são indicadores comparativos derivados do formato, dimensões, acabamento, tiers das peças, consumo/TDP e capacidade térmica. São explicitamente estimativas e não alteram preço, qualidade, demanda ou simulação.
+
+## Regra de ouro
 Nada de um modelo 3D por combinação: o 3D lê o **mesmo design** (`parts`, `specs`, `shape`...) que a simulação usa.
 A visão técnica já segue isso (bateria mais grossa, nº de lentes e nomes de peças vêm do design). O modelo 3D nunca
 carrega regra de preço, mercado ou economia.
