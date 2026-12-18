@@ -13,6 +13,7 @@ var _di: int = 3
 var _form: VBoxContainer
 var _right: VBoxContainer
 var _bars: Dictionary = {}   # id de campanha -> {bar, label}
+var _showcase: DeviceViewer
 
 func build() -> void:
 	var sc := UI.scroll()
@@ -147,6 +148,7 @@ func _right_side() -> void:
 	_right.add_child(card)
 	var v := UI.vbox(10)
 	card.add_child(v)
+	_showcase_card()
 	v.add_child(UI.heading("Campanhas ativas  (%d/%d)" % [c.campaigns.size(), Marketing.MAX_CAMPAIGNS]))
 	if c.campaigns.is_empty():
 		v.add_child(UI.wrap("Nenhuma campanha. A consciência de marca cai ~1,5% ao dia sem investimento."))
@@ -193,6 +195,47 @@ func _right_side() -> void:
 		av.add_child(UI.kv(str(p.pname), "%d%%  ·  vendas ×%.2f" % [int(Marketing.awareness_of(c, p) * 100.0), Marketing.factor(Marketing.awareness_of(c, p))], Palette.TEXT, 24))
 		av.add_child(UI.bar(Marketing.awareness_of(c, p), Palette.ACCENT, 12))
 	av.add_child(UI.wrap("Reputação alta dá consciência orgânica mínima. Canais mais caros exigem pesquisa de Marketing Avançado e reputação.", 21))
+
+func _showcase_card() -> void:
+	var c := company
+	var p: Product = c.get_product(_pid)
+	if p == null or not (p.state == Product.STATE_RELEASED or p.state == Product.STATE_READY):
+		return
+	var card := UI.card(Color("0b1428"), 18)
+	_right.add_child(card)
+	var v := UI.vbox(8)
+	card.add_child(v)
+	v.add_child(UI.label("PRODUCT SPOTLIGHT  /  CAMPANHA EM FOCO", 20, Color("8fb4e8")))
+	v.add_child(UI.heading(p.pname))
+	v.add_child(UI.wrap("%s · %s · geração %d" % [str(GameData.category(p.category).get("name", p.category)), "Lançado" if p.state == Product.STATE_RELEASED else "Pronto para lançamento", p.generation], 20, Palette.MUTED))
+	_showcase = DeviceViewer.new()
+	_showcase.custom_minimum_size = Vector2(0, 390)
+	_showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_showcase)
+	var design := p.design.duplicate(true)
+	design["brand_name"] = c.company_name
+	design["logo_symbol"] = str(c.logo.get("symbol", ""))
+	design["logo_color"] = str(c.logo.get("c1", "ff9a2e"))
+	if p.os_id == "own":
+		design["accent"] = c.os_accent()
+		design["wall"] = str(c.os_look().wall)
+	_showcase.set_device(p.category, p.specs, c.effective_quality(p) / maxf(c.market.expectation(c.day), 1.0), design)
+	var stats := UI.hbox(8)
+	for item in [
+		["QUALIDADE", str(int(round(c.effective_quality(p))))],
+		["PREÇO", Fmt.money(p.price)],
+		["ESTOQUE", str(maxi(0, p.stock))],
+		["MARCA", "%d%%" % int(Marketing.awareness_of(c, p) * 100.0)]
+	]:
+		var cell := UI.vbox(2)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UI.label(str(item[0]), 16, Palette.MUTED))
+		cell.add_child(UI.label(str(item[1]), 22, Palette.TEXT))
+		stats.add_child(cell)
+	v.add_child(stats)
+	var highlights := Presentations.highlights(c, "product", p.id)
+	v.add_child(UI.wrap("Destaques comerciais: " + ", ".join(highlights), 19, Palette.MUTED))
+	v.add_child(UI.button("Revelar aparelho", func(): _showcase.play_reveal(), "info", 64))
 
 func live() -> void:
 	for id in _bars:
