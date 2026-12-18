@@ -63,6 +63,21 @@ func rebuild() -> void:
 	if not any:
 		pv.add_child(UI.wrap("Nenhum projeto ainda."))
 
+	# diagnóstico: alertas baseados nos números atuais, sem criar um segundo sistema de notificações.
+	var insights := Economy.insights(c)
+	if not insights.is_empty():
+		var ic := UI.card(Palette.PANEL_ALT)
+		_body.add_child(ic)
+		var iv := UI.vbox(10)
+		ic.add_child(iv)
+		iv.add_child(UI.label("Diagnóstico da empresa", 30, Palette.ACCENT))
+		for item in insights:
+			var severity := str(item.get("severity", "info"))
+			var color := Palette.BAD if severity == "critical" else (Palette.WARN if severity == "warning" else Palette.INFO)
+			iv.add_child(UI.label(str(item.get("title", "Alerta")), 25, color))
+			iv.add_child(UI.wrap(str(item.get("detail", "")), 22, Palette.TEXT))
+			iv.add_child(UI.wrap("Ação sugerida: " + str(item.get("action", "")), 21, Palette.MUTED))
+
 	# próximos passos
 	var tips := _tips()
 	if not tips.is_empty():
