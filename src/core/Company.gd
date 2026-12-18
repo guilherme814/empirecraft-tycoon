@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 17
+const SAVE_VERSION := 18
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -767,13 +767,13 @@ func demand_floor(p: Product, exp_q: float) -> float:
 	return Rules.MIN_DAILY_DEMAND * Market.decay(maxi(0, day - p.release_day - p.refresh_days), float(cat.lifetime)) * minf(1.0, eq / exp_q)
 
 ## Registra a venda. Só sai do estoque: devolve quantas unidades foram realmente vendidas.
-func _book_sale(p: Product, units: int, cat_id: String, from_store: bool = false) -> int:
+func _book_sale(p: Product, units: int, cat_id: String, from_store: bool = false, unit_cost_override: float = -1.0) -> int:
 	if not from_store:
 		units = mini(units, p.stock)
 	if units <= 0:
 		return 0
 	var revenue: float = float(units) * p.price
-	var unit_cost: float = p.avg_cost if p.avg_cost > 0.0 else current_unit_cost(p)
+	var unit_cost: float = unit_cost_override if unit_cost_override >= 0.0 else (p.avg_cost if p.avg_cost > 0.0 else current_unit_cost(p))
 	var cost: float = float(units) * unit_cost
 	_income(revenue, "sales")
 	var comm := revenue * deal_commission(cat_id)
@@ -1617,6 +1617,12 @@ static func from_dict(d: Dictionary) -> Company:
 		st["services"] = st.get("services", []).duplicate()
 		st["featured_product"] = int(st.get("featured_product", 0))
 		st["inventory"] = (st.get("inventory", {}) as Dictionary).duplicate()
+		st["inventory_cost"] = (st.get("inventory_cost", {}) as Dictionary).duplicate()
+		for inventory_pid in st["inventory"]:
+			if not st["inventory_cost"].has(str(inventory_pid)):
+				var inventory_product: Product = c.get_product(int(inventory_pid))
+				if inventory_product != null:
+					st["inventory_cost"][str(inventory_pid)] = inventory_product.avg_cost
 		st["revenue_month"] = float(st.get("revenue_month", 0.0))
 		st["cogs_month"] = float(st.get("cogs_month", 0.0))
 		st["commission_month"] = float(st.get("commission_month", 0.0))
