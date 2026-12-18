@@ -36,7 +36,7 @@ func signature() -> String:
 	var c := company
 	var parts: Array = [_tab, str(_spec), str(_draft), _sel, int(c.reputation / 5.0), c.money >= 100000.0, c.money >= 500000.0]
 	for s in c.stores:
-		parts.append("%d%s%d%s%s%s%d" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("layout", "open")), str(s.get("services", [])), Stores.store_inventory_total(c, int(s.id))])
+		parts.append("%d%s%d%s%s%s%d" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("layout", "open")), str(s.get("services", [])), int(s.get("display_level", 0)), int(s.get("service_level", 0)), int(s.get("local_marketing", 0)), Stores.store_inventory_total(c, int(s.id))])
 	return str(parts)
 
 func _cur() -> Dictionary:
@@ -126,6 +126,23 @@ func rebuild() -> void:
 	for product in c.released_products():
 		var featured_id := int(product.id)
 		featured_row.add_child(UI.button(str(product.pname), func(): _feature_product(featured_id), "primary" if int(cur.get("featured_product", 0)) == featured_id else "normal", 58))
+	if editing:
+		v.add_child(UI.label("Investimentos da unidade", 24, Palette.ACCENT))
+		var upgrades := UI.hbox(8)
+		v.add_child(upgrades)
+		var display_level := int(cur.get("display_level", 0))
+		var service_level := int(cur.get("service_level", 0))
+		var marketing_level := int(cur.get("local_marketing", 0))
+		var display_btn := UI.button("Vitrine %d/3 · +4%% vendas" % display_level, func(): act(Stores.upgrade(c, _sel, "display")), "info", 66)
+		display_btn.disabled = display_level >= 3
+		upgrades.add_child(display_btn)
+		var service_btn := UI.button("Atendimento %d/3" % service_level, func(): act(Stores.upgrade(c, _sel, "service")), "info", 66)
+		service_btn.disabled = service_level >= 3
+		upgrades.add_child(service_btn)
+		var marketing_btn := UI.button("Marketing local %d/3" % marketing_level, func(): act(Stores.upgrade(c, _sel, "marketing")), "info", 66)
+		marketing_btn.disabled = marketing_level >= 3
+		upgrades.add_child(marketing_btn)
+		v.add_child(UI.wrap("Vitrines elevam a conversão; atendimento melhora experiência e fidelidade; marketing local amplia o alcance. Cada melhoria tem CAPEX e manutenção mensal.", 19, Palette.MUTED))
 	v.add_child(UI.label("Serviços da loja (custos mensais adicionais)", 24, Palette.MUTED))
 	var services_row := HFlowContainer.new()
 	v.add_child(services_row)
