@@ -52,3 +52,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.22.1: SAVE_VERSION 17 mantém o inventário distribuído e adiciona métricas de comissão e unidades do último mês às lojas; campos ausentes são inicializados como zero.
 - 0.22.2: SAVE_VERSION 17 inclui comissão mensal, unidades do último mês, inventário físico por loja e dados de layout/serviços; campos ausentes são normalizados ao carregar.
 - 0.23.0: SAVE_VERSION 18. Lojas persistem custo médio por produto do estoque distribuído; saves da versão 17 inicializam esse custo com o custo médio do produto ao carregar.
+- 0.23.1: SAVE_VERSION 18 normaliza o dia do último fechamento de loja; saves antigos usam zero e exibem a previsão até fechar o primeiro mês.
