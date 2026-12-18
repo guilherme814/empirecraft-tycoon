@@ -171,7 +171,7 @@ func _build_software_studio(parent: Control) -> void:
 		var rv := UI.vbox(6)
 		row.add_child(rv)
 		rv.add_child(UI.label(str(app.name) + " · v%s · %s" % [str(app.get("version", "1.0.0")), str(app.state).to_upper()], 24, Palette.TEXT))
-		rv.add_child(UI.kv("Módulos", ", ".join(SoftwareStudio.module_names(app)), Palette.INFO, 19))
+		rv.add_child(UI.kv("Módulos", str(SoftwareStudio.module_names(app)), Palette.INFO, 19))
 		if str(app.state) == "dev":
 			rv.add_child(UI.bar(float(app.work) / maxf(float(app.req), 1.0), Palette.ACCENT, 14))
 			rv.add_child(UI.label("%d%% concluído" % int(float(app.work) / maxf(float(app.req), 1.0) * 100.0), 20, Palette.MUTED))
