@@ -63,3 +63,22 @@ Cada feature deve ter:
 ## Status conhecido ao abrir esta política
 
 A execução #87 do branch `feat/factory-automation` concluiu com sucesso: testes de simulação, UI smoke e exportação APK. O artefato `EmpireCraft-apk` foi produzido. A publicação em Releases foi corretamente ignorada porque a execução veio de branch/PR, não de `main`.
+
+
+## Atualização contínua de QA no Android
+
+O fluxo de desenvolvimento diário deve atualizar o APK por cima da instalação existente, nunca desinstalar como rotina.
+
+- Package id permanece `com.empirecraft.tycoon`.
+- A chave de assinatura do canal QA precisa ser persistente entre builds. Configure GitHub Actions Secrets: `ANDROID_QA_KEYSTORE_BASE64`, `ANDROID_QA_KEYSTORE_ALIAS` e `ANDROID_QA_KEYSTORE_PASSWORD` com uma keystore exclusiva de QA.
+- A keystore QA não deve ser a chave de publicação da Play Store.
+- O workflow atribui versionCode crescente por execução para impedir downgrade entre artefatos.
+- Sem os três secrets QA, o pipeline gera uma chave temporária e avisa que o APK daquela execução não terá atualização garantida por cima da build QA anterior.
+- `tools/android/install_qa.sh <apk>` executa `adb install -r`; preserva os dados do app e nunca chama uninstall.
+- `tools/android/export_and_install_qa.sh [apk]` exporta localmente, incrementa versionCode em estado local, restaura o preset original e instala por cima.
+- O Android só permite atualização se package id e certificado forem compatíveis e o versionCode não for inferior. Em caso de incompatibilidade, o script falha sem remover a instalação existente.
+- Antes de testar migrações, mantenha uma cópia do save de teste. Instalar por cima preserva o diretório privado do app, mas uma migração defeituosa ainda pode danificar os dados.
+
+## Teste automatizado de upgrade
+
+O gate futuro deve instalar a build N em emulador/dispositivo, criar um save, atualizar para N+1 com a mesma assinatura, reabrir o jogo e verificar package id/certificado, versionCode crescente, preservação dos dados locais, migração do save e recuperação do backup em falha.
