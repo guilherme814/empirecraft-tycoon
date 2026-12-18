@@ -15,7 +15,7 @@ Proposta (conversa de planejamento): um produto = estrutura-base + componentes i
 | ProductValidation | testes/lab (`Lab.gd`) | checagem antes da fabricação |
 
 ## Painel de engenharia (implementação inicial)
-O estúdio apresenta peso estimado, temperatura sob carga sustentada e autonomia relativa quando aplicável. Peso e temperatura são indicadores comparativos derivados do formato, dimensões, acabamento, tiers das peças, consumo/TDP e capacidade térmica. São explicitamente estimativas e não alteram preço, qualidade, demanda ou simulação.
+O estúdio apresenta peso estimado, temperatura sob carga sustentada e autonomia relativa quando aplicável. Peso e temperatura são indicadores comparativos derivados do formato, dimensões, acabamento, tiers das peças, consumo/TDP e capacidade térmica. São explicitamente estimativas e não alteram preço, qualidade, demanda ou simulação. A eficácia da refrigeração amplia a capacidade efetiva de dissipação separadamente do consumo elétrico do cooler, evitando tratar toda a energia auxiliar como calor líquido retido no aparelho.
 
 ## Regra de ouro
 Nada de um modelo 3D por combinação: o 3D lê o **mesmo design** (`parts`, `specs`, `shape`...) que a simulação usa.
