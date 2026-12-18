@@ -199,6 +199,15 @@ func play_reveal() -> void:
 		return
 	if _reveal_tween != null and _reveal_tween.is_running():
 		_reveal_tween.kill()
+	_internals = false
+	_e = 0.0
+	_model.visible = true
+	if _exploded != null:
+		_exploded.visible = false
+		_exploded.set_explode(0.0)
+	if _tech_btn != null:
+		_tech_btn.text = "Visão técnica"
+	_cam.position = _cam_base
 	_model.scale = Vector3.ONE * 0.84
 	_model.position = Vector3(0, -0.24, 0)
 	_model.rotation_degrees = Vector3(0, -14, 0)
@@ -219,7 +228,6 @@ func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Di
 		return
 	_key = k
 	_model.build(cat, specs, quality_ratio, design)
-	play_reveal()
 	_cat_now = cat
 	if _tech_btn != null:
 		_tech_btn.visible = cat == "phone"
@@ -231,6 +239,7 @@ func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Di
 	if _ring != null:
 		_ring.position = Vector3(0, _model.floor_y - 0.045, 0)
 	_place_camera(cat)
+	play_reveal()
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
