@@ -781,9 +781,15 @@ func test_retail_operations() -> void:
 	for i in 35:
 		c.advance_day()
 	check(p.stock < before_stock, "loja recebe estoque físico do centro de distribuição")
-	check(Stores.inventory_total(c, p.id) >= 0, "estoque de loja é rastreado")
+	check(Stores.inventory_total(c, p.id) > 0 and Stores.store_inventory_total(c, int(store.id)) > 0, "estoque físico é rastreado por produto e por loja")
+	check(Stores.inventory_value(c) > 0.0 and Logistics.value(c) >= Stores.inventory_value(c), "estoque em lojas integra o valor do inventário")
 	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
 	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
+	var awareness_before := p.awareness
+	c.day = int(c.day / Rules.DAYS_IN_MONTH) * Rules.DAYS_IN_MONTH
+	Stores.monthly(c)
+	check(p.awareness >= awareness_before, "serviço de eventos aumenta consciência do produto em destaque")
+	check(int(store.last_units) > 0, "resultado mensal registra unidades vendidas")
 	var inventory_before_close := Stores.inventory_total(c, p.id)
 	var central_before_close := p.stock
 	check(Stores.close(c, int(store.id)).ok, "fecha loja")
