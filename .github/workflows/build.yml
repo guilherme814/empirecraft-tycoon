@@ -133,26 +133,36 @@ jobs:
           test -s build/EmpireCraft.apk || { echo "::error::APK não foi gerado"; exit 1; }
           ls -la build
 
+      - name: Validar metadados do APK
+        run: |
+          python3 tools/release/validate_release.py \
+            --project project.godot \
+            --preset export_presets.cfg \
+            --apk build/EmpireCraft.apk \
+            --aapt "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt"
+
       - uses: actions/upload-artifact@v4
         with:
           name: EmpireCraft-apk
           path: build/EmpireCraft.apk
 
-      - name: Publicar na página de Releases (baixe pelo celular)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Publicar na página de Releases (somente assinatura estável)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # manifesto de atualização: versão, SHA-256 do APK e notas (lido pelo jogo em Configurações)
-          VERSION=$(grep -oP 'config/version="\K[^"]+' project.godot)
-          CODE=$(grep -oP 'version/code=\K[0-9]+' export_presets.cfg)
-          SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
-          NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
-          jq -n --arg v "$VERSION" --argjson c "$CODE" --arg s "$SHA" --arg n "$NOTES" \
-            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
-            '{version:$v, code:$c, apk_url:$u, sha256:$s, min_save:1, notes:$n}' > build/version.json
-          cat build/version.json
+          # Builds sem keystore persistente continuam como artefatos de QA,
+          # mas nunca substituem a Release estável: a assinatura debug aleatória
+          # impediria atualizar por cima de APKs anteriores.
+          python3 tools/release/validate_release.py \
+            --project project.godot \
+            --preset export_presets.cfg \
+            --apk build/EmpireCraft.apk \
+            --aapt "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt" \
+            --manifest-out build/version.json \
+            --apk-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
+            --notes-file docs/RELEASE_NOTES.txt
           gh release delete latest-build --cleanup-tag -y || true
           gh release create latest-build build/EmpireCraft.apk build/version.json \
             --prerelease --title "Build mais recente" \
-            --notes "APK de debug gerado automaticamente a partir do commit ${GITHUB_SHA::7}."
+            --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
