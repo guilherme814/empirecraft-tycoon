@@ -52,3 +52,6 @@ Serviços:
 - Eventos de lançamento: exige selecionar um produto em destaque para aumentar sua consciência de marca no fechamento mensal.
 
 O resultado operacional mensal de cada loja considera receita, custo dos produtos vendidos, aluguel, salários e serviços. Estoque remanescente retorna ao centro de distribuição ao fechar uma loja; produtos retirados de linha também são recolhidos antes da liquidação.
+
+
+O resultado líquido exibido por loja também desconta comissões comerciais, além do custo médio dos produtos vendidos e das despesas fixas/serviços. A reposição automática soma estoque central, estoque distribuído e pedidos em produção para não encomendar unidades que já estão nas filiais.
