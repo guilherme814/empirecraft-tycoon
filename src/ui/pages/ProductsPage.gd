@@ -89,7 +89,7 @@ func signature() -> String:
 	var rl := 0
 	for r in GameData.research():
 		rl += c.research_level(r.id)
-	return "%d|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d" % [_step, _cat_id, str(_specs), str(_design), _os, _mfr, _pname,
+	return "%d|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%d" % [_step, _cat_id, str(_specs), str(_design), _os, _mfr, _pname,
 		c.spec_budget(), c.dev_products().size(), 1 if c.money >= float(GameData.category(_cat_id).dev_cost) else 0,
 		c.staff.size(), rl, c.factory_level + int(c.own_os.get("version", 0)) * 10 + int(c.reputation / 5.0), _base_variant_pid]
 
@@ -623,6 +623,11 @@ func _rebuild_list() -> void:
 		_list.add_child(pending)
 	if bool(_comparison_data.get("ok", false)):
 		_list.add_child(_comparison_card())
+	elif not _comparison_data.is_empty():
+		var error_card := UI.card(Color("351d2a"), 12)
+		error_card.add_child(UI.wrap(str(_comparison_data.get("msg", "Não foi possível comparar os produtos.")), 20, Palette.BAD))
+		error_card.add_child(UI.button("Fechar", func(): _comparison_data.clear(); _rebuild_list(), "normal", 54))
+		_list.add_child(error_card)
 	var shown := 0
 	for p in c.products:
 		if p.state == Product.STATE_RETIRED:
