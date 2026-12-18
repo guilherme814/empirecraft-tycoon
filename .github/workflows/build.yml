@@ -146,7 +146,7 @@ jobs:
           path = Path("export_presets.cfg")
           text = path.read_text(encoding="utf-8")
           code = 100000 + int(os.environ["GITHUB_RUN_NUMBER"])
-          updated, count = re.subn(r"(?m)^version/code=\\d+$", f"version/code={code}", text, count=1)
+          updated, count = re.subn(r"(?m)^version/code=\d+$", f"version/code={code}", text, count=1)
           if count != 1:
               raise SystemExit("Não foi possível atualizar version/code")
           path.write_text(updated, encoding="utf-8")
