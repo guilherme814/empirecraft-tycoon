@@ -15,7 +15,7 @@ func _prof() -> String:
 func signature() -> String:
 	var c := company
 	var prof := _prof()
-	var parts: Array = [_prof_idx, c.office_level[prof]]
+	var parts: Array = [_prof_idx, c.office_level[prof], int(c.department_leads.get(prof, 0))]
 	for e in c.staff_of(prof):
 		parts.append("s%d:%d:%d:%d" % [e.id, e.total(), int(e.fatigue), e.last_rest_day])
 		var t := c.train_cost(e)
@@ -127,6 +127,7 @@ func _person_card(e: Employee, is_staff: bool) -> Control:
 		hv.add_child(UI.label("Moral %d" % int(e.morale), 22, mc))
 		var fatigue_color := Palette.GOOD if e.fatigue < 35.0 else (Palette.WARN if e.fatigue < 70.0 else Palette.BAD)
 		hv.add_child(UI.label("Fadiga %d%%" % int(e.fatigue), 22, fatigue_color))
+		hv.add_child(UI.label("Liderança %d/100" % e.leadership, 20, Palette.INFO))
 	head.add_child(hv)
 	v.add_child(head)
 	for a in Employee.ATTRS:
@@ -150,6 +151,10 @@ func _person_card(e: Employee, is_staff: bool) -> Control:
 		var rest := UI.button("Recuperar", func(): act(c.rest_employee(e.id)), "info", 68)
 		rest.disabled = c.day - e.last_rest_day < 14 or e.fatigue < 5.0 or c.money < e.salary() * 0.75
 		btns.add_child(rest)
+		var is_leader := int(c.department_leads.get(e.profession, 0)) == e.id
+		var lead_btn := UI.button("Remover líder" if is_leader else "Nomear líder", func(): act(c.set_department_lead(e.profession, 0 if is_leader else e.id)), "info" if is_leader else "primary", 68)
+		lead_btn.disabled = not is_leader and int(c.department_leads.get(e.profession, 0)) != 0
+		btns.add_child(lead_btn)
 		btns.add_child(UI.button("Demitir", func(): act(c.fire(e.id)), "danger", 68))
 	else:
 		var hb := UI.button("Contratar", func(): act(c.hire(e.id)), "primary", 68)
