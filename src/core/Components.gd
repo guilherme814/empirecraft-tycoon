@@ -35,13 +35,51 @@ static func chosen(design: Dictionary, axis: String) -> Dictionary:
 			p = part(axis, str((rule[axis] as Array)[0]))
 	return p if not p.is_empty() else base_part(axis)
 
+## Multiplicadores pequenos e limitados: os parâmetros técnicos complementam o tier do componente.
+## Assim, dois sensores ou painéis do mesmo tier ainda podem ter diferenças mensuráveis.
+static func _technical_quality(axis: String, p: Dictionary) -> float:
+	var mult := 1.0
+	if axis == "camera" and p.has("sensor_mp"):
+		var mp := maxf(12.0, float(p.get("sensor_mp", 12.0)))
+		var area := maxf(15.5, float(p.get("sensor_area_mm2", 15.5)))
+		var aperture := maxf(0.8, float(p.get("aperture_f", 1.8)))
+		mult *= 1.0 + minf(0.045, log(mp / 12.0) * 0.012)
+		mult *= 1.0 + minf(0.025, (area - 15.5) * 0.0008)
+		mult *= clampf(pow(1.8 / aperture, 0.08), 0.97, 1.03)
+		if bool(p.get("ois", false)):
+			mult *= 1.02
+		if bool(p.get("pdaf", false)):
+			mult *= 1.01
+		mult *= 1.0 + minf(0.02, maxf(0.0, float(p.get("max_video_fps", 30)) - 30.0) / 4500.0)
+	elif axis == "display" and p.has("resolution_mp"):
+		var resolution := maxf(2.59, float(p.get("resolution_mp", 2.59)))
+		var refresh := maxf(60.0, float(p.get("refresh_hz", 60)))
+		var brightness := maxf(450.0, float(p.get("brightness_nits", 450)))
+		mult *= 1.0 + minf(0.02, log(resolution / 2.59) * 0.012)
+		mult *= 1.0 + minf(0.02, (refresh - 60.0) / 6000.0)
+		mult *= 1.0 + minf(0.015, (brightness - 450.0) / 100000.0)
+	return mult
+
+static func _technical_cost(axis: String, p: Dictionary) -> float:
+	if axis == "camera" and p.has("sensor_mp"):
+		return 1.0 + minf(0.08, maxf(0.0, float(p.get("sensor_mp", 12)) - 12.0) * 0.0003) \\
+			+ maxf(0.0, float(p.get("sensor_area_mm2", 15.5)) - 15.5) * 0.001 \\
+			+ (0.025 if bool(p.get("ois", false)) else 0.0) \\
+			+ (0.01 if bool(p.get("pdaf", false)) else 0.0) \\
+			+ maxf(0.0, float(p.get("max_video_fps", 30)) - 30.0) * 0.0002
+	if axis == "display" and p.has("resolution_mp"):
+		return 1.0 + maxf(0.0, float(p.get("resolution_mp", 2.59)) - 2.59) * 0.012 \\
+			+ maxf(0.0, float(p.get("refresh_hz", 60)) - 60.0) * 0.0004 \\
+			+ maxf(0.0, float(p.get("brightness_nits", 450)) - 450.0) * 0.000025
+	return 1.0
+
 static func axis_q(design: Dictionary, axis: String) -> float:
 	var p := chosen(design, axis)
-	return float(p.get("q", 1.0))
+	return float(p.get("q", 1.0)) * _technical_quality(axis, p)
 
 static func axis_cost(design: Dictionary, axis: String) -> float:
 	var p := chosen(design, axis)
-	return float(p.get("cost", 1.0))
+	return float(p.get("cost", 1.0)) * _technical_cost(axis, p)
 
 ## Capacidades do processador do design (SoC genérico se não houver chip próprio).
 static func chip_caps(c: Company, design: Dictionary) -> Dictionary:
