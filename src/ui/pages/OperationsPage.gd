@@ -30,8 +30,8 @@ func signature() -> String:
 	var stk := ""
 	for p in c.released_products():
 		stk += "%d:%d:%d:%d,%d;" % [p.id, p.stock / 10, Logistics.pipeline(p) / 10, 1 if p.auto_stock else 0, p.cover_days]
-	return stk + "|%d|%s|%d|%d|%s|%s|%d|%d|%d" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")), 1 if dev != null else 0,
-		c.factory_level, str(deal_ids), c.os_accent(), rl, int(c.money / 20000.0), int(c.reputation / 5.0)]
+	return stk + "|%d|%s|%d|%d|%d|%s|%s|%d|%d|%d" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")), 1 if dev != null else 0,
+		c.factory_level, c.factory_automation, str(deal_ids), c.os_accent(), rl, int(c.money / 20000.0), int(c.reputation / 5.0)]
 
 func rebuild() -> void:
 	UI.clear(_left)
@@ -74,6 +74,28 @@ func _build_production(parent: Control) -> void:
 		v.add_child(b)
 		if why != "" and why != "Dinheiro insuficiente":
 			v.add_child(UI.label(why, 24, Palette.BAD))
+	if c.factory_level > 0:
+		var automation: Dictionary = c.factory_automation_info()
+		var caps: Array = automation.get("capacity", [1.0])
+		var costs: Array = automation.get("cost", [1.0])
+		var upkeep_levels: Array = automation.get("upkeep", [0.0])
+		var idx := mini(c.factory_automation, caps.size() - 1)
+		var current_cap := float(caps[idx]) if not caps.is_empty() else 1.0
+		var current_cost := float(costs[mini(c.factory_automation, costs.size() - 1)]) if not costs.is_empty() else 1.0
+		var current_upkeep := float(upkeep_levels[idx]) if idx < upkeep_levels.size() else 0.0
+		var base_capacity := float(f.capacity[c.factory_level - 1])
+		v.add_child(UI.label("Automação industrial", 26, Palette.TEXT))
+		v.add_child(UI.kv("Nível %d/3" % c.factory_automation, "capacidade efetiva %.0f/dia" % (base_capacity * current_cap), Palette.INFO, 22))
+		v.add_child(UI.kv("Eficiência de custo ×%.2f" % current_cost, "manutenção adicional %s/mês" % Fmt.money(current_upkeep), Palette.MUTED, 21))
+		var auto_why := c.factory_automation_blocker()
+		if c.factory_automation < automation.get("build", []).size():
+			var auto_cost := float(automation.build[c.factory_automation])
+			var auto_button := UI.button("Instalar automação nv.%d — %s" % [c.factory_automation + 1, Fmt.money(auto_cost)],
+				func(): act(c.upgrade_factory_automation()), "primary", 72)
+			auto_button.disabled = auto_why != ""
+			v.add_child(auto_button)
+			if auto_why != "" and auto_why != "Dinheiro insuficiente":
+				v.add_child(UI.label(auto_why, 21, Palette.MUTED))
 	v.add_child(UI.label("Fabricantes terceirizados", 26, Palette.MUTED))
 	for k in GameData.manufacturers().contractors:
 		var ok := c.reputation >= float(k.rep)
