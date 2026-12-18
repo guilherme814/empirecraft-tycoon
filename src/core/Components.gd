@@ -62,15 +62,21 @@ static func _technical_quality(axis: String, p: Dictionary) -> float:
 
 static func _technical_cost(axis: String, p: Dictionary) -> float:
 	if axis == "camera" and p.has("sensor_mp"):
-		return 1.0 + minf(0.08, maxf(0.0, float(p.get("sensor_mp", 12)) - 12.0) * 0.0003) \\
-			+ maxf(0.0, float(p.get("sensor_area_mm2", 15.5)) - 15.5) * 0.001 \\
-			+ (0.025 if bool(p.get("ois", false)) else 0.0) \\
-			+ (0.01 if bool(p.get("pdaf", false)) else 0.0) \\
+		return (
+			1.0
+			+ minf(0.08, maxf(0.0, float(p.get("sensor_mp", 12)) - 12.0) * 0.0003)
+			+ maxf(0.0, float(p.get("sensor_area_mm2", 15.5)) - 15.5) * 0.001
+			+ (0.025 if bool(p.get("ois", false)) else 0.0)
+			+ (0.01 if bool(p.get("pdaf", false)) else 0.0)
 			+ maxf(0.0, float(p.get("max_video_fps", 30)) - 30.0) * 0.0002
+		)
 	if axis == "display" and p.has("resolution_mp"):
-		return 1.0 + maxf(0.0, float(p.get("resolution_mp", 2.59)) - 2.59) * 0.012 \\
-			+ maxf(0.0, float(p.get("refresh_hz", 60)) - 60.0) * 0.0004 \\
+		return (
+			1.0
+			+ maxf(0.0, float(p.get("resolution_mp", 2.59)) - 2.59) * 0.012
+			+ maxf(0.0, float(p.get("refresh_hz", 60)) - 60.0) * 0.0004
 			+ maxf(0.0, float(p.get("brightness_nits", 450)) - 450.0) * 0.000025
+		)
 	return 1.0
 
 static func axis_q(design: Dictionary, axis: String) -> float:
