@@ -59,3 +59,5 @@ O resultado líquido exibido por loja também desconta comissões comerciais, al
 A aba Lojas permite selecionar o produto em destaque, alternar serviços e escolher layout tanto na abertura quanto na reforma. Alterar fachada ou layout exige CAPEX de reforma; validações são feitas antes de qualquer cobrança.
 
 A prévia 3D também reflete o layout escolhido e os serviços instalados: áreas de demonstração e elementos visuais para assistência, troca, lounge e eventos.
+
+A página da loja também apresenta previsão mensal de receita e resultado líquido. A estimativa considera demanda local, mix de produtos, preço, custo médio, comissões, layout, serviços e despesas mensais. A prévia 3D mostra as áreas correspondentes ao layout e aos serviços escolhidos.
