@@ -134,6 +134,14 @@ func rebuild() -> void:
 	bv.add_child(UI.kv("Custo total", Fmt.money(float(pv.cost)), Palette.TEXT, 26))
 	bv.add_child(UI.kv("Consciência de marca", "%d%% → %d%%" % [int(Marketing.awareness_of(c, p) * 100.0), int(maxf(float(pv.awareness), Marketing.organic(c)) * 100.0)], Palette.ACCENT, 26))
 	bv.add_child(UI.kv("Impulso nas vendas (estimado)", "+%d%%" % int(maxf(0.0, float(pv.boost)) * 100.0), Palette.GOOD, 26))
+	if p.state == Product.STATE_RELEASED and float(pv.daily_units) > 0.05:
+		bv.add_child(UI.kv("Média histórica", "%.1f un./dia" % float(pv.daily_units), Palette.TEXT, 22))
+		bv.add_child(UI.kv("Unidades adicionais estimadas", "+%.2f un./dia" % float(pv.extra_units_day), Palette.GOOD, 22))
+		bv.add_child(UI.kv("Receita bruta adicional projetada", Fmt.money(float(pv.extra_revenue_total)), Palette.ACCENT, 22))
+		bv.add_child(UI.kv("Retorno bruto / investimento", "%.2fx" % float(pv.gross_return_ratio), Palette.TEXT, 22))
+		bv.add_child(UI.wrap("Projeção indicativa baseada na média recente; não desconta ruptura de estoque, custos variáveis ou mudanças de mercado.", 18, Palette.MUTED))
+	else:
+		bv.add_child(UI.wrap("Ainda não há histórico de vendas suficiente para estimar retorno. A consciência de marca e o impulso são projeções, não vendas garantidas.", 18, Palette.MUTED))
 	_form.add_child(box)
 	var start := UI.button("Iniciar campanha", func(): act(Marketing.start(c, _pid, _channel, _regions, BUDGETS[_bi], int(DAYS[_di]))), "good", 84)
 	start.disabled = c.campaigns.size() >= Marketing.MAX_CAMPAIGNS
