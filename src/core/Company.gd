@@ -265,7 +265,7 @@ func _roll_employee(prof: String, ag: Dictionary) -> Employee:
 		if a == primary:
 			v += 12
 		e.set(a, clampi(v, 1, 100))
-	e.leadership = clampi(base + rng.randi_range(-15, 15) + (10 if prof == "manager" else 0), 1, 100)
+	e.leadership = clampi(int(round((float(base) + float(e.insight)) * 0.5)), 1, 100)
 	e.hired_day = day
 	return e
 
