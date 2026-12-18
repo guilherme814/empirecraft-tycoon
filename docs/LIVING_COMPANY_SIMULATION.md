@@ -152,6 +152,14 @@ Cada aplicativo deve possuir:
 - A página de lojas reconstrói a vitrine quando a composição/quantidade exibida do estoque muda.
 - Os visitantes são apenas representação visual; Stores.daily continua sendo a única autoridade sobre vendas, receita e estoque. Isso impede vendas duplicadas.
 
+### Software Studio — primeira fatia de estrutura e QA
+- Projetos novos recebem módulos baseados na categoria, versão semântica inicial, estabilidade, crash rate, bugs e histórico de releases.
+- A conclusão de build calcula qualidade e estabilidade usando competências da equipe e complexidade modular.
+- Matriz QA valida compatibilidade do OS, integridade dos módulos, qualidade, estabilidade e bugs conhecidos.
+- A publicação exige QA aprovado; chamadas antigas a publish executam a validação automaticamente para preservar compatibilidade.
+- A versão e o histórico de release ficam persistidos no próprio registro do aplicativo; saves antigos usam defaults sem migração destrutiva.
+- SystemPage mostra módulos, versão, qualidade, estabilidade, estado do QA, usuários e taxa estimada de falhas.
+
 ### Próximas etapas para uma loja realmente viva
 
 1. Cliente seleciona um produto em exposição e examina o modelo.
