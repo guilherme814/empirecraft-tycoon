@@ -236,15 +236,30 @@ func simulate_rival_action(ri: int, cat_id: String, day: int) -> Dictionary:
 	r["autonomy_actions"] = int(r.get("autonomy_actions", 0)) + 1
 	return {"ok": true, "action": action, "cost": cost}
 
-func _rival_monthly_action(ri: int, day: int, profitable: bool) -> void:
-	if ri < 0 or ri >= rivals.size():
+## No máximo uma decisão estratégica de concorrente por fechamento mensal.
+## Evita que todos os rivais reajam simultaneamente e saturem o mercado.
+func _rival_monthly_action(day: int) -> void:
+	if rng.randf() >= 0.42 or rivals.is_empty():
 		return
+	var candidates: Array = []
+	var total_weight := 0.0
+	for i in rivals.size():
+		var rival: Dictionary = rivals[i]
+		if bool(rival.get("owned", false)) or float(rival.get("cash", 0.0)) < 1000.0:
+			continue
+		var weight := maxf(0.1, float(rival.get("aggr", 0.5)))
+		candidates.append({"index": i, "weight": weight})
+		total_weight += weight
+	if candidates.is_empty():
+		return
+	var roll := rng.randf() * total_weight
+	var ri := int(candidates[0].index)
+	for candidate in candidates:
+		roll -= float(candidate.weight)
+		if roll <= 0.0:
+			ri = int(candidate.index)
+			break
 	var r: Dictionary = rivals[ri]
-	if bool(r.get("owned", false)) or float(r.cash) < 1000.0:
-		return
-	var chance := clampf(0.16 + float(r.aggr) * 0.22 + (0.10 if profitable else 0.0), 0.12, 0.62)
-	if rng.randf() >= chance:
-		return
 	var focused: Array = []
 	var focus: Variant = r.get("focus", "")
 	if focus is Array:
@@ -292,12 +307,12 @@ func month_end() -> void:
 		var target := float(r.cash) + 10.0 * maxf(0.0, profit * 12.0) + 2.0 * float(r.rev_year)
 		r.value = lerpf(float(r.value), target, 0.2)
 		r.tech = float(r.tech) + 0.004 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0)
-		_rival_monthly_action(rivals.find(r), _today, profit > 0.0)
 		r.rev_month = 0.0
 		_ensure_rival(r)
 		r.rivalry = float(r.rivalry) * 0.9
 		if rng.randf() < 0.08:
 			r.shock = rng.randf_range(-0.2, 0.18)
+	_rival_monthly_action(_today)
 	for i in rivals.size():
 		if rng.randf() < 0.05 and not bool(rivals[i].get("owned", false)):
 			_rival_event(i, _today)
