@@ -203,6 +203,23 @@ func test_product_variants() -> void:
 		"linhagem da variante sobrevive ao save/load")
 	var invalid := c.create_product_variant(999999, "Inválido")
 	check(not invalid.ok, "variante rejeita produto-base inexistente")
+	check(not c.create_product_variant(base.id, "Preço inválido", {"price": -1.0}).ok, "variante rejeita preço negativo")
+	check(not c.create_product_variant(base.id, "Specs inválidas", {"specs": "inválido"}).ok, "variante rejeita especificações malformadas")
+	var nested_design := base.design.duplicate(true)
+	var nested_variant := c.create_product_variant(base.id, "Aurora One Max", {"design": nested_design, "variant_label": ""})
+	check(nested_variant.ok and nested_variant.product.variant_label == "G2", "rótulo vazio recebe geração padrão")
+	if nested_variant.ok and not base.design.is_empty():
+		var design_key: Variant = base.design.keys()[0]
+		var original_value: Variant = base.design[design_key]
+		nested_variant.product.design[design_key] = "mutado"
+		check(base.design[design_key] == original_value, "design aninhado da variante não compartilha referência com a base")
+	var lineage := ProductPortfolio.lineage(c, variant.id)
+	check(lineage.size() == 3 and lineage[0].id == base.id, "portfólio reconstrói linhagem e descendentes")
+	var comparison := ProductPortfolio.compare(c, base.id, variant.id)
+	check(bool(comparison.get("ok", false)), "comparador A/B calcula dois produtos da mesma categoria")
+	if bool(comparison.get("ok", false)):
+		check(float(comparison.delta.unit_cost) != 0.0 or float(comparison.delta.quality) != 0.0, "comparador retorna diferenças mensuráveis")
+	check(not ProductPortfolio.compare(c, base.id, 999999).ok, "comparador rejeita produto inexistente")
 
 
 func test_save_roundtrip() -> void:
