@@ -791,6 +791,7 @@ func test_retail_operations() -> void:
 	check(p.stock < before_stock, "loja recebe estoque físico do centro de distribuição")
 	check(Stores.inventory_total(c, p.id) > 0 and Stores.store_inventory_total(c, int(store.id)) > 0, "estoque físico é rastreado por produto e por loja")
 	check(Stores.inventory_value(c) > 0.0 and Logistics.value(c) >= Stores.inventory_value(c), "estoque em lojas integra o valor do inventário")
+	check(store.get("inventory_cost", {}).has(str(p.id)), "loja mantém custo médio próprio por produto")
 	check(Stores.est_revenue(c, store) > 0.0, "previsão de receita usa a demanda local e o mix de produtos")
 	check(is_finite(Stores.est_net(c, store)), "previsão líquida da loja é um valor finito")
 	var total_stock_expected := p.stock + Stores.inventory_total(c, p.id)
@@ -805,6 +806,7 @@ func test_retail_operations() -> void:
 	var central_before_close := p.stock
 	check(Stores.close(c, int(store.id)).ok, "fecha loja")
 	check(p.stock == central_before_close + inventory_before_close, "fechamento devolve estoque ao centro")
+	check(p.avg_cost > 0.0, "devolução preserva custo médio ponderado do inventário")
 	# Estoque de lojas também integra o valor contábil e a reposição automática.
 	check(Stores.open(c, spec).ok, "reabre loja para teste de persistência")
 	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
