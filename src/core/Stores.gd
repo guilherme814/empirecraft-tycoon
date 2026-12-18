@@ -290,6 +290,9 @@ static func daily(c: Company) -> void:
 					store.revenue = float(store.get("revenue", 0.0)) + float(sold) * p.price
 					store.revenue_month = float(store.get("revenue_month", 0.0)) + float(sold) * p.price
 					store.cogs_month = float(store.get("cogs_month", 0.0)) + cost
+					stats["retail_units"] = int(stats.get("retail_units", 0)) + sold
+					stats["retail_revenue"] = float(stats.get("retail_revenue", 0.0)) + float(sold) * p.price
+					c.market_stats[cat_id] = stats
 					store.commission_month = float(store.get("commission_month", 0.0)) + float(sold) * p.price * c.deal_commission(str(cat_id))
 					p.store_ema = p.store_ema * 0.95 + float(sold) * 0.05
 		store.inventory = inventory
