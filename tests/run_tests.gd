@@ -181,6 +181,7 @@ func test_product_variants() -> void:
 	if not created.ok:
 		return
 	var base: Product = created.product
+	base.price = 1000.0
 	base.state = Product.STATE_RELEASED
 	var original_specs := base.specs.duplicate(true)
 	var original_design := base.design.duplicate(true)
@@ -191,6 +192,7 @@ func test_product_variants() -> void:
 	var variant: Product = result.product
 	check(variant.base_product_id == base.id, "variante mantém vínculo com produto-base")
 	check(variant.generation == base.generation + 1, "variante incrementa geração")
+	check(variant.base_product_id != variant.id, "variante recebe identidade própria")
 	check(variant.variant_label == "Pro", "variante preserva rótulo comercial")
 	check(variant.specs == original_specs and variant.design == original_design, "variante herda especificações e design sem alterar base")
 	check(is_equal_approx(variant.price, base.price * 1.15), "variante aceita ajuste de preço")
