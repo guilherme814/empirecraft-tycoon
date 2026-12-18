@@ -218,7 +218,7 @@ func test_product_variants() -> void:
 	var comparison := ProductPortfolio.compare(c, base.id, variant.id)
 	check(bool(comparison.get("ok", false)), "comparador A/B calcula dois produtos da mesma categoria")
 	if bool(comparison.get("ok", false)):
-		check(float(comparison.delta.unit_cost) != 0.0 or float(comparison.delta.quality) != 0.0, "comparador retorna diferenças mensuráveis")
+		check(float(comparison.delta.margin) != 0.0, "comparador retorna diferenças mensuráveis")
 	check(not ProductPortfolio.compare(c, base.id, 999999).ok, "comparador rejeita produto inexistente")
 
 
