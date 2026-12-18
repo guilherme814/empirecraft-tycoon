@@ -324,6 +324,11 @@ func go_seat(route: Array) -> void:
 	kind = "work"
 	_start(route, "seat")
 
+## Rota autônoma de pedestre/cliente; termina em pé sem ocupar um assento de escritório.
+func go_route(route: Array, then: String = "stand", route_kind: String = "customer") -> void:
+	kind = route_kind
+	_start(route, then)
+
 ## Rota de chegada (recém-contratado) ou de saída (demitido).
 func go_path(route: Array, then: String) -> void:
 	kind = "enter" if then == "seat" else "leave"
@@ -440,6 +445,9 @@ func _arrive() -> void:
 			yaw_target = float(seat.yaw)
 			rotation.y = yaw_target
 			mode = "sitting_down"
+		"stand":
+			mode = "stand"
+			sit_t = 0.0
 		"leave":
 			mode = "gone"
 			flag_gone = true
