@@ -89,7 +89,7 @@ static func value(c: Company) -> float:
 static func total_stock(c: Company) -> int:
 	var n := 0
 	for p in c.products:
-		n += p.stock
+		n += p.stock + Stores.inventory_total(c, p.id)
 	return n
 
 ## Todo dia: recebe pedidos prontos (com defeitos descartados) e repõe sozinho quem está no automático.
