@@ -33,7 +33,7 @@ func signature() -> String:
 		last = int(c.log_entries[-1].get("n", 0))
 	var app_state := ""
 	for app in c.software_apps:
-		app_state += "%s:%s:%d:%d|" % [str(app.get("id", 0)), str(app.get("state", "")), int(float(app.get("work", 0.0))), int(float(app.get("users", 0.0)) / 100.0)]
+		app_state += "%s:%s:%d:%d:%s:%s|" % [str(app.get("id", 0)), str(app.get("state", "")), int(float(app.get("work", 0.0))), int(float(app.get("users", 0.0)) / 100.0), str(app.get("version", "1.0.0")), str(app.get("qa", {}).get("status", "pending"))]
 	return "%d|%s|%d|%s|%s|%d|%d|%d|%s" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")),
 		1 if dev != null else 0, str(c.os_look()), c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last, app_state]
 
@@ -147,6 +147,8 @@ func _build_software_studio(parent: Control) -> void:
 	v.add_child(UI.kv("Aplicativos ativos", str(summary.live), Palette.ACCENT, 23))
 	v.add_child(UI.kv("Usuários ativos", Fmt.thousands(int(summary.users)), Palette.TEXT, 23))
 	v.add_child(UI.kv("Receita recorrente/mês", Fmt.money(float(summary.monthly_revenue)), Palette.GOOD, 23))
+	if int(summary.live) > 0:
+		v.add_child(UI.kv("Estabilidade média", "%.1f%%" % (float(summary.stability) * 100.0), Palette.GOOD if float(summary.stability) >= 0.9 else Palette.WARN, 22))
 	v.add_child(UI.label("Novos projetos", 24, Palette.MUTED))
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -168,16 +170,23 @@ func _build_software_studio(parent: Control) -> void:
 		v.add_child(row)
 		var rv := UI.vbox(6)
 		row.add_child(rv)
-		rv.add_child(UI.label(str(app.name) + " · " + str(app.state).to_upper(), 24, Palette.TEXT))
+		rv.add_child(UI.label(str(app.name) + " · v%s · %s" % [str(app.get("version", "1.0.0")), str(app.state).to_upper()], 24, Palette.TEXT))
+		rv.add_child(UI.kv("Módulos", ", ".join(SoftwareStudio.module_names(app)), Palette.INFO, 19))
 		if str(app.state) == "dev":
 			rv.add_child(UI.bar(float(app.work) / maxf(float(app.req), 1.0), Palette.ACCENT, 14))
 			rv.add_child(UI.label("%d%% concluído" % int(float(app.work) / maxf(float(app.req), 1.0) * 100.0), 20, Palette.MUTED))
 		elif str(app.state) == "ready":
-			rv.add_child(UI.label("Qualidade ×%.2f · pronto para publicação" % float(app.quality), 20, Palette.GOOD))
+			var qa: Dictionary = app.get("qa", {})
+			var qa_passed := str(qa.get("status", "pending")) == "passed"
+			rv.add_child(UI.kv("Qualidade / estabilidade", "×%.2f · %.1f%%" % [float(app.quality), float(app.get("stability", 0.9)) * 100.0], Palette.GOOD if float(app.get("stability", 0.9)) >= 0.9 else Palette.WARN, 20))
+			rv.add_child(UI.label("QA: %s" % ("APROVADO" if qa_passed else "PENDENTE"), 19, Palette.GOOD if qa_passed else Palette.WARN))
+			if not qa_passed:
+				rv.add_child(UI.button("Executar validação QA", func(): act(SoftwareStudio.run_qa(c, int(app.id))), "info", 58))
 			rv.add_child(UI.button("Publicar aplicativo", func(): act(SoftwareStudio.publish(c, int(app.id))), "good", 62))
 		elif str(app.state) == "live":
 			rv.add_child(UI.kv("Usuários", Fmt.thousands(int(float(app.users))), Palette.INFO, 20))
 			rv.add_child(UI.kv("Receita mensal", Fmt.money(float(app.revenue_last)), Palette.GOOD, 20))
+			rv.add_child(UI.kv("Taxa de falhas estimada", "%.1f%%" % (float(app.get("crash_rate", 0.1)) * 100.0), Palette.WARN if float(app.get("crash_rate", 0.1)) > 0.08 else Palette.GOOD, 20))
 
 # ── Sistema operacional próprio ──
 func _build_os(parent: Control) -> void:
