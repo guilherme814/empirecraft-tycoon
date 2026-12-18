@@ -1707,6 +1707,9 @@ static func from_dict(d: Dictionary) -> Company:
 		st["layout"] = str(st.get("layout", "open"))
 		st["services"] = st.get("services", []).duplicate()
 		st["featured_product"] = int(st.get("featured_product", 0))
+		st["display_level"] = clampi(int(st.get("display_level", 0)), 0, 3)
+		st["service_level"] = clampi(int(st.get("service_level", 0)), 0, 3)
+		st["local_marketing"] = clampi(int(st.get("local_marketing", 0)), 0, 3)
 		st["inventory"] = (st.get("inventory", {}) as Dictionary).duplicate()
 		st["inventory_cost"] = (st.get("inventory_cost", {}) as Dictionary).duplicate()
 		for inventory_pid in st["inventory"]:
