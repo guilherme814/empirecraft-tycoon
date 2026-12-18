@@ -73,6 +73,18 @@ func rebuild() -> void:
 
 	_tabs_and_countries(cur, editing)
 
+	# A aba de resumo não deve misturar o formulário de abertura com a gestão das lojas.
+	# O cartão de país abre a edição de uma loja; sem seleção, mostramos a primeira loja como prévia.
+	if _tab == "mine" and not editing:
+		if not c.stores.is_empty():
+			var first_store: Dictionary = c.stores[0]
+			var first_country := GameData.country(str(first_store.country))
+			var preview := first_store.duplicate(true)
+			_scene.logo = c.logo
+			_scene.activity = clampf(3.0 + Stores.forecast(c, preview) * 0.25, 3.0, 12.0)
+			_scene.show_store(preview, c.released_products().size(), Color(str(first_country.color)), _shelf_items(preview))
+		return
+
 	# lista de lojas abertas
 	if not c.stores.is_empty():
 		var chips := HFlowContainer.new()
