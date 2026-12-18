@@ -23,6 +23,11 @@ var _yaw: float = 0.55
 var _pitch: float = 0.16
 var _idle: float = 0.0
 var _dragging: bool = false
+var _zoom: float = 1.0
+var _fit_zoom: float = 1.0
+var _reset_btn: Button
+var _touch_points: Dictionary = {}
+var _pinch_distance: float = 0.0
 
 func _ready() -> void:
 	stretch = true
@@ -161,6 +166,14 @@ func _ready() -> void:
 	_pivot.add_child(_exploded)
 	_place_camera("phone")
 	gui_input.connect(_on_gui_input)
+	resized.connect(_update_camera_fit)
+	_reset_btn = UI.button("Recentrar", _reset_camera, "normal", 64, 160)
+	_reset_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_reset_btn.offset_left = 16.0
+	_reset_btn.offset_top = -84.0
+	_reset_btn.offset_right = 176.0
+	_reset_btn.offset_bottom = -16.0
+	add_child(_reset_btn)
 	_tech_btn = UI.button("Visão técnica", _toggle_internals, "normal", 64, 280)
 	_tech_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_tech_btn.offset_left = -300.0
@@ -182,8 +195,28 @@ func set_internals(on: bool) -> void:
 func _place_camera(cat: String) -> void:
 	var dist := DeviceModel.camera_distance(cat)
 	_cam_base = Vector3(0, 0.15, dist)
-	_cam.position = _cam_base * (1.0 + 0.55 * _e)
-	_cam.look_at(Vector3(0, 0, 0), Vector3.UP)
+	_update_camera_fit()
+
+## Mantém o produto enquadrado quando o painel muda de proporção (celular/tablet/desktop).
+func _update_camera_fit() -> void:
+	if _cam == null:
+		return
+	var aspect := size.x / maxf(size.y, 1.0)
+	_fit_zoom = clampf(1.08 / maxf(aspect, 0.55), 1.0, 1.32)
+	_apply_camera_position()
+
+func _apply_camera_position() -> void:
+	if _cam == null:
+		return
+	_cam.position = _cam_base * (_zoom * _fit_zoom * (1.0 + 0.55 * _e))
+	_cam.look_at(Vector3.ZERO, Vector3.UP)
+
+func _reset_camera() -> void:
+	_yaw = 0.55
+	_pitch = 0.16
+	_zoom = 1.0
+	_idle = 2.5
+	_apply_camera_position()
 
 ## quality_ratio = qualidade / expectativa do mercado (define o acabamento).
 func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Dictionary = {}) -> void:
@@ -225,14 +258,54 @@ func _process(delta: float) -> void:
 		_exploded.set_explode(_e)
 		_model.visible = _e <= 0.001
 		_exploded.visible = _e > 0.001
-		_cam.position = _cam_base * (1.0 + 0.55 * _e)
+		_apply_camera_position()
 		if _tech_btn != null:
 			_tech_btn.text = "Ver aparelho" if _internals else "Visão técnica"
 	_pivot.rotation = Vector3(_pitch + 0.22 * _e, _yaw, 0)
 
 func _on_gui_input(event: InputEvent) -> void:
+	# Desktop: arrastar para girar e roda para aproximar/afastar.
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_yaw += event.relative.x * 0.012
-		_pitch = clampf(_pitch + event.relative.y * 0.006, -0.5, 0.7)
-		_idle = 2.5
+		_rotate_by(event.relative)
 		accept_event()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_set_zoom(_zoom - 0.07)
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_set_zoom(_zoom + 0.07)
+			accept_event()
+	# Android: um dedo gira; dois dedos fazem pinch-to-zoom.
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			_touch_points[event.index] = event.position
+			if _touch_points.size() == 2:
+				var pts: Array = _touch_points.values()
+				_pinch_distance = Vector2(pts[0]).distance_to(Vector2(pts[1]))
+		else:
+			_touch_points.erase(event.index)
+			if _touch_points.size() < 2:
+				_pinch_distance = 0.0
+			accept_event()
+	elif event is InputEventScreenDrag:
+		if _touch_points.has(event.index):
+			_touch_points[event.index] = event.position
+		if _touch_points.size() >= 2:
+			var pts: Array = _touch_points.values()
+			var current_distance := Vector2(pts[0]).distance_to(Vector2(pts[1]))
+			if _pinch_distance > 1.0 and current_distance > 1.0:
+				_set_zoom(_zoom * (_pinch_distance / current_distance))
+			_pinch_distance = current_distance
+		else:
+			_rotate_by(event.relative)
+		accept_event()
+
+func _rotate_by(delta: Vector2) -> void:
+	_yaw += delta.x * 0.012
+	_pitch = clampf(_pitch + delta.y * 0.006, -0.5, 0.7)
+	_idle = 2.5
+
+func _set_zoom(value: float) -> void:
+	_zoom = clampf(value, 0.72, 1.55)
+	_idle = 2.5
+	_apply_camera_position()
