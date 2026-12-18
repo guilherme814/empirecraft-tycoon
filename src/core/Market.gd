@@ -147,6 +147,12 @@ func _ensure_rival(r: Dictionary) -> void:
 		r["rivalry"] = 0.0
 	if not r.has("war_until"):
 		r["war_until"] = 0
+	if not r.has("last_action_day"):
+		r["last_action_day"] = 0
+	if not r.has("rd_spend"):
+		r["rd_spend"] = 0.0
+	if not r.has("autonomy_actions"):
+		r["autonomy_actions"] = 0
 
 ## Rivais novos do catálogo entram em saves antigos (sempre no fim: os índices não mudam).
 func sync_rivals() -> void:
@@ -174,6 +180,84 @@ func _pick_rival(cat_id: String) -> int:
 			best_w = w
 			best = i
 	return best
+
+## Lançamento feito por uma empresa específica, sem escolher um rival aleatório.
+func launch_for_rival(ri: int, cat_id: String, day: int, quality_mult: float = 1.0, price_mult: float = 1.0) -> Dictionary:
+	if ri < 0 or ri >= rivals.size() or GameData.category(cat_id).is_empty():
+		return {}
+	var r: Dictionary = rivals[ri]
+	var q := expectation(day) * rng.randf_range(0.9, 1.12) * float(r.tech) * float(r.get("q_mult", 1.0)) * quality_mult
+	var cat := GameData.category(cat_id)
+	var price := float(cat.fair_price) * (0.5 + q / 100.0) * rng.randf_range(0.94, 1.06) * float(r.get("price_mult", 1.0)) * price_mult
+	var product := {"id": _next_id, "company": str(r.name), "rival": ri, "cat": cat_id, "quality": q, "price": price, "born": day}
+	_next_id += 1
+	comp_products.append(product)
+	_record_launch(ri, product)
+	return product
+
+## Decide uma ação de mercado segundo o posicionamento estratégico do rival.
+func simulate_rival_action(ri: int, cat_id: String, day: int) -> Dictionary:
+	if ri < 0 or ri >= rivals.size() or GameData.category(cat_id).is_empty():
+		return {"ok": false, "action": "invalid"}
+	var r: Dictionary = rivals[ri]
+	var strategy := str(r.get("strategy", "balanced"))
+	var cost := 0.0
+	var action := "launch"
+	match strategy:
+		"value":
+			var cut := 0.06
+			_cut_prices(ri, cat_id, 1.0 - cut)
+			r["war_until"] = day + 45
+			cost = minf(float(r.cash), maxf(2500.0, float(r.rev_year) / 12.0 * 0.012))
+			r["cash"] = maxf(0.0, float(r.cash) - cost)
+			action = "price_cut"
+			news.append({"text": "%s iniciou uma campanha de preços agressiva em %s" % [r.name, GameData.category(cat_id).name], "kind": "bad"})
+		"innovator":
+			cost = minf(float(r.cash), maxf(5000.0, float(r.rev_year) / 12.0 * 0.035))
+			r["cash"] = maxf(0.0, float(r.cash) - cost)
+			r["rd_spend"] = float(r.get("rd_spend", 0.0)) + cost
+			r["tech"] = float(r.tech) + 0.018
+			launch_for_rival(ri, cat_id, day, 1.10, 1.04)
+			action = "research_launch"
+			news.append({"text": "%s investiu em P&D e lançou uma nova geração de %s" % [r.name, GameData.category(cat_id).name], "kind": "info"})
+		"volume":
+			launch_for_rival(ri, cat_id, day, 0.96, 0.86)
+			action = "volume_launch"
+			news.append({"text": "%s ampliou o volume com um novo produto de preço agressivo" % r.name, "kind": "bad"})
+		"premium":
+			launch_for_rival(ri, cat_id, day, 1.14, 1.16)
+			action = "premium_launch"
+			news.append({"text": "%s lançou um produto premium de maior qualidade" % r.name, "kind": "info"})
+		_:
+			launch_for_rival(ri, cat_id, day)
+			action = "balanced_launch"
+			news.append({"text": "%s renovou seu portfólio em %s" % [r.name, GameData.category(cat_id).name], "kind": "info"})
+	r["last_action_day"] = day
+	r["autonomy_actions"] = int(r.get("autonomy_actions", 0)) + 1
+	return {"ok": true, "action": action, "cost": cost}
+
+func _rival_monthly_action(ri: int, day: int, profitable: bool) -> void:
+	if ri < 0 or ri >= rivals.size():
+		return
+	var r: Dictionary = rivals[ri]
+	if bool(r.get("owned", false)) or float(r.cash) < 1000.0:
+		return
+	var chance := clampf(0.16 + float(r.aggr) * 0.22 + (0.10 if profitable else 0.0), 0.12, 0.62)
+	if rng.randf() >= chance:
+		return
+	var focused: Array = []
+	var focus: Variant = r.get("focus", "")
+	if focus is Array:
+		focused = focus
+	elif not str(focus).is_empty():
+		focused = [str(focus)]
+	else:
+		for cat in GameData.categories():
+			focused.append(str(cat.id))
+	if focused.is_empty():
+		return
+	var cat_id := str(focused[rng.randi() % focused.size()])
+	simulate_rival_action(ri, cat_id, day)
 
 func rival_index(name: String) -> int:
 	for i in rivals.size():
@@ -208,6 +292,7 @@ func month_end() -> void:
 		var target := float(r.cash) + 10.0 * maxf(0.0, profit * 12.0) + 2.0 * float(r.rev_year)
 		r.value = lerpf(float(r.value), target, 0.2)
 		r.tech = float(r.tech) + 0.004 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0)
+		_rival_monthly_action(rivals.find(r), _today, profit > 0.0)
 		r.rev_month = 0.0
 		_ensure_rival(r)
 		r.rivalry = float(r.rivalry) * 0.9
