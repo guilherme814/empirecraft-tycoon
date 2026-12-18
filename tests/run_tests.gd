@@ -36,6 +36,7 @@ func _initialize() -> void:
 	test_identity_and_rivals()
 	test_rival_reactions()
 	test_market_autonomy()
+	test_marketing_forecast()
 	test_store_country_summary()
 	test_store_customer_routes()
 	test_logistics()
@@ -826,6 +827,29 @@ func test_market_autonomy() -> void:
 	var restored := Market.new(rng)
 	restored.load_dict(m.to_dict())
 	check(int(restored.rivals[ri].autonomy_actions) == int(m.rivals[ri].autonomy_actions), "ações estratégicas persistem no save")
+
+func test_marketing_forecast() -> void:
+	var c := Company.new(112)
+	c.money = 100000.0
+	var p := Product.new()
+	p.id = 777
+	p.pname = "Marketing Test"
+	p.state = Product.STATE_RELEASED
+	p.price = 500.0
+	p.awareness = 0.0
+	p.ema_units = 10.0
+	c.products.append(p)
+	var preview := Marketing.preview(c, p, "billboard", ["latam"], 1000.0, 10)
+	check(float(preview.awareness) >= Marketing.organic(c), "previsão respeita piso orgânico de consciência")
+	check(is_equal_approx(float(preview.daily_units), 10.0), "previsão usa média histórica de vendas do produto")
+	check(is_equal_approx(float(preview.extra_revenue_total), float(preview.extra_revenue_day) * 10.0),
+		"projeção de receita adicional considera duração da campanha")
+	var started := Marketing.start(c, p.id, "billboard", ["latam"], 1000.0, 3)
+	check(started.ok, "campanha válida pode ser iniciada")
+	var before := p.awareness
+	Marketing.tick(c)
+	check(p.awareness > before and c.money < 100000.0, "campanha gera consciência e registra despesa real")
+	check(c.campaigns.size() == 1 and int(c.campaigns[0].left) == 2, "campanha avança um dia por tick")
 
 func test_store_country_summary() -> void:
 	var c := staffed(21)
