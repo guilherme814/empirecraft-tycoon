@@ -415,16 +415,26 @@ func _axis_parts(axis: String) -> void:
 			_touch()))
 	_hints_note()
 
-## Consumo x bateria e problemas de compatibilidade do conjunto escolhido.
+## Painel de engenharia: estimativas físicas ao vivo e problemas de compatibilidade.
 func _analysis_card() -> void:
 	var c := company
 	var an := Components.analysis(c, _cat_id, _specs, _design)
+	var card := UI.card(Color("101f38"), 14)
+	var body := UI.vbox(6)
+	card.add_child(body)
+	body.add_child(UI.label("ENGENHARIA DO PRODUTO", 21, Palette.ACCENT))
+	body.add_child(UI.kv("Peso estimado", "%.0f g" % float(an.weight_g), Palette.TEXT, 23))
+	var temp := float(an.temperature_c)
+	var temp_color := Palette.GOOD if temp < 42.0 else (Palette.WARN if temp < 58.0 else Palette.BAD)
+	body.add_child(UI.kv("Temperatura sob carga", "%.1f °C" % temp, temp_color, 23))
+	body.add_child(UI.wrap("Estimativas de projeto; não representam medição física. A temperatura considera carga sustentada e refrigeração selecionada.", 18, Palette.MUTED))
 	if bool(an.has_battery):
 		var au := float(an.autonomy)
 		var col := Palette.GOOD if au >= 1.0 else (Palette.WARN if au >= 0.8 else Palette.BAD)
-		_form.add_child(UI.kv("Autonomia (energia x consumo)", "%d%%" % int(au * 100.0), col, 24))
+		body.add_child(UI.kv("Autonomia relativa", "%d%%" % int(au * 100.0), col, 23))
 		if au < 0.9:
-			_form.add_child(UI.wrap("Os componentes e o processador gastam mais do que a bateria entrega: a qualidade final cai %d%%." % int(round((1.0 - float(an.q_mult)) * 100.0)), 21, Palette.WARN))
+			body.add_child(UI.wrap("Os componentes e o processador gastam mais do que a bateria entrega: a qualidade final cai %d%%." % int(round((1.0 - float(an.q_mult)) * 100.0)), 19, Palette.WARN))
+	_form.add_child(card)
 	for pr in Components.problems(c, _cat_id, _design):
 		_form.add_child(UI.wrap("⚠ " + str(pr), 21, Palette.BAD))
 

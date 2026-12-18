@@ -911,6 +911,25 @@ func test_components() -> void:
 	bigbat.parts = {"battery": "sic"}
 	check(float(Components.analysis(c, "phone", specs, bigbat).autonomy) > float(a_def.autonomy), "bateria melhor aumenta a autonomia")
 	check(not Components.analysis(c, "console", c.default_specs("console"), c.default_design("console")).has_battery, "console não usa bateria")
+	# painel de engenharia: peso/temperatura disponíveis também em produtos sem bateria.
+	var base_analysis := Components.analysis(c, "phone", specs, base_d)
+	check(float(base_analysis.weight_g) > 0.0 and float(base_analysis.temperature_c) >= 24.0, "smartphone recebe estimativas físicas válidas")
+	var heavy_design := base_d.duplicate(true)
+	heavy_design["d"] = 9
+	heavy_design["parts"] = {"battery": "sic"}
+	var heavy_analysis := Components.analysis(c, "phone", specs, heavy_design)
+	check(float(heavy_analysis.weight_g) > float(base_analysis.weight_g), "espessura e bateria de maior tier elevam o peso estimado")
+	var console_analysis := Components.analysis(c, "console", c.default_specs("console"), c.default_design("console"))
+	check(not bool(console_analysis.has_battery) and float(console_analysis.draw) > 0.0 and float(console_analysis.temperature_c) > 24.0, "console recebe estimativa térmica sem autonomia")
+	var laptop_design := c.default_design("laptop")
+	var laptop_specs := c.default_specs("laptop")
+	var passive_analysis := Components.analysis(c, "laptop", laptop_specs, laptop_design)
+	var passive_temp := float(passive_analysis.temperature_c)
+	laptop_design["parts"] = {"thermal": "liquid"}
+	check(str(Components.chosen(laptop_design, "thermal").id) == "liquid", "o design seleciona a refrigeração líquida")
+	var cooled_analysis := Components.analysis(c, "laptop", laptop_specs, laptop_design)
+	check(float(cooled_analysis.temperature_c) < passive_temp, "refrigeração melhor reduz a temperatura mesmo com consumo auxiliar")
+	check(float(cooled_analysis.thermal_load) < float(passive_analysis.thermal_load), "refrigeração reduz a carga térmica normalizada")
 	# persistência: as peças ficam no design do produto
 	var ok_d := base_d.duplicate(true)
 	ok_d.parts = {"battery": "poly"}

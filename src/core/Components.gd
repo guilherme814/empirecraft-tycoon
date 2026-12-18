@@ -109,12 +109,47 @@ static func _chip_tdp(c: Company, cat_id: String, design: Dictionary) -> float:
 			return float(Chips.stats(ch).tdp)
 	return float(GameData.chips().thermal_cap.get(cat_id, 8.0)) * 0.35
 
-## Balanço de energia: autonomia relativa (1.0 = configuração básica) e multiplicador de qualidade.
-## Só para categorias com bateria. Peças gulosas + bateria pequena = produto que não aguenta o dia.
+## Massa estimada do aparelho. Modelo comparativo para o estúdio, não custo físico da simulação.
+static func _estimated_weight_g(cat_id: String, design: Dictionary) -> float:
+	var bases := {"phone": 185.0, "laptop": 1450.0, "watch": 48.0, "console": 2800.0}
+	var weight := float(bases.get(cat_id, 500.0))
+	var w := float(design.get("w", 5))
+	var h := float(design.get("h", 5))
+	var dep := float(design.get("d", 5))
+	var dimensions := clampf(1.0 + (w - 5.0) * 0.025 + (h - 5.0) * 0.025 + (dep - 5.0) * 0.04, 0.72, 1.45)
+	weight *= dimensions
+	if str(design.get("shape", "")) == "fold":
+		weight *= 1.12
+	var finish_id := str(design.get("finish", ""))
+	for finish in GameData.designs().finishes:
+		if str(finish.id) == finish_id:
+			weight *= 0.94 + 0.12 * float(finish.get("metal", 0.4))
+			break
+	var tier_grams := {"performance": 3.0, "battery": 7.0, "display": 4.0, "camera": 3.0,
+		"thermal": 10.0, "storage": 4.0, "sensors": 1.0, "graphics": 18.0, "audio": 2.0, "design": 5.0}
+	var cat: Dictionary = GameData.category(cat_id)
+	for axis in cat.axes:
+		var p := chosen(design, str(axis))
+		weight += float(tier_grams.get(str(axis), 2.0)) * float(p.get("tier", 0))
+	return maxf(1.0, weight)
+
+## Ganho de dissipação do conjunto. "q" é eficácia térmica, não consumo elétrico.
+## O consumo do cooler continua em draw; a capacidade de dissipação entra separadamente.
+static func _thermal_cooling_multiplier(design: Dictionary) -> float:
+	var cooling_q := maxf(float(chosen(design, "thermal").get("q", 1.0)), 0.5)
+	return 1.0 + maxf(0.0, cooling_q - 1.0) * 2.8
+
+## Temperatura estimada em carga sustentada. Usa consumo, TDP e capacidade térmica do produto.
+static func _estimated_temperature_c(cat_id: String, specs: Dictionary, design: Dictionary, draw: float) -> float:
+	var capacity := Chips.thermal_cap(cat_id, specs) * _thermal_cooling_multiplier(design)
+	var load := draw / maxf(capacity, 0.1)
+	return clampf(24.0 + 22.0 * pow(maxf(load, 0.05), 0.72), 24.0, 95.0)
+
+## Balanço de engenharia: estimativas físicas e autonomia relativa (1.0 = configuração básica).
+## Peso e temperatura são informativos; não alteram economia, qualidade ou balanceamento.
 static func analysis(c: Company, cat_id: String, specs: Dictionary, design: Dictionary) -> Dictionary:
 	var cat: Dictionary = GameData.category(cat_id)
-	if not (cat.axes as Dictionary).has("battery"):
-		return {"has_battery": false, "autonomy": 1.0, "q_mult": 1.0, "draw": 0.0}
+	var has_battery: bool = (cat.axes as Dictionary).has("battery")
 	var scale := float((_data().draw_scale as Dictionary).get(cat_id, 1.0))
 	var draw := 0.0
 	var ref := 0.0
@@ -123,8 +158,15 @@ static func analysis(c: Company, cat_id: String, specs: Dictionary, design: Dict
 		ref += float(base_part(str(a)).get("power", 0.0)) * scale
 	draw += 0.45 * _chip_tdp(c, cat_id, design)
 	ref += 0.45 * float(GameData.chips().thermal_cap.get(cat_id, 8.0)) * 0.35
-	var bat := chosen(design, "battery")
-	var pts := float(specs.get("battery", _pivot(cat_id)))
-	var cap := float(bat.get("cap", 1.0)) * clampf(pts / _pivot(cat_id), 0.3, 1.7)
-	var autonomy := cap / maxf(draw / maxf(ref, 0.01), 0.05)
-	return {"has_battery": true, "autonomy": autonomy, "q_mult": clampf(0.80 + 0.2 * autonomy, 0.80, 1.05), "draw": draw}
+	var autonomy := 1.0
+	var q_mult := 1.0
+	if has_battery:
+		var bat := chosen(design, "battery")
+		var pts := float(specs.get("battery", _pivot(cat_id)))
+		var cap := float(bat.get("cap", 1.0)) * clampf(pts / _pivot(cat_id), 0.3, 1.7)
+		autonomy = cap / maxf(draw / maxf(ref, 0.01), 0.05)
+		q_mult = clampf(0.80 + 0.2 * autonomy, 0.80, 1.05)
+	var weight := _estimated_weight_g(cat_id, design)
+	var temperature := _estimated_temperature_c(cat_id, specs, design, draw)
+	return {"has_battery": has_battery, "autonomy": autonomy, "q_mult": q_mult, "draw": draw,
+		"weight_g": weight, "temperature_c": temperature, "thermal_load": draw / maxf(Chips.thermal_cap(cat_id, specs) * _thermal_cooling_multiplier(design), 0.1)}
