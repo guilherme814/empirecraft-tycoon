@@ -309,6 +309,8 @@ func fire(emp_id: int) -> Dictionary:
 	var severance: float = e.salary()
 	_expense(severance, "hiring")
 	staff.erase(e)
+	if int(department_leads.get(e.profession, 0)) == e.id:
+		department_leads.erase(e.profession)
 	add_log("Demitiu %s (indenização %s)" % [e.emp_name, Fmt.money(severance)], "bad", "fire")
 	return _ok()
 
