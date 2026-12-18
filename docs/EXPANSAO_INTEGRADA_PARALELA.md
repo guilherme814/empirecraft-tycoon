@@ -144,10 +144,10 @@ Esta seção separa o que já existe no código do que ainda é apenas objetivo.
 - **Persistência:** SAVE_VERSION 21; os campos de liderança, aplicativos e melhorias de lojas têm defaults para saves anteriores.
 
 ### Validação conhecida
-- CI #129, #130, #131 e #132: testes de simulação e teste de fumaça da interface concluídos com sucesso, incluindo as quatro frentes, persistência, migração e atualização visual do escritório.
-- CI #133: importação do projeto em andamento para o HEAD atual (renomeação de fixture de migração); testes e UI smoke ainda pendentes nessa execução.
-- Jobs de APK Android dos runs anteriores permanecem em fila/em execução; nenhum APK do HEAD atual foi confirmado.
-- Não declarar APK final nem integração concluída até confirmar o HEAD atual e os jobs correspondentes.
+- CI #129–#133: testes de simulação e UI smoke concluídos com sucesso; incluem as quatro frentes, persistência, migração e atualização visual do escritório.
+- CI #131: exportação Android, validação dos metadados e upload do artefato `EmpireCraft-apk` concluídos com sucesso para o commit de código `ecc59a61`; o job de Release foi ignorado porque não havia keystore persistente.
+- CI #134: validação do HEAD atual após atualizações documentais está em andamento; não houve mudança de código de gameplay após o commit validado no #131, apenas documentação e nomenclatura do fixture de migração.
+- O APK do #131 é QA, não Release estável. Não declarar publicação final nem integração concluída até confirmar o HEAD atual e os jobs correspondentes.
 
 ### Próximas fatias dentro destas quatro frentes
 1. Software: SDKs, contratos de terceiros, assinaturas, versões por app, rollout gradual, métricas de retenção e regressões.
