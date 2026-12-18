@@ -93,6 +93,7 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 	s["commission_month"] = float(s.get("commission_month", 0.0))
 	s["units_month"] = int(s.get("units_month", 0))
 	s["last_units"] = int(s.get("last_units", 0))
+	s["last_month_day"] = int(s.get("last_month_day", 0))
 	s["last_net"] = float(s.get("last_net", 0.0))
 	s["last_revenue"] = float(s.get("last_revenue", 0.0))
 	if str(s.get("name", "")).strip_edges() == "":
@@ -117,6 +118,7 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["commission_month"] = 0.0
 	s["units_month"] = 0
 	s["last_units"] = 0
+	s["last_month_day"] = 0
 	s["last_net"] = 0.0
 	s["last_revenue"] = 0.0
 	s["carry"] = {}
@@ -313,6 +315,7 @@ static func monthly(c: Company) -> void:
 		store.last_revenue = float(store.get("revenue_month", 0.0))
 		store.last_net = float(store.get("revenue_month", 0.0)) - float(store.get("cogs_month", 0.0)) - float(store.get("commission_month", 0.0)) - operating_cost
 		store.last_units = int(store.get("units_month", 0))
+		store.last_month_day = c.day
 		store.revenue_month = 0.0
 		store.cogs_month = 0.0
 		store.commission_month = 0.0
@@ -367,7 +370,7 @@ static func country_summary(c: Company) -> Array:
 		e.units = int(e.units) + int(s.units)
 		e.revenue = float(e.revenue) + float(s.revenue)
 		var net := est_net(c, s)
-		if float(s.get("last_revenue", 0.0)) > 0.0:
+		if int(s.get("last_month_day", 0)) > 0:
 			net = float(s.get("last_net", net))
 		e.net = float(e.net) + net
 	var res: Array = by.values()
