@@ -89,6 +89,7 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 	s["featured_product"] = int(s.get("featured_product", 0))
 	s["revenue_month"] = float(s.get("revenue_month", 0.0))
 	s["cogs_month"] = float(s.get("cogs_month", 0.0))
+	s["commission_month"] = float(s.get("commission_month", 0.0))
 	s["units_month"] = int(s.get("units_month", 0))
 	s["last_units"] = int(s.get("last_units", 0))
 	s["last_net"] = float(s.get("last_net", 0.0))
@@ -112,6 +113,7 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["revenue"] = 0.0
 	s["revenue_month"] = 0.0
 	s["cogs_month"] = 0.0
+	s["commission_month"] = 0.0
 	s["units_month"] = 0
 	s["last_units"] = 0
 	s["last_net"] = 0.0
@@ -124,38 +126,38 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 
 ## Muda fachada e equipe (reforma cobra uma taxa); país, cidade e tamanho não mudam.
 static func update(c: Company, id: int, facade: String, staff: int, layout: String = "", services: Variant = null, featured_product: int = -1) -> Dictionary:
-	var s: Variant = get_store(c, id)
-	if s == null:
+	var store: Variant = get_store(c, id)
+	if store == null:
 		return c._fail("Loja não encontrada")
-	var size := GameData.store_opt("sizes", str(s.size))
+	var size := GameData.store_opt("sizes", str(store.size))
 	staff = clampi(staff, 1, int(size.max_staff))
-	var fee := 0.0
-	if facade != str(s.facade):
-		fee = float(GameData.stores().redecor_fee) * float(GameData.country(str(s.country)).open)
-	if c.money < fee:
-		return c._fail("Reforma custa %s" % Fmt.money(fee))
-	if fee > 0.0:
-		c._cash_out(fee, "capex")
 	if not layout.is_empty() and layout_opt(layout).is_empty():
 		return c._fail("Layout inválido")
-	s.facade = facade
-	s.staff = staff
-	if not layout.is_empty():
-		s.layout = layout
+	var clean_services: Array = store.get("services", []).duplicate()
 	if services != null:
-		var clean_services: Array = []
+		clean_services.clear()
 		for service_id in services:
 			if service_opt(str(service_id)).is_empty():
 				return c._fail("Serviço inválido")
 			if not clean_services.has(str(service_id)):
 				clean_services.append(str(service_id))
-		s.services = clean_services
+	if featured_product >= 0 and featured_product > 0 and c.get_product(featured_product) == null:
+		return c._fail("Produto em destaque não encontrado")
+	var new_layout := str(store.get("layout", "open")) if layout.is_empty() else layout
+	var fee := 0.0
+	if facade != str(store.facade) or new_layout != str(store.get("layout", "open")):
+		fee = float(GameData.stores().redecor_fee) * float(GameData.country(str(store.country)).open)
+	if c.money < fee:
+		return c._fail("Reforma custa %s" % Fmt.money(fee))
+	if fee > 0.0:
+		c._cash_out(fee, "capex")
+	store.facade = facade
+	store.staff = staff
+	store.layout = new_layout
+	store.services = clean_services
 	if featured_product >= 0:
-		if featured_product > 0 and c.get_product(featured_product) == null:
-			return c._fail("Produto em destaque não encontrado")
-		s.featured_product = featured_product
+		store.featured_product = featured_product
 	return c._ok("Loja atualizada")
-
 static func close(c: Company, id: int) -> Dictionary:
 	var s: Variant = get_store(c, id)
 	if s == null:
@@ -266,6 +268,7 @@ static func daily(c: Company) -> void:
 					store.revenue = float(store.get("revenue", 0.0)) + float(sold) * p.price
 					store.revenue_month = float(store.get("revenue_month", 0.0)) + float(sold) * p.price
 					store.cogs_month = float(store.get("cogs_month", 0.0)) + cost
+					store.commission_month = float(store.get("commission_month", 0.0)) + float(sold) * p.price * c.deal_commission(str(cat_id))
 					p.store_ema = p.store_ema * 0.95 + float(sold) * 0.05
 		store.inventory = inventory
 		store.carry = carry
@@ -288,10 +291,11 @@ static func monthly(c: Company) -> void:
 			if awareness_gain > 0.0 and featured != null and featured.state == Product.STATE_RELEASED:
 				featured.awareness = clampf(featured.awareness + awareness_gain, 0.0, 1.0)
 		store.last_revenue = float(store.get("revenue_month", 0.0))
-		store.last_net = float(store.get("revenue_month", 0.0)) - float(store.get("cogs_month", 0.0)) - operating_cost
+		store.last_net = float(store.get("revenue_month", 0.0)) - float(store.get("cogs_month", 0.0)) - float(store.get("commission_month", 0.0)) - operating_cost
 		store.last_units = int(store.get("units_month", 0))
 		store.revenue_month = 0.0
 		store.cogs_month = 0.0
+		store.commission_month = 0.0
 		store.units_month = 0
 
 static func total_monthly(c: Company) -> float:
