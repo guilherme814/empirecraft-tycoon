@@ -185,7 +185,19 @@ func rebuild() -> void:
 	if str(view.get("name", "")).strip_edges() == "":
 		view["name"] = "%s %s" % [c.company_name, view.city]
 	_scene.logo = c.logo
-	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)))
+	var shelf_products: Array = []
+	if editing:
+		var inventory: Dictionary = cur.get("inventory", {})
+		for product in c.released_products():
+			var quantity := maxi(0, int(inventory.get(str(product.id), 0)))
+			if quantity <= 0:
+				continue
+			shelf_products.append({
+				"id": int(product.id), "name": str(product.pname), "category": str(product.category),
+				"specs": product.specs, "design": product.design, "quality_ratio": float(product.quality) / maxf(c.market.expectation(c.day), 1.0),
+				"stock": quantity, "price": float(product.price)
+			})
+	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)), shelf_products, forecast)
 
 
 func _feature_product(product_id: int) -> void:
