@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 15
+const SAVE_VERSION := 16
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -59,6 +59,7 @@ var last_expense: float = 0.0
 var stocks := Stocks.new()
 var own_os: Dictionary = {}       # {"version": int, "dev": {"work": f, "req": f, "money": f} | null}
 var factory_level: int = 0
+var factory_automation: int = 0  # nível de automação da fábrica própria (0..3)
 var mfr_busy: Dictionary = {}     # fabricante -> dia em que a fila de produção esvazia
 var ledger: Dictionary = {}       # mês atual: categoria -> valor (receita +, despesa -)
 var ledger_last: Dictionary = {}  # mês anterior
@@ -196,7 +197,12 @@ func monthly_payroll() -> float:
 func monthly_rent() -> float:
 	var upkeep := 0.0
 	if factory_level > 0:
-		upkeep = float(GameData.manufacturers().own_factory.upkeep[factory_level - 1])
+		var f := factory_info()
+		upkeep = float(f.upkeep[factory_level - 1])
+		var automation: Dictionary = f.get("automation", {})
+		var upkeep_levels: Array = automation.get("upkeep", [0.0])
+		if factory_automation > 0 and factory_automation < upkeep_levels.size():
+			upkeep += float(upkeep_levels[factory_automation])
 	return (Rules.RENT_BASE + Rules.RENT_PER_STAFF * float(staff.size())) * fixed_cost_factor() + upkeep
 
 func office_upgrade_cost(prof: String) -> float:
@@ -1428,6 +1434,31 @@ func build_factory() -> Dictionary:
 	add_log("Fábrica própria nível %d inaugurada" % factory_level, "good", "success")
 	return _ok()
 
+func factory_automation_info() -> Dictionary:
+	return factory_info().get("automation", {})
+
+func factory_automation_blocker() -> String:
+	if factory_level <= 0:
+		return "Construa uma fábrica própria primeiro"
+	var a := factory_automation_info()
+	var costs: Array = a.get("build", [])
+	if factory_automation >= costs.size():
+		return "Automação no nível máximo"
+	if money < float(costs[factory_automation]):
+		return "Dinheiro insuficiente"
+	return ""
+
+func upgrade_factory_automation() -> Dictionary:
+	var why := factory_automation_blocker()
+	if why != "":
+		return _fail(why)
+	var a := factory_automation_info()
+	var costs: Array = a.get("build", [])
+	_cash_out(float(costs[factory_automation]), "capex")
+	factory_automation += 1
+	add_log("Automação da fábrica elevada para o nível %d" % factory_automation, "good", "success")
+	return _ok("Automação industrial aprimorada")
+
 func contractor(id: String) -> Dictionary:
 	for c in GameData.manufacturers().contractors:
 		if c.id == id:
@@ -1450,7 +1481,10 @@ func mfr_fee(id: String) -> float:
 func mfr_stats(id: String) -> Dictionary:
 	if id == "own" and factory_level > 0:
 		var f := factory_info()
-		return {"cost": float(f.cost[factory_level - 1]), "q": float(f.q[factory_level - 1]), "risk": 0.0}
+		var automation: Dictionary = f.get("automation", {})
+		var cost_levels: Array = automation.get("cost", [1.0])
+		var efficiency := float(cost_levels[mini(factory_automation, cost_levels.size() - 1)]) if not cost_levels.is_empty() else 1.0
+		return {"cost": float(f.cost[factory_level - 1]) * efficiency, "q": float(f.q[factory_level - 1]), "risk": 0.0}
 	var c := contractor(id if id != "own" else "fabrix")
 	return {"cost": float(c.cost), "q": float(c.q), "risk": float(c.risk)}
 
@@ -1531,7 +1565,7 @@ func to_dict() -> Dictionary:
 		"seed": seed_value, "rng_state": str(rng.state), "next_id": next_id, "game_over": game_over,
 		"log": log_entries, "income_month": income_month, "expense_month": expense_month,
 		"last_income": last_income, "last_expense": last_expense,
-		"stocks": stocks.to_dict(), "own_os": own_os, "factory": factory_level, "mfr_busy": mfr_busy,
+		"stocks": stocks.to_dict(), "own_os": own_os, "factory": factory_level, "factory_automation": factory_automation, "mfr_busy": mfr_busy,
 		"ledger": ledger, "ledger_last": ledger_last, "history": history, "loan": loan, "deals": deals,
 		"campaigns": campaigns, "lab_jobs": lab_jobs, "chips": chips, "chip_dev": chip_dev, "requests": requests,
 		"loyalty": loyalty, "loyalty_log": loyalty_log, "cash_start": cash_start, "cash_flow_last": cash_flow_last,
@@ -1604,6 +1638,7 @@ static func from_dict(d: Dictionary) -> Company:
 	c.stocks.load_dict(d.get("stocks", {}))
 	c.own_os = d.get("own_os", {}).duplicate(true)
 	c.factory_level = int(d.get("factory", 0))
+	c.factory_automation = clampi(int(d.get("factory_automation", 0)), 0, 3)
 	c.mfr_busy = (d.get("mfr_busy", {}) as Dictionary).duplicate()
 	c.ledger = d.get("ledger", {}).duplicate()
 	c.ledger_last = d.get("ledger_last", {}).duplicate()
