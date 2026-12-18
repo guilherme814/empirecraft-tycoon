@@ -93,3 +93,54 @@ static func daily(c: Company) -> Dictionary:
 		prof += p.ema_units * (p.price - c.current_unit_cost(p))
 	var fixed := (c.monthly_payroll() + c.monthly_rent()) / float(Rules.DAYS_IN_MONTH)
 	return {"revenue": rev, "profit": prof - fixed}
+
+
+## Diagnósticos acionáveis para a visão geral.
+## Cada item separa o sinal observado, a explicação e uma ação sugerida.
+static func insights(c: Company) -> Array:
+	var out: Array = []
+	var fixed_monthly := c.monthly_payroll() + c.monthly_rent()
+	if fixed_monthly > 0.0:
+		var runway_days := c.money / fixed_monthly * float(Rules.DAYS_IN_MONTH)
+		if runway_days < 45.0:
+			out.append({
+				"id": "cash_runway",
+				"severity": "critical" if runway_days < 20.0 else "warning",
+				"title": "Reserva de caixa curta",
+				"detail": "O caixa cobre aproximadamente %.0f dias de folha e estrutura, sem considerar novas receitas." % runway_days,
+				"action": "Revise contratações, aluguel e investimentos; priorize produtos e canais com retorno comprovável.",
+				"value": runway_days
+			})
+	var daily_result := daily(c)
+	if not c.released_products().is_empty() and float(daily_result.profit) < 0.0:
+		out.append({
+			"id": "daily_operating_loss",
+			"severity": "critical" if float(daily_result.profit) < -fixed_monthly / float(Rules.DAYS_IN_MONTH) else "warning",
+			"title": "Operação diária no prejuízo",
+			"detail": "A margem estimada dos produtos não cobre os custos fixos diários; resultado estimado: %s/dia." % Fmt.money(float(daily_result.profit)),
+			"action": "Compare preço, custo unitário, volume vendido e tamanho da equipe antes de expandir.",
+			"value": float(daily_result.profit)
+		})
+	var pc := price_cost(c)
+	if float(pc.price) > 0.0 and float(pc.margin) < 0.12:
+		out.append({
+			"id": "thin_product_margin",
+			"severity": "warning",
+			"title": "Margem unitária apertada",
+			"detail": "A margem média ponderada está em %.1f%%; aumentos de custo podem eliminar o lucro." % (float(pc.margin) * 100.0),
+			"action": "Revise BOM, fornecedores, preço e posicionamento dos produtos mais vendidos.",
+			"value": float(pc.margin)
+		})
+	var market_balance := balance(c)
+	var demand := float(market_balance.demand)
+	var unmet := float(market_balance.unmet)
+	if demand > 0.0 and unmet / demand >= 0.25:
+		out.append({
+			"id": "unmet_market_demand",
+			"severity": "info",
+			"title": "Demanda não atendida",
+			"detail": "%.1f%% da demanda observada ficou sem atendimento." % (unmet / demand * 100.0),
+			"action": "Verifique estoque, capacidade de produção, preço e competitividade antes de ampliar a oferta.",
+			"value": unmet / demand
+		})
+	return out
