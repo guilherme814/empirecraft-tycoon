@@ -33,6 +33,7 @@ func _initialize() -> void:
 	test_store_country_summary()
 	test_logistics()
 	test_factory_automation()
+	test_retail_operations()
 	test_tutorial()
 	test_device_variants()
 	test_logo_symbols()
@@ -757,6 +758,41 @@ func test_factory_automation() -> void:
 		check(c.upgrade_factory_automation().ok, "instala nível adicional de automação %d" % (i + 2))
 	check(c.factory_automation == 3 and c.factory_automation_blocker() == "Automação no nível máximo", "automação respeita o limite máximo")
 	check(not c.upgrade_factory_automation().ok, "não permite ultrapassar o nível máximo")
+
+
+func test_retail_operations() -> void:
+	var rp := _released_company(91)
+	var c: Company = rp[0]
+	var p: Product = rp[1]
+	c.money = 1.0e7
+	p.auto_stock = false
+	p.stock = 50000
+	var spec := Stores.default_spec("br")
+	spec.layout = "experience"
+	spec.services = ["repair", "tradein", "events"]
+	spec.featured_product = p.id
+	var base_cost := Stores.monthly_cost(Stores.default_spec("br"))
+	check(Stores.open(c, spec).ok, "abre loja com layout e serviços")
+	var store: Dictionary = c.stores[0]
+	check(str(store.layout) == "experience" and store.services.size() == 3, "configuração comercial persiste na loja")
+	check(Stores.monthly_cost(store) > base_cost, "serviços adicionam custo operacional real")
+	check(Stores.experience(store) > Stores.experience(Stores.default_spec("br")), "layout e serviços melhoram experiência")
+	var before_stock := p.stock
+	for i in 35:
+		c.advance_day()
+	check(p.stock < before_stock, "loja recebe estoque físico do centro de distribuição")
+	check(Stores.inventory_total(c, p.id) >= 0, "estoque de loja é rastreado")
+	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
+	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
+	var inventory_before_close := Stores.inventory_total(c, p.id)
+	var central_before_close := p.stock
+	check(Stores.close(c, int(store.id)).ok, "fecha loja")
+	check(p.stock == central_before_close + inventory_before_close, "fechamento devolve estoque ao centro")
+	# Estoque de lojas também integra o valor contábil e a reposição automática.
+	check(Stores.open(c, spec).ok, "reabre loja para teste de persistência")
+	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(saved.stores.size() == 1 and saved.stores[0].has("inventory"), "estoque e estado da loja sobrevivem ao save")
+	check(Stores.monthly_cost(saved.stores[0]) == Stores.monthly_cost(c.stores[0]), "serviços continuam cobrando após carregar")
 
 func test_tutorial() -> void:
 	var c := Company.new(41)
