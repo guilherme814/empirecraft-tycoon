@@ -17,9 +17,10 @@ func signature() -> String:
 	var prof := _prof()
 	var parts: Array = [_prof_idx, c.office_level[prof]]
 	for e in c.staff_of(prof):
-		parts.append("s%d:%d" % [e.id, e.total()])
+		parts.append("s%d:%d:%d:%d" % [e.id, e.total(), int(e.fatigue), e.last_rest_day])
 		var t := c.train_cost(e)
 		parts.append(1 if (c.money >= float(t.money) and c.research_points >= float(t.rp) and not e.is_maxed()) else 0)
+		parts.append(1 if (c.day - e.last_rest_day >= 14 and e.fatigue >= 5.0 and c.money >= e.salary() * 0.75) else 0)
 	for e in c.candidates_of(prof):
 		parts.append("c%d" % e.id)
 	for ag in GameData.agencies():
@@ -124,6 +125,8 @@ func _person_card(e: Employee, is_staff: bool) -> Control:
 	if is_staff:
 		var mc := Palette.GOOD if e.morale >= 65.0 else (Palette.ACCENT if e.morale >= 35.0 else Palette.BAD)
 		hv.add_child(UI.label("Moral %d" % int(e.morale), 22, mc))
+		var fatigue_color := Palette.GOOD if e.fatigue < 35.0 else (Palette.WARN if e.fatigue < 70.0 else Palette.BAD)
+		hv.add_child(UI.label("Fadiga %d%%" % int(e.fatigue), 22, fatigue_color))
 	head.add_child(hv)
 	v.add_child(head)
 	for a in Employee.ATTRS:
@@ -144,6 +147,9 @@ func _person_card(e: Employee, is_staff: bool) -> Control:
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.disabled = e.is_maxed() or c.money < float(t.money) or c.research_points < float(t.rp)
 		btns.add_child(tb)
+		var rest := UI.button("Recuperar", func(): act(c.rest_employee(e.id)), "info", 68)
+		rest.disabled = c.day - e.last_rest_day < 14 or e.fatigue < 5.0 or c.money < e.salary() * 0.75
+		btns.add_child(rest)
 		btns.add_child(UI.button("Demitir", func(): act(c.fire(e.id)), "danger", 68))
 	else:
 		var hb := UI.button("Contratar", func(): act(c.hire(e.id)), "primary", 68)
