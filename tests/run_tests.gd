@@ -16,6 +16,7 @@ func _initialize() -> void:
 	test_hiring()
 	test_training_research()
 	test_product_flow()
+	test_product_variants()
 	test_save_roundtrip()
 	test_determinism()
 	test_bankruptcy()
@@ -170,6 +171,37 @@ func test_product_flow() -> void:
 	for i in 60:
 		q.advance_day()
 	check(cheap.units_total > dear.units_total, "preço justo vende mais que preço absurdo (%d vs %d)" % [cheap.units_total, dear.units_total])
+
+
+func test_product_variants() -> void:
+	var c := staffed(43)
+	c.money = 2.0e6
+	var created := c.create_product("Aurora One", "phone", c.default_specs("phone"))
+	check(created.ok, "produto-base criado para variante")
+	if not created.ok:
+		return
+	var base: Product = created.product
+	base.state = Product.STATE_RELEASED
+	var original_specs := base.specs.duplicate(true)
+	var original_design := base.design.duplicate(true)
+	var result := c.create_product_variant(base.id, "Aurora One Pro", {"price": base.price * 1.15, "variant_label": "Pro"})
+	check(result.ok, "criar variante a partir de produto existente")
+	if not result.ok:
+		return
+	var variant: Product = result.product
+	check(variant.base_product_id == base.id, "variante mantém vínculo com produto-base")
+	check(variant.generation == base.generation + 1, "variante incrementa geração")
+	check(variant.variant_label == "Pro", "variante preserva rótulo comercial")
+	check(variant.specs == original_specs and variant.design == original_design, "variante herda especificações e design sem alterar base")
+	check(is_equal_approx(variant.price, base.price * 1.15), "variante aceita ajuste de preço")
+	check(base.specs == original_specs and base.design == original_design, "criação da variante não modifica produto original")
+	var restored := Company.from_dict(c.to_dict())
+	var restored_variant: Product = restored.get_product(variant.id)
+	check(restored_variant != null and restored_variant.base_product_id == base.id and restored_variant.generation == 2,
+		"linhagem da variante sobrevive ao save/load")
+	var invalid := c.create_product_variant(999999, "Inválido")
+	check(not invalid.ok, "variante rejeita produto-base inexistente")
+
 
 func test_save_roundtrip() -> void:
 	var c := staffed(21)
