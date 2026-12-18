@@ -23,6 +23,8 @@ var _yaw: float = 0.55
 var _pitch: float = 0.16
 var _idle: float = 0.0
 var _dragging: bool = false
+var _reveal_tween: Tween
+var _camera_tween: Tween
 
 func _ready() -> void:
 	stretch = true
@@ -182,7 +184,11 @@ func set_internals(on: bool) -> void:
 func _place_camera(cat: String) -> void:
 	var dist := DeviceModel.camera_distance(cat)
 	_cam_base = Vector3(0, 0.15, dist)
-	_cam.position = _cam_base * (1.0 + 0.55 * _e)
+	var target := _cam_base * (1.0 + 0.55 * _e)
+	if _camera_tween != null and _camera_tween.is_running():
+		_camera_tween.kill()
+	_camera_tween = create_tween()
+	_camera_tween.tween_property(_cam, "position", target, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_cam.look_at(Vector3(0, 0, 0), Vector3.UP)
 
 ## quality_ratio = qualidade / expectativa do mercado (define o acabamento).
@@ -193,6 +199,13 @@ func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Di
 		return
 	_key = k
 	_model.build(cat, specs, quality_ratio, design)
+	if _reveal_tween != null and _reveal_tween.is_running():
+		_reveal_tween.kill()
+	_model.scale = Vector3.ONE * 0.92
+	_model.rotation_degrees = Vector3(0, -6, 0)
+	_reveal_tween = create_tween().set_parallel(true)
+	_reveal_tween.tween_property(_model, "scale", Vector3.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_reveal_tween.tween_property(_model, "rotation_degrees", Vector3.ZERO, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_cat_now = cat
 	if _tech_btn != null:
 		_tech_btn.visible = cat == "phone"
