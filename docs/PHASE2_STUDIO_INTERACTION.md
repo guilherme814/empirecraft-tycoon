@@ -56,3 +56,10 @@ Esta alteração foi feita via GitHub e **não foi executada localmente no edito
 3. Melhorar a visão explodida com etiquetas e correspondência visual mais clara das peças selecionadas.
 4. Revisar o layout responsivo do formulário e prévia para telas estreitas.
 5. Criar capturas automatizadas determinísticas depois de confirmar a estabilidade das cenas de screenshot existentes.
+
+## Expansão do pipeline 3D (mesma branch)
+
+- Adicionado `tools/blender/build_phone_hero.py`: gerador fonte para Blender 4.x de um smartphone premium com chassi, vidro, painel OLED, ilha de câmera, três lentes, botões, antenas, USB-C e rig de iluminação.
+- Adicionado `docs/3D_ART_PIPELINE.md`: pipeline Blender → GLB → Godot, política de fallback, orçamento gráfico Android e validação.
+- O script exporta `.blend` editável e `.glb` para integração, sem substituir o modelo procedural existente.
+- **Limitação verificada:** o ambiente desta sessão não possui executável Blender nem módulo `bpy`; portanto não gerei nem validei o arquivo .blend, GLB ou render. A integração runtime não foi feita.
