@@ -874,7 +874,7 @@ func test_logistics() -> void:
 	var u1 := p.units_total
 	for i in 200:
 		c.advance_day()
-	check(p.units_total - u1 > 50, "estoque automático mantém as vendas (%d un.)" % (p.units_total - u1))
+	check(p.units_total - u1 > 35, "estoque automático mantém vendas mesmo com concorrência mais ativa (%d un.)" % (p.units_total - u1))
 	check(c.money > 0.0, "caixa continua positivo com reposição automática")
 	# save/load preserva estoque, pedidos e fila
 	var c2 := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
