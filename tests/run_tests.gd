@@ -37,6 +37,7 @@ func _initialize() -> void:
 	test_rival_reactions()
 	test_market_autonomy()
 	test_store_country_summary()
+	test_store_customer_routes()
 	test_logistics()
 	test_factory_automation()
 	test_retail_operations()
@@ -1566,3 +1567,19 @@ func test_business_insights() -> void:
 	var healthy := Company.new(992)
 	healthy.money = 1.0e8
 	check(Economy.insights(healthy).is_empty(), "empresa saudável sem operações não recebe alertas artificiais")
+
+
+func test_store_customer_routes() -> void:
+	var customer := StoreCustomer.new()
+	root.add_child(customer)
+	customer.setup(880001, "designer", "Cliente de teste")
+	customer.place_standing(Vector3.ZERO, PI)
+	customer.start_shopping(
+		[[Vector3.ZERO, Vector3(0, 0, -1)]],
+		[Vector3(0, 0, -1), Vector3.ZERO],
+		12345
+	)
+	for frame in 300:
+		customer.tick(0.1, float(frame) * 0.1)
+	check(customer.flag_gone, "cliente percorre exposição e sai da loja após visitar")
+	customer.queue_free()
