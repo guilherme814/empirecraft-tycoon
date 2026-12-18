@@ -786,7 +786,6 @@ func test_retail_operations() -> void:
 	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
 	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
 	var awareness_before := p.awareness
-	c.day = int(c.day / Rules.DAYS_IN_MONTH) * Rules.DAYS_IN_MONTH
 	Stores.monthly(c)
 	check(p.awareness >= awareness_before, "serviço de eventos aumenta consciência do produto em destaque")
 	check(int(store.last_units) > 0, "resultado mensal registra unidades vendidas")
@@ -799,6 +798,7 @@ func test_retail_operations() -> void:
 	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(saved.stores.size() == 1 and saved.stores[0].has("inventory"), "estoque e estado da loja sobrevivem ao save")
 	check(Stores.monthly_cost(saved.stores[0]) == Stores.monthly_cost(c.stores[0]), "serviços continuam cobrando após carregar")
+	check(Stores.inventory_total(saved, p.id) == Stores.inventory_total(c, p.id), "estoque distribuído continua correto após carregar")
 
 func test_tutorial() -> void:
 	var c := Company.new(41)
