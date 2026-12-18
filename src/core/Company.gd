@@ -1619,6 +1619,7 @@ static func from_dict(d: Dictionary) -> Company:
 		st["inventory"] = (st.get("inventory", {}) as Dictionary).duplicate()
 		st["revenue_month"] = float(st.get("revenue_month", 0.0))
 		st["cogs_month"] = float(st.get("cogs_month", 0.0))
+		st["commission_month"] = float(st.get("commission_month", 0.0))
 		st["units_month"] = int(st.get("units_month", 0))
 		st["last_units"] = int(st.get("last_units", 0))
 		st["last_net"] = float(st.get("last_net", 0.0))
