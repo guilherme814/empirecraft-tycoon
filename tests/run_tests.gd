@@ -923,10 +923,13 @@ func test_components() -> void:
 	check(not bool(console_analysis.has_battery) and float(console_analysis.draw) > 0.0 and float(console_analysis.temperature_c) > 24.0, "console recebe estimativa térmica sem autonomia")
 	var laptop_design := c.default_design("laptop")
 	var laptop_specs := c.default_specs("laptop")
-	var passive_temp := float(Components.analysis(c, "laptop", laptop_specs, laptop_design).temperature_c)
+	var passive_analysis := Components.analysis(c, "laptop", laptop_specs, laptop_design)
+	var passive_temp := float(passive_analysis.temperature_c)
 	laptop_design["parts"] = {"thermal": "liquid"}
-	var cooled_temp := float(Components.analysis(c, "laptop", laptop_specs, laptop_design).temperature_c)
-	check(cooled_temp < passive_temp, "refrigeração melhor reduz a temperatura estimada")
+	check(str(Components.chosen(laptop_design, "thermal").id) == "liquid", "o design seleciona a refrigeração líquida")
+	var cooled_analysis := Components.analysis(c, "laptop", laptop_specs, laptop_design)
+	check(float(cooled_analysis.temperature_c) < passive_temp, "refrigeração melhor reduz a temperatura mesmo com consumo auxiliar")
+	check(float(cooled_analysis.thermal_load) < float(passive_analysis.thermal_load), "refrigeração reduz a carga térmica normalizada")
 	# persistência: as peças ficam no design do produto
 	var ok_d := base_d.duplicate(true)
 	ok_d.parts = {"battery": "poly"}
