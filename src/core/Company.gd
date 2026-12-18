@@ -630,9 +630,15 @@ func create_product_variant(base_product_id: int, new_name: String, overrides: D
 		return _fail("O produto-base precisa estar concluído")
 	if new_name.strip_edges().is_empty():
 		return _fail("Informe o nome da nova variante")
-	var specs: Dictionary = overrides.get("specs", base.specs).duplicate(true)
-	var design: Dictionary = overrides.get("design", base.design).duplicate(true)
+	if overrides.has("specs") and not (overrides["specs"] is Dictionary):
+		return _fail("Especificações da variante inválidas")
+	if overrides.has("design") and not (overrides["design"] is Dictionary):
+		return _fail("Design da variante inválido")
+	var specs: Dictionary = (overrides.get("specs", base.specs) as Dictionary).duplicate(true)
+	var design: Dictionary = (overrides.get("design", base.design) as Dictionary).duplicate(true)
 	var price := float(overrides.get("price", base.price))
+	if price < 0.0:
+		return _fail("O preço da variante não pode ser negativo")
 	var os_id := str(overrides.get("os_id", base.os_id))
 	var mfr_id := str(overrides.get("mfr_id", base.mfr))
 	var result := create_product(new_name.strip_edges(), base.category, specs, price, design, os_id, mfr_id)
@@ -642,9 +648,10 @@ func create_product_variant(base_product_id: int, new_name: String, overrides: D
 	variant.base_product_id = base.id
 	variant.generation = base.generation + 1
 	variant.variant_label = str(overrides.get("variant_label", "G%d" % variant.generation)).strip_edges()
+	if variant.variant_label.is_empty():
+		variant.variant_label = "G%d" % variant.generation
 	add_log("Nova geração %s criada a partir de %s" % [variant.pname, base.pname], "good", "success")
 	return _ok("Variante criada", {"product": variant, "base_product_id": base.id, "generation": variant.generation})
-
 
 ## Trabalho total gerado por dia pela equipe de desenvolvimento.
 func dev_work_per_day() -> float:
