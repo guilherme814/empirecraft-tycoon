@@ -152,11 +152,11 @@ func rebuild() -> void:
 
 func _right_side() -> void:
 	var c := company
+	_showcase_card()
 	var card := UI.card(Palette.PANEL, 18)
 	_right.add_child(card)
 	var v := UI.vbox(10)
 	card.add_child(v)
-	_showcase_card()
 	v.add_child(UI.heading("Campanhas ativas  (%d/%d)" % [c.campaigns.size(), Marketing.MAX_CAMPAIGNS]))
 	if c.campaigns.is_empty():
 		v.add_child(UI.wrap("Nenhuma campanha. A consciência de marca cai ~1,5% ao dia sem investimento."))
