@@ -55,6 +55,9 @@ func rebuild() -> void:
 			if p.category == cat.id:
 				mine += 1
 		v.add_child(UI.kv("Seus produtos à venda", str(mine), Palette.ACCENT))
+		var retail: Dictionary = c.market_stats.get(str(cat.id), {})
+		v.add_child(UI.kv("Vendas em lojas próprias", "%d un./dia" % int(retail.get("retail_units", 0)), Palette.GOOD, 22))
+		v.add_child(UI.kv("Receita das lojas hoje", Fmt.money(float(retail.get("retail_revenue", 0.0))), Palette.TEXT, 22))
 
 	var news := UI.card()
 	_body.add_child(news)
