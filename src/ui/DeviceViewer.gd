@@ -192,6 +192,26 @@ func _place_camera(cat: String) -> void:
 	_cam.look_at(Vector3(0, 0, 0), Vector3.UP)
 
 ## quality_ratio = qualidade / expectativa do mercado (define o acabamento).
+## Revelação de produto em estilo de lançamento: aproximação, entrada suave e giro de apresentação.
+## Pode ser repetida manualmente; não altera estado econômico nem especificações.
+func play_reveal() -> void:
+	if _model == null or _cam == null:
+		return
+	if _reveal_tween != null and _reveal_tween.is_running():
+		_reveal_tween.kill()
+	_model.scale = Vector3.ONE * 0.84
+	_model.position = Vector3(0, -0.24, 0)
+	_model.rotation_degrees = Vector3(0, -14, 0)
+	_cam.fov = 38.0
+	_reveal_tween = create_tween().set_parallel(true)
+	_reveal_tween.tween_property(_model, "scale", Vector3.ONE, 0.82).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_reveal_tween.tween_property(_model, "position", Vector3.ZERO, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_reveal_tween.tween_property(_model, "rotation_degrees", Vector3.ZERO, 0.82).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_reveal_tween.tween_property(_cam, "fov", 32.0, 0.82).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if _sweep != null:
+		_sweep.light_energy = 0.25
+		_reveal_tween.tween_property(_sweep, "light_energy", 1.4, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
 func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Dictionary = {}) -> void:
 	var tier := DeviceModel.tier_for(quality_ratio)
 	var k := "%s|%s|%d|%s" % [cat, str(specs), tier, str(design)]
@@ -199,13 +219,7 @@ func set_device(cat: String, specs: Dictionary, quality_ratio: float, design: Di
 		return
 	_key = k
 	_model.build(cat, specs, quality_ratio, design)
-	if _reveal_tween != null and _reveal_tween.is_running():
-		_reveal_tween.kill()
-	_model.scale = Vector3.ONE * 0.92
-	_model.rotation_degrees = Vector3(0, -6, 0)
-	_reveal_tween = create_tween().set_parallel(true)
-	_reveal_tween.tween_property(_model, "scale", Vector3.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_reveal_tween.tween_property(_model, "rotation_degrees", Vector3.ZERO, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	play_reveal()
 	_cat_now = cat
 	if _tech_btn != null:
 		_tech_btn.visible = cat == "phone"
