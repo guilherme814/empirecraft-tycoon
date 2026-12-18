@@ -133,12 +133,17 @@ static func _estimated_weight_g(cat_id: String, design: Dictionary) -> float:
 		weight += float(tier_grams.get(str(axis), 2.0)) * float(p.get("tier", 0))
 	return maxf(1.0, weight)
 
+## Ganho de dissipação do conjunto. "q" é eficácia térmica, não consumo elétrico.
+## O consumo do cooler continua em draw; a capacidade de dissipação entra separadamente.
+static func _thermal_cooling_multiplier(design: Dictionary) -> float:
+	var cooling_q := maxf(float(chosen(design, "thermal").get("q", 1.0)), 0.5)
+	return 1.0 + maxf(0.0, cooling_q - 1.0) * 2.8
+
 ## Temperatura estimada em carga sustentada. Usa consumo, TDP e capacidade térmica do produto.
 static func _estimated_temperature_c(cat_id: String, specs: Dictionary, design: Dictionary, draw: float) -> float:
-	var capacity := Chips.thermal_cap(cat_id, specs)
-	var cooling := maxf(float(chosen(design, "thermal").get("q", 1.0)), 0.5)
+	var capacity := Chips.thermal_cap(cat_id, specs) * _thermal_cooling_multiplier(design)
 	var load := draw / maxf(capacity, 0.1)
-	return clampf(24.0 + 22.0 * pow(maxf(load, 0.05), 0.72) / sqrt(cooling), 24.0, 95.0)
+	return clampf(24.0 + 22.0 * pow(maxf(load, 0.05), 0.72), 24.0, 95.0)
 
 ## Balanço de engenharia: estimativas físicas e autonomia relativa (1.0 = configuração básica).
 ## Peso e temperatura são informativos; não alteram economia, qualidade ou balanceamento.
@@ -164,4 +169,4 @@ static func analysis(c: Company, cat_id: String, specs: Dictionary, design: Dict
 	var weight := _estimated_weight_g(cat_id, design)
 	var temperature := _estimated_temperature_c(cat_id, specs, design, draw)
 	return {"has_battery": has_battery, "autonomy": autonomy, "q_mult": q_mult, "draw": draw,
-		"weight_g": weight, "temperature_c": temperature, "thermal_load": draw / maxf(Chips.thermal_cap(cat_id, specs), 0.1)}
+		"weight_g": weight, "temperature_c": temperature, "thermal_load": draw / maxf(Chips.thermal_cap(cat_id, specs) * _thermal_cooling_multiplier(design), 0.1)}
