@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 18
+const SAVE_VERSION := 19
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -617,6 +617,34 @@ func create_product(pname: String, cat_id: String, specs: Dictionary, price: flo
 	products.append(p)
 	add_log("Iniciou o desenvolvimento de %s" % p.pname, "info", "success")
 	return _ok("", {"product": p})
+
+
+## Cria uma nova geração/variante a partir de um produto existente.
+## Overrides aceitos: specs, design, price, os_id, mfr_id e variant_label.
+## O projeto-base nunca é alterado; create_product continua centralizando validações e custos.
+func create_product_variant(base_product_id: int, new_name: String, overrides: Dictionary = {}) -> Dictionary:
+	var base: Product = get_product(base_product_id)
+	if base == null:
+		return _fail("Produto-base não encontrado")
+	if not [Product.STATE_READY, Product.STATE_RELEASED, Product.STATE_RETIRED].has(base.state):
+		return _fail("O produto-base precisa estar concluído")
+	if new_name.strip_edges().is_empty():
+		return _fail("Informe o nome da nova variante")
+	var specs: Dictionary = overrides.get("specs", base.specs).duplicate(true)
+	var design: Dictionary = overrides.get("design", base.design).duplicate(true)
+	var price := float(overrides.get("price", base.price))
+	var os_id := str(overrides.get("os_id", base.os_id))
+	var mfr_id := str(overrides.get("mfr_id", base.mfr))
+	var result := create_product(new_name.strip_edges(), base.category, specs, price, design, os_id, mfr_id)
+	if not result.ok:
+		return result
+	var variant: Product = result.product
+	variant.base_product_id = base.id
+	variant.generation = base.generation + 1
+	variant.variant_label = str(overrides.get("variant_label", "G%d" % variant.generation)).strip_edges()
+	add_log("Nova geração %s criada a partir de %s" % [variant.pname, base.pname], "good", "success")
+	return _ok("Variante criada", {"product": variant, "base_product_id": base.id, "generation": variant.generation})
+
 
 ## Trabalho total gerado por dia pela equipe de desenvolvimento.
 func dev_work_per_day() -> float:
