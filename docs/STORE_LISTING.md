@@ -65,3 +65,5 @@ A página da loja também apresenta previsão mensal de receita e resultado líq
 O sistema de varejo foi ampliado na atualização industrial 0.22: estoques locais, abastecimento e rentabilidade por filial são simulados diariamente/mensalmente, sem depender de conexão externa.
 
 Cada loja mantém custo médio próprio para seu estoque. Transferências, vendas, fechamento e recolhimento de produtos preservam o custo médio ponderado, evitando que alterações posteriores no custo do estoque central reescrevam retroativamente o custo das unidades já distribuídas.
+
+A rentabilidade por país usa o último mês fechado quando há histórico; antes do primeiro fechamento, usa a previsão operacional. Assim, lojas com vendas nulas também aparecem com seu resultado negativo real após o fechamento mensal.
