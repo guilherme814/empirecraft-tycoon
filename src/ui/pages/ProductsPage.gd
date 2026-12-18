@@ -16,6 +16,9 @@ var _os: String = "droidix"
 var _mfr: String = "fabrix"
 var _pname: String = ""
 var _preview_pid: int = 0
+var _base_variant_pid: int = 0
+var _compare_pid: int = 0
+var _comparison_data: Dictionary = {}
 var _form: VBoxContainer
 var _list: VBoxContainer
 var _viewer: DeviceViewer
@@ -62,6 +65,9 @@ func build() -> void:
 	_reset_form()
 
 func _reset_form() -> void:
+	_base_variant_pid = 0
+	_compare_pid = 0
+	_comparison_data.clear()
 	if company == null:
 		return
 	if not company.category_unlocked(_cat_id):
@@ -85,7 +91,7 @@ func signature() -> String:
 		rl += c.research_level(r.id)
 	return "%d|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d" % [_step, _cat_id, str(_specs), str(_design), _os, _mfr, _pname,
 		c.spec_budget(), c.dev_products().size(), 1 if c.money >= float(GameData.category(_cat_id).dev_cost) else 0,
-		c.staff.size(), rl, c.factory_level + int(c.own_os.get("version", 0)) * 10 + int(c.reputation / 5.0)]
+		c.staff.size(), rl, c.factory_level + int(c.own_os.get("version", 0)) * 10 + int(c.reputation / 5.0), _base_variant_pid]
 
 func rebuild() -> void:
 	UI.clear(_form)
@@ -599,6 +605,13 @@ func _rebuild_list() -> void:
 	_live.clear()
 	var c := company
 	_list.add_child(UI.heading("Seus produtos"))
+	if _compare_pid > 0:
+		var pending := UI.card(Palette.PANEL_DEEP, 12)
+		pending.add_child(UI.wrap("Produto A selecionado. Escolha outro produto da mesma categoria para comparar.", 21, Palette.ACCENT))
+		pending.add_child(UI.button("Cancelar comparação", func(): _compare_pid = 0; _comparison_data.clear(); _rebuild_list(), "normal", 58))
+		_list.add_child(pending)
+	if bool(_comparison_data.get("ok", false)):
+		_list.add_child(_comparison_card())
 	var shown := 0
 	for p in c.products:
 		if p.state == Product.STATE_RETIRED:
@@ -633,9 +646,16 @@ func _product_card(p: Product) -> Control:
 	var head := UI.hbox(8)
 	head.add_child(UI.icon_label(p.category, p.pname, 30, Palette.TEXT, Palette.ACCENT))
 	head.add_child(UI.spacer())
+	head.add_child(UI.button("A/B", func(): _select_compare(p.id), "info", 56, 90))
 	head.add_child(UI.button("Ver 3D", func(): _preview_pid = p.id; refresh(), "normal", 56, 120))
 	v.add_child(head)
-	v.add_child(UI.label("%s · %s · %s" % [cat.name, _name_of_os(p.os_id), _name_of_mfr(p.mfr)], 22, Palette.MUTED))
+	var lineage := "G%d" % p.generation
+	if p.base_product_id > 0:
+		var base_product: Product = c.get_product(p.base_product_id)
+		lineage = "%s · derivado de %s" % [lineage, base_product.pname if base_product != null else "produto removido"]
+	if p.variant_label != "":
+		lineage += " · " + p.variant_label
+	v.add_child(UI.label("%s · %s · %s · %s" % [cat.name, _name_of_os(p.os_id), _name_of_mfr(p.mfr), lineage], 22, Palette.MUTED))
 	var w := {}
 	if p.state == Product.STATE_DEV:
 		w["bar"] = UI.bar(p.progress(), Palette.ACCENT, 18)
@@ -698,6 +718,7 @@ func _product_card(p: Product) -> Control:
 
 func _load_from(p: Product) -> void:
 	_cat_id = p.category
+	_base_variant_pid = p.id
 	_specs = p.specs.duplicate()
 	_design = p.design.duplicate(true)
 	if _design.is_empty():
@@ -711,6 +732,7 @@ func _load_from(p: Product) -> void:
 
 # ── ações do formulário ──
 func _pick_category(id: String) -> void:
+	_base_variant_pid = 0
 	_cat_id = id
 	_specs = company.default_specs(id)
 	_design = company.default_design(id)
@@ -734,9 +756,56 @@ func _toggle_feature(id: String) -> void:
 	_design["features"] = feats
 	_touch()
 
+func _select_compare(product_id: int) -> void:
+	if _compare_pid == 0:
+		_compare_pid = product_id
+		_comparison_data.clear()
+	elif _compare_pid == product_id:
+		_compare_pid = 0
+		_comparison_data.clear()
+	else:
+		_comparison_data = ProductPortfolio.compare(company, _compare_pid, product_id)
+		_compare_pid = 0
+	_rebuild_list()
+
+func _comparison_card() -> Control:
+	var a: Dictionary = _comparison_data.a
+	var b: Dictionary = _comparison_data.b
+	var delta: Dictionary = _comparison_data.delta
+	var card := UI.card(Color("10213a"), 14)
+	var v := UI.vbox(7)
+	card.add_child(v)
+	v.add_child(UI.heading("Comparação A/B · %s" % str(GameData.category(str(_comparison_data.category)).name)))
+	v.add_child(UI.label("%s  →  %s" % [str(a.name), str(b.name)], 24, Palette.TEXT))
+	var rows := [
+		["Qualidade", "%+.1f" % float(delta.quality)],
+		["Custo unitário", Fmt.money(float(delta.unit_cost))],
+		["Margem", "%+.1f p.p." % (float(delta.margin) * 100.0)],
+		["Peso estimado", "%+.1f g" % float(delta.weight_g)],
+		["Temperatura sustentada", "%+.1f °C" % float(delta.temperature_c)],
+		["Autonomia relativa", "%+.1f%%" % (float(delta.autonomy) * 100.0)],
+	]
+	for item in rows:
+		v.add_child(UI.kv(str(item[0]), str(item[1]), Palette.ACCENT, 21))
+	v.add_child(UI.wrap("Delta = produto B menos produto A. Custo, peso e temperatura menores podem ser vantagens; margem e qualidade devem ser avaliadas em conjunto.", 18, Palette.MUTED))
+	v.add_child(UI.button("Fechar comparação", func(): _comparison_data.clear(); _rebuild_list(), "normal", 56))
+	return card
+
 func _start() -> void:
-	var res := company.create_product(_pname, _cat_id, _specs, 0.0, _design, _os, _mfr)
+	var res: Dictionary
+	if _base_variant_pid > 0:
+		var base: Product = company.get_product(_base_variant_pid)
+		if base == null:
+			res = {"ok": false, "msg": "Produto-base não encontrado"}
+		else:
+			res = company.create_product_variant(_base_variant_pid, _pname, {
+				"specs": _specs, "design": _design, "price": base.price,
+				"os_id": _os, "mfr_id": _mfr, "variant_label": "G%d" % (base.generation + 1)
+			})
+	else:
+		res = company.create_product(_pname, _cat_id, _specs, 0.0, _design, _os, _mfr)
 	if res.ok:
+		_base_variant_pid = 0
 		_pname = company.suggested_product_name(_cat_id)
 		_step = 0
 	act(res)
