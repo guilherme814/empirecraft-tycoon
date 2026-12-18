@@ -14,6 +14,7 @@ func _initialize() -> void:
 	print("Executando testes do Device Empire...")
 	test_data()
 	test_hiring()
+	test_employee_fatigue()
 	test_training_research()
 	test_product_flow()
 	test_product_variants()
@@ -104,6 +105,30 @@ func test_hiring() -> void:
 	check(c.capacity("engineer") == 4, "capacidade nível 2 = 4")
 	var f: Employee = c.staff[0]
 	check(c.fire(f.id).ok and not c.staff.has(f), "demitir")
+
+func test_employee_fatigue() -> void:
+	var c := staffed(71)
+	c.money = 5.0e6
+	c.day = 100
+	var e: Employee = c.staff[0]
+	var work_fresh := c.dev_work_per_day()
+	e.fatigue = 80.0
+	check(e.productivity_factor() < 1.0, "fadiga reduz produtividade individual")
+	check(c.dev_work_per_day() < work_fresh, "fadiga reduz velocidade de desenvolvimento")
+	var morale_before := e.morale
+	var rested := c.rest_employee(e.id)
+	check(rested.ok, "programa de recuperação pode ser usado")
+	check(e.fatigue < 55.0 and e.morale > morale_before, "recuperação reduz fadiga e melhora moral")
+	check(not c.rest_employee(e.id).ok, "recuperação respeita intervalo de 14 dias")
+	var restored := Company.from_dict(c.to_dict())
+	var restored_employee: Employee = restored._find_in(restored.staff, e.id)
+	check(is_equal_approx(restored_employee.fatigue, e.fatigue) and restored_employee.last_rest_day == c.day,
+		"fadiga e descanso sobrevivem ao save/load")
+	var legacy_employee := Employee.from_dict({"id": 999, "name": "Legado", "prof": "engineer"})
+	check(legacy_employee.fatigue == 0.0 and legacy_employee.last_rest_day == -14,
+		"funcionário de save antigo recebe estado de fadiga compatível")
+	c.advance_day()
+	check(e.fatigue > 0.0, "fadiga evolui junto com a passagem do dia")
 
 func test_training_research() -> void:
 	var c := staffed()
