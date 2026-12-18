@@ -82,3 +82,15 @@ O fluxo de desenvolvimento diário deve atualizar o APK por cima da instalação
 ## Teste automatizado de upgrade
 
 O gate futuro deve instalar a build N em emulador/dispositivo, criar um save, atualizar para N+1 com a mesma assinatura, reabrir o jogo e verificar package id/certificado, versionCode crescente, preservação dos dados locais, migração do save e recuperação do backup em falha.
+
+
+### Criar a keystore persistente de QA
+
+Gere uma chave exclusiva para testes (não use a chave da Play Store):
+
+```bash
+keytool -genkey -v -keystore empirecraft-qa.keystore -storepass '<senha-forte>' -alias empirecraftqa -keypass '<senha-forte>' -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EmpireCraft QA,O=Open Testing,C=BR"
+base64 -w0 empirecraft-qa.keystore
+```
+
+Cadastre o resultado base64 e as credenciais nos GitHub Actions Secrets indicados acima. Proteja o arquivo original e não o versione. Em macOS, use `base64 < empirecraft-qa.keystore | tr -d '\\n'`.
