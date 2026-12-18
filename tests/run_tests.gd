@@ -14,8 +14,12 @@ func _initialize() -> void:
 	print("Executando testes do Device Empire...")
 	test_data()
 	test_hiring()
+	test_employee_fatigue()
+	test_department_leadership()
+	test_software_studio()
 	test_training_research()
 	test_product_flow()
+	test_product_variants()
 	test_save_roundtrip()
 	test_determinism()
 	test_bankruptcy()
@@ -25,12 +29,16 @@ func _initialize() -> void:
 	test_old_save_compat()
 	test_macro_economy()
 	test_economy_financial_integrity()
+	test_business_insights()
 	test_early_relief_and_floor()
 	test_updater_and_backups()
 	test_office_layout()
 	test_identity_and_rivals()
 	test_rival_reactions()
+	test_market_autonomy()
+	test_marketing_forecast()
 	test_store_country_summary()
+	test_store_customer_routes()
 	test_logistics()
 	test_factory_automation()
 	test_retail_operations()
@@ -104,6 +112,86 @@ func test_hiring() -> void:
 	var f: Employee = c.staff[0]
 	check(c.fire(f.id).ok and not c.staff.has(f), "demitir")
 
+func test_employee_fatigue() -> void:
+	var c := staffed(71)
+	c.money = 5.0e6
+	c.day = 100
+	var e: Employee = c.staff[0]
+	var work_fresh := c.dev_work_per_day()
+	e.fatigue = 80.0
+	check(e.productivity_factor() < 1.0, "fadiga reduz produtividade individual")
+	check(c.dev_work_per_day() < work_fresh, "fadiga reduz velocidade de desenvolvimento")
+	var morale_before := e.morale
+	var rested := c.rest_employee(e.id)
+	check(rested.ok, "programa de recuperação pode ser usado")
+	check(e.fatigue < 55.0 and e.morale > morale_before, "recuperação reduz fadiga e melhora moral")
+	check(not c.rest_employee(e.id).ok, "recuperação respeita intervalo de 14 dias")
+	var restored := Company.from_dict(c.to_dict())
+	var restored_employee: Employee = restored._find_in(restored.staff, e.id)
+	check(is_equal_approx(restored_employee.fatigue, e.fatigue) and restored_employee.last_rest_day == c.day,
+		"fadiga e descanso sobrevivem ao save/load")
+	var legacy_employee := Employee.from_dict({"id": 999, "name": "Legado", "prof": "engineer"})
+	check(legacy_employee.fatigue == 0.0 and legacy_employee.last_rest_day == -14,
+		"funcionário de save antigo recebe estado de fadiga compatível")
+	var v20_save: Dictionary = c.to_dict()
+	v20_save["version"] = 20
+	for employee_data in v20_save["staff"]:
+		employee_data.erase("fatigue")
+		employee_data.erase("rest_day")
+		employee_data.erase("leadership")
+	var migrated := Company.from_dict(v20_save)
+	var migrated_employee: Employee = migrated._find_in(migrated.staff, e.id)
+	check(migrated != null and migrated_employee.fatigue == 0.0 and migrated_employee.last_rest_day == -14 and migrated_employee.leadership == 25,
+		"migração de save v20 para v21 mantém funcionários antigos válidos")
+	c.advance_day()
+	check(e.fatigue > 0.0, "fadiga evolui junto com a passagem do dia")
+
+func test_department_leadership() -> void:
+	var c := staffed(83)
+	var engineers := c.staff_of("engineer")
+	check(not engineers.is_empty(), "departamento de engenharia possui funcionários")
+	if engineers.is_empty():
+		return
+	var lead: Employee = engineers[0]
+	lead.leadership = 100
+	var base_productivity := lead.productivity_factor()
+	check(c.set_department_lead("engineer", lead.id).ok, "nomeia líder do departamento")
+	check(c.employee_productivity(lead) > base_productivity, "liderança aumenta produtividade do departamento")
+	check(not c.set_department_lead("programmer", lead.id).ok, "líder não pode pertencer a outro departamento")
+	var restored := Company.from_dict(c.to_dict())
+	check(int(restored.department_leads.get("engineer", 0)) == lead.id, "liderança persiste no save/load")
+	var restored_lead: Employee = restored._find_in(restored.staff, lead.id)
+	check(restored_lead != null and restored_lead.leadership == 100, "atributo de liderança persiste no funcionário")
+	check(restored.fire(lead.id).ok and not restored.department_leads.has("engineer"), "demissão remove referência do líder")
+
+func test_software_studio() -> void:
+	var c := staffed(84)
+	c.money = 2.0e7
+	c.own_os = {"version": 1, "name": "NOVA OS", "buzz": 0.0}
+	var device := Product.new()
+	device.os_id = "own"
+	device.units_total = 10000
+	c.products.append(device)
+	var created := SoftwareStudio.create(c, "cloud")
+	check(created.ok, "Software Studio inicia projeto de aplicativo")
+	if not created.ok:
+		return
+	var app: Dictionary = created.app
+	app["req"] = 0.1
+	SoftwareStudio.tick(c)
+	check(str(app.state) == "ready", "programadores concluem o projeto de software")
+	var qa := SoftwareStudio.run_qa(c, int(app.id))
+	check(bool(qa.get("passed", false)), "build de software passa pela matriz QA")
+	check(SoftwareStudio.publish(c, int(app.id)).ok, "aplicativo validado pode ser publicado")
+	check(str(app.get("version", "")) == "1.0.0" and app.get("release_history", []).size() == 1, "release registra versão semântica e histórico")
+	SoftwareStudio.monthly(c)
+	check(float(app.users) > 0.0 and float(app.revenue_last) > 0.0, "base instalada gera adoção e receita recorrente")
+	check(float(c.ledger.get("software", 0.0)) > 0.0 and float(c.ledger.get("software_ops", 0.0)) < 0.0, "receita e manutenção de software entram no ledger")
+	var restored := Company.from_dict(c.to_dict())
+	check(restored.software_apps.size() == 1 and str(restored.software_apps[0].state) == "live", "aplicativos publicados persistem no save")
+	var no_os := staffed(85)
+	check(not SoftwareStudio.create(no_os, "cloud").ok, "Software Studio exige sistema operacional próprio lançado")
+
 func test_training_research() -> void:
 	var c := staffed()
 	var e: Employee = c.staff[0]
@@ -170,6 +258,56 @@ func test_product_flow() -> void:
 	for i in 60:
 		q.advance_day()
 	check(cheap.units_total > dear.units_total, "preço justo vende mais que preço absurdo (%d vs %d)" % [cheap.units_total, dear.units_total])
+
+
+func test_product_variants() -> void:
+	var c := staffed(43)
+	c.money = 2.0e6
+	var created := c.create_product("Aurora One", "phone", c.default_specs("phone"))
+	check(created.ok, "produto-base criado para variante")
+	if not created.ok:
+		return
+	var base: Product = created.product
+	base.price = 1000.0
+	base.state = Product.STATE_RELEASED
+	var original_specs := base.specs.duplicate(true)
+	var original_design := base.design.duplicate(true)
+	var result := c.create_product_variant(base.id, "Aurora One Pro", {"price": base.price * 1.15, "variant_label": "Pro"})
+	check(result.ok, "criar variante a partir de produto existente")
+	if not result.ok:
+		return
+	var variant: Product = result.product
+	check(variant.base_product_id == base.id, "variante mantém vínculo com produto-base")
+	check(variant.generation == base.generation + 1, "variante incrementa geração")
+	check(variant.base_product_id != variant.id, "variante recebe identidade própria")
+	check(variant.variant_label == "Pro", "variante preserva rótulo comercial")
+	check(variant.specs == original_specs and variant.design == original_design, "variante herda especificações e design sem alterar base")
+	check(is_equal_approx(variant.price, base.price * 1.15), "variante aceita ajuste de preço")
+	check(base.specs == original_specs and base.design == original_design, "criação da variante não modifica produto original")
+	var restored := Company.from_dict(c.to_dict())
+	var restored_variant: Product = restored.get_product(variant.id)
+	check(restored_variant != null and restored_variant.base_product_id == base.id and restored_variant.generation == 2,
+		"linhagem da variante sobrevive ao save/load")
+	var invalid := c.create_product_variant(999999, "Inválido")
+	check(not invalid.ok, "variante rejeita produto-base inexistente")
+	check(not c.create_product_variant(base.id, "Preço inválido", {"price": -1.0}).ok, "variante rejeita preço negativo")
+	check(not c.create_product_variant(base.id, "Specs inválidas", {"specs": "inválido"}).ok, "variante rejeita especificações malformadas")
+	var nested_design := base.design.duplicate(true)
+	var nested_variant := c.create_product_variant(base.id, "Aurora One Max", {"design": nested_design, "variant_label": ""})
+	check(nested_variant.ok and nested_variant.product.variant_label == "G2", "rótulo vazio recebe geração padrão")
+	if nested_variant.ok and not base.design.is_empty():
+		var design_key: Variant = base.design.keys()[0]
+		var original_value: Variant = base.design[design_key]
+		nested_variant.product.design[design_key] = "mutado"
+		check(base.design[design_key] == original_value, "design aninhado da variante não compartilha referência com a base")
+	var lineage := ProductPortfolio.lineage(c, variant.id)
+	check(lineage.size() == 3 and lineage[0].id == base.id, "portfólio reconstrói linhagem e descendentes")
+	var comparison := ProductPortfolio.compare(c, base.id, variant.id)
+	check(bool(comparison.get("ok", false)), "comparador A/B calcula dois produtos da mesma categoria")
+	if bool(comparison.get("ok", false)):
+		check(float(comparison.delta.margin) != 0.0, "comparador retorna diferenças mensuráveis")
+	check(not ProductPortfolio.compare(c, base.id, 999999).ok, "comparador rejeita produto inexistente")
+
 
 func test_save_roundtrip() -> void:
 	var c := staffed(21)
@@ -466,8 +604,10 @@ func test_updater_and_backups() -> void:
 	check(sha == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 correto")
 	check(Updater.verify("abc".to_utf8_buffer(), sha.to_upper()), "verifica hash")
 	check(not Updater.verify("abd".to_utf8_buffer(), sha), "arquivo alterado é rejeitado")
-	var good := JSON.stringify({"version": "0.5.0", "apk_url": "https://x.y/a.apk", "sha256": sha, "notes": "n"})
+	var good := JSON.stringify({"version": "0.5.0", "code": 50, "min_save": 18, "apk_url": "https://x.y/a.apk", "sha256": sha, "notes": "n"})
 	check(not Updater.parse_manifest(good).is_empty(), "manifesto válido")
+	check(Updater.parse_manifest(good.replace('"code":50', '"code":0')).is_empty(), "manifesto sem version code válido é rejeitado")
+	check(Updater.parse_manifest(good.replace('"min_save":18', '"min_save":0')).is_empty(), "manifesto sem save mínimo válido é rejeitado")
 	check(Updater.parse_manifest(good.replace("https://", "http://")).is_empty(), "manifesto sem https é rejeitado")
 	check(Updater.parse_manifest(good.replace(sha, "zz")).is_empty(), "manifesto com hash inválido é rejeitado")
 	check(Updater.parse_manifest("não é json").is_empty(), "manifesto ilegível é rejeitado")
@@ -663,6 +803,54 @@ func test_rival_reactions() -> void:
 	m2.load_dict(old)
 	check(m2.rivals.size() == 14 and m2.rivals[0].has("launches") and m2.rivals[0].has("war_until"), "save antigo ganha rivais novos e campos")
 
+func test_market_autonomy() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261218
+	var m := Market.new(rng)
+	m.seed_competitors(100)
+	var ri := 0
+	m.rivals[ri]["strategy"] = "premium"
+	var before := m.competitor_count("phone")
+	var premium := m.simulate_rival_action(ri, "phone", 200)
+	check(bool(premium.ok) and str(premium.action) == "premium_launch", "rival premium lança produto superior")
+	check(m.competitor_count("phone") == before + 1, "ação autônoma adiciona produto ao mercado")
+	m.rivals[ri]["strategy"] = "innovator"
+	var rd_before := float(m.rivals[ri].get("rd_spend", 0.0))
+	var innovation := m.simulate_rival_action(ri, "phone", 230)
+	check(str(innovation.action) == "research_launch" and float(m.rivals[ri].rd_spend) > rd_before, "rival inovador investe em P&D e lança geração")
+	m.rivals[ri]["strategy"] = "value"
+	var value_action := m.simulate_rival_action(ri, "phone", 260)
+	check(str(value_action.action) == "price_cut" and int(m.rivals[ri].war_until) == 305, "rival value inicia guerra de preços")
+	m.rivals[ri]["strategy"] = "volume"
+	var volume_action := m.simulate_rival_action(ri, "phone", 290)
+	check(str(volume_action.action) == "volume_launch", "rival de volume amplia catálogo com preço agressivo")
+	var restored := Market.new(rng)
+	restored.load_dict(m.to_dict())
+	check(int(restored.rivals[ri].autonomy_actions) == int(m.rivals[ri].autonomy_actions), "ações estratégicas persistem no save")
+
+func test_marketing_forecast() -> void:
+	var c := Company.new(112)
+	c.money = 100000.0
+	var p := Product.new()
+	p.id = 777
+	p.pname = "Marketing Test"
+	p.state = Product.STATE_RELEASED
+	p.price = 500.0
+	p.awareness = 0.0
+	p.ema_units = 10.0
+	c.products.append(p)
+	var preview := Marketing.preview(c, p, "billboard", ["latam"], 1000.0, 10)
+	check(float(preview.awareness) >= Marketing.organic(c), "previsão respeita piso orgânico de consciência")
+	check(is_equal_approx(float(preview.daily_units), 10.0), "previsão usa média histórica de vendas do produto")
+	check(is_equal_approx(float(preview.extra_revenue_total), float(preview.extra_revenue_day) * 10.0),
+		"projeção de receita adicional considera duração da campanha")
+	var started := Marketing.start(c, p.id, "billboard", ["latam"], 1000.0, 3)
+	check(started.ok, "campanha válida pode ser iniciada")
+	var before := p.awareness
+	Marketing.tick(c)
+	check(p.awareness > before and c.money < 100000.0, "campanha gera consciência e registra despesa real")
+	check(c.campaigns.size() == 1 and int(c.campaigns[0].left) == 2, "campanha avança um dia por tick")
+
 func test_store_country_summary() -> void:
 	var c := staffed(21)
 	c.reputation = 60.0
@@ -715,7 +903,7 @@ func test_logistics() -> void:
 	var u1 := p.units_total
 	for i in 200:
 		c.advance_day()
-	check(p.units_total - u1 > 50, "estoque automático mantém as vendas (%d un.)" % (p.units_total - u1))
+	check(p.units_total - u1 > 35, "estoque automático mantém vendas mesmo com concorrência mais ativa (%d un.)" % (p.units_total - u1))
 	check(c.money > 0.0, "caixa continua positivo com reposição automática")
 	# save/load preserva estoque, pedidos e fila
 	var c2 := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
@@ -777,6 +965,21 @@ func test_retail_operations() -> void:
 	check(str(store.layout) == "experience" and store.services.size() == 3, "configuração comercial persiste na loja")
 	check(Stores.monthly_cost(store) > base_cost, "serviços adicionam custo operacional real")
 	check(Stores.experience(store) > Stores.experience(Stores.default_spec("br")), "layout e serviços melhoram experiência")
+	var local_before_display := Stores._local(c, p.category, store)
+	var monthly_before_investment := Stores.monthly_cost(store)
+	check(Stores.upgrade(c, int(store.id), "display").ok, "instala melhoria de vitrine")
+	check(float(store.display_level) == 1.0 and Stores._local(c, p.category, store) > local_before_display, "vitrine melhora alcance e conversão local")
+	check(Stores.monthly_cost(store) > monthly_before_investment, "vitrine gera manutenção recorrente")
+	check(Stores.upgrade(c, int(store.id), "service").ok and Stores.upgrade(c, int(store.id), "marketing").ok,
+		"atendimento e marketing local podem ser melhorados")
+	check(not Stores.upgrade(c, int(store.id), "invalid").ok, "investimento inválido é rejeitado")
+	var store_save := Company.from_dict(c.to_dict())
+	var restored_store: Dictionary = store_save.stores[0]
+	check(int(restored_store.display_level) == 1 and int(restored_store.service_level) == 1 and int(restored_store.local_marketing) == 1,
+		"níveis comerciais persistem no save/load")
+	for i in 2:
+		check(Stores.upgrade(c, int(store.id), "display").ok, "vitrine pode evoluir até o nível máximo")
+	check(not Stores.upgrade(c, int(store.id), "display").ok, "vitrine não ultrapassa o nível máximo")
 	var cash_before_invalid := c.money
 	var invalid_update := Stores.update(c, int(store.id), "luxury", int(store.staff), "layout_inexistente", ["repair"], p.id)
 	check(not invalid_update.ok and is_equal_approx(c.money, cash_before_invalid) and str(store.facade) == "minimal", "configuração inválida não cobra reforma nem altera a loja")
@@ -979,6 +1182,16 @@ func test_components() -> void:
 	check(Components.part_blocker(c, Components.part("display", "oled"), d2) == "", "OLED liberado após pesquisa")
 	check(c.estimate_quality("phone", specs, d2) > q0, "OLED aumenta a qualidade")
 	check(c.estimate_unit_cost("phone", specs, d2) > u0, "OLED aumenta o custo")
+	var camera_base := {"parts": {"camera": "cam12"}}
+	var camera_pro := {"parts": {"camera": "cam108"}}
+	check(Components.axis_q(camera_pro, "camera") > Components.axis_q(camera_base, "camera"), "sensor, OIS e PDAF elevam a qualidade fotográfica")
+	check(Components.axis_cost(camera_pro, "camera") > Components.axis_cost(camera_base, "camera"), "sensor e estabilização elevam o custo real da câmera")
+	var display_base := {"parts": {"display": "lcd"}}
+	var display_pro := {"parts": {"display": "ltpo"}}
+	check(Components.axis_q(display_pro, "display") > Components.axis_q(display_base, "display"), "resolução, taxa e brilho elevam a qualidade da tela")
+	check(Components.axis_cost(display_pro, "display") > Components.axis_cost(display_base, "display"), "painel de maior resolução e brilho eleva o custo")
+	check(int(Components.part("display", "ltpo").refresh_hz) == 120 and int(Components.part("display", "ltpo").brightness_nits) == 1600, "painel expõe taxa de atualização e brilho")
+	check(int(Components.part("camera", "cam108").sensor_mp) == 108 and bool(Components.part("camera", "cam108").ois), "sensor expõe resolução e estabilização óptica")
 	# câmera top exige ISP no chip
 	c.research_levels["res_specs"] = 6
 	var d3 := base_d.duplicate(true)
@@ -1364,3 +1577,41 @@ func test_asset_catalog() -> void:
 	var mb := MeshBuilder.new()
 	mb.add_baked(AssetCatalog.baked("office_desk_modern"), Transform3D.IDENTITY, {"Madeira": Color.RED})
 	check(mb.vertex_count() > 50, "MeshBuilder junta o modelo externo na malha única")
+
+
+func test_business_insights() -> void:
+	var c := Company.new(991)
+	c.money = 100.0
+	var before_day := c.day
+	var before_money := c.money
+	var alerts := Economy.insights(c)
+	var has_cash_alert := false
+	for item in alerts:
+		if str(item.get("id", "")) == "cash_runway":
+			has_cash_alert = true
+	check(has_cash_alert, "diagnóstico identifica reserva de caixa curta")
+	check(c.day == before_day and is_equal_approx(c.money, before_money), "diagnóstico não altera o estado da simulação")
+	var healthy := Company.new(992)
+	healthy.money = 1.0e8
+	check(Economy.insights(healthy).is_empty(), "empresa saudável sem operações não recebe alertas artificiais")
+
+
+func test_store_customer_routes() -> void:
+	var customer := StoreCustomer.new()
+	root.add_child(customer)
+	customer.setup(880001, "designer", "Cliente de teste")
+	customer.place_standing(Vector3.ZERO, PI)
+	customer.start_shopping(
+		[[Vector3.ZERO, Vector3(0, 0, -1)], [Vector3(0, 0, -1), Vector3(1, 0, -1)]],
+		[Vector3(1, 0, -1), Vector3.ZERO],
+		12345
+	)
+	var states: Array = []
+	for frame in 400:
+		customer.tick(0.1, float(frame) * 0.1)
+		if not states.has(customer.interaction_state):
+			states.append(customer.interaction_state)
+	check(states.has("examining") and states.has("checkout") and states.has("leaving"),
+		"cliente percorre exposição, aguarda atendimento no caixa e sai")
+	check(customer.flag_gone, "cliente conclui o ciclo visual da loja")
+	customer.queue_free()

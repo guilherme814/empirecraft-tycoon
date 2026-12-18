@@ -11,7 +11,7 @@ static func get_store(c: Company, id: int) -> Variant:
 
 static func default_spec(country: String = "br") -> Dictionary:
 	var ct := GameData.country(country)
-	return {"country": country, "city": str(ct.cities[0]), "size": "kiosk", "facade": "minimal", "layout": "open", "services": [], "featured_product": 0, "staff": 1, "name": "", "inventory": {}}
+	return {"country": country, "city": str(ct.cities[0]), "size": "kiosk", "facade": "minimal", "layout": "open", "services": [], "featured_product": 0, "display_level": 0, "service_level": 0, "local_marketing": 0, "staff": 1, "name": "", "inventory": {}}
 
 static func count_in(c: Company, country: String) -> int:
 	var n := 0
@@ -45,6 +45,8 @@ static func experience(s: Dictionary) -> float:
 	e += float(layout_opt(str(s.get("layout", "open"))).get("exp", 0.0))
 	for id in s.get("services", []):
 		e += float(service_opt(str(id)).get("exp", 0.0))
+	e += float(s.get("display_level", 0)) * 0.025
+	e += float(s.get("service_level", 0)) * 0.035
 	return clampf(e, 0.0, 1.0)
 
 static func open_cost(s: Dictionary) -> float:
@@ -54,7 +56,7 @@ static func open_cost(s: Dictionary) -> float:
 static func monthly_cost(s: Dictionary) -> float:
 	var size := GameData.store_opt("sizes", str(s.size))
 	var ct := GameData.country(str(s.country))
-	return float(size.rent) * float(ct.rent) + float(s.staff) * float(GameData.stores().staff_wage) * float(ct.wage) + service_cost(s)
+	return float(size.rent) * float(ct.rent) + float(s.staff) * float(GameData.stores().staff_wage) * float(ct.wage) + service_cost(s) + float(s.get("display_level", 0)) * 850.0 + float(s.get("service_level", 0)) * 1250.0 + float(s.get("local_marketing", 0)) * 4200.0
 
 ## Motivo pelo qual não dá para abrir (vazio = pode).
 static func blocker(c: Company, s: Dictionary) -> String:
@@ -88,6 +90,9 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 	s["inventory"] = (s.get("inventory", {}) as Dictionary).duplicate()
 	s["inventory_cost"] = (s.get("inventory_cost", {}) as Dictionary).duplicate()
 	s["featured_product"] = int(s.get("featured_product", 0))
+	s["display_level"] = clampi(int(s.get("display_level", 0)), 0, 3)
+	s["service_level"] = clampi(int(s.get("service_level", 0)), 0, 3)
+	s["local_marketing"] = clampi(int(s.get("local_marketing", 0)), 0, 3)
 	s["revenue_month"] = float(s.get("revenue_month", 0.0))
 	s["cogs_month"] = float(s.get("cogs_month", 0.0))
 	s["commission_month"] = float(s.get("commission_month", 0.0))
@@ -162,6 +167,36 @@ static func update(c: Company, id: int, facade: String, staff: int, layout: Stri
 	if featured_product >= 0:
 		store.featured_product = featured_product
 	return c._ok("Loja atualizada")
+## Investimentos específicos por loja: exposição, atendimento e marketing local.
+static func upgrade(c: Company, id: int, kind: String) -> Dictionary:
+	var store: Variant = get_store(c, id)
+	if store == null:
+		return c._fail("Loja não encontrada")
+	var field := ""
+	var capex := 0.0
+	match kind:
+		"display":
+			field = "display_level"
+			capex = 65000.0
+		"service":
+			field = "service_level"
+			capex = 52000.0
+		"marketing":
+			field = "local_marketing"
+			capex = 38000.0
+		_:
+			return c._fail("Investimento inválido")
+	var level := int(store.get(field, 0))
+	if level >= 3:
+		return c._fail("Esta melhoria já está no nível máximo")
+	var cost := capex * pow(float(level + 1), 1.55) * float(GameData.country(str(store.country)).open)
+	if c.money < cost:
+		return c._fail("Investimento exige %s" % Fmt.money(cost))
+	c._cash_out(cost, "capex")
+	store[field] = level + 1
+	c.add_log("Loja %s: melhoria %s nível %d" % [store.name, kind, level + 1], "good", "success")
+	return c._ok("Melhoria instalada", {"level": level + 1, "cost": cost})
+
 static func close(c: Company, id: int) -> Dictionary:
 	var s: Variant = get_store(c, id)
 	if s == null:
@@ -191,7 +226,7 @@ static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
 	var ct := GameData.country(str(s.country))
 	var layout := layout_opt(str(s.get("layout", "open")))
 	var flow := float(layout.get("flow", 1.0))
-	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * flow * service_multiplier(s, "sales") * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0)))
+	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * flow * service_multiplier(s, "sales") * (1.0 + 0.04 * float(s.get("display_level", 0))) * (1.0 + 0.035 * float(s.get("local_marketing", 0))) * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0)))
 
 ## Estoque físico: transfere unidades do estoque central para cada loja antes da venda.
 static func inventory_total(c: Company, product_id: int) -> int:

@@ -128,11 +128,28 @@ func _stage(res: Dictionary) -> void:
 	UI.clear(_body)
 	var ct := GameData.country(str(res.country))
 	_body.add_child(UI.label("%s — %s" % [str(res.name), str(ct.name)], 30, Palette.ACCENT))
-	var stage := UI.card(Color("0b1020"), 22)
-	stage.custom_minimum_size = Vector2(0, 300)
+	var stage := UI.card(Color("080d19"), 22)
+	stage.custom_minimum_size = Vector2(0, 560)
 	_body.add_child(stage)
 	var sv := UI.vbox(10)
 	stage.add_child(sv)
+	if str(res.get("kind", _kind)) == "product" or _kind == "product":
+		var product: Product = company.get_product(_id)
+		if product != null:
+			var viewer := DeviceViewer.new()
+			viewer.custom_minimum_size = Vector2(0, 360)
+			viewer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sv.add_child(viewer)
+			var design := product.design.duplicate(true)
+			design["brand_name"] = company.company_name
+			design["logo_symbol"] = str(company.logo.get("symbol", ""))
+			design["logo_color"] = str(company.logo.get("c1", "ff9a2e"))
+			if product.os_id == "own":
+				design["accent"] = company.os_accent()
+				design["wall"] = str(company.os_look().wall)
+			viewer.set_device(product.category, product.specs, company.effective_quality(product) / maxf(company.market.expectation(company.day), 1.0), design)
+			var reveal_caption := UI.label("REVELAÇÃO DO PRODUTO", 18, Color("8fb4e8"))
+			sv.add_child(reveal_caption)
 	var lines: Array = []
 	for h in res.highlights:
 		var l := UI.label("▸ " + str(h), 30, Palette.TEXT)

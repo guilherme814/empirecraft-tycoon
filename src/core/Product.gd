@@ -7,6 +7,9 @@ const STATE_RELEASED := "released"
 const STATE_RETIRED := "retired"
 
 var id: int = 0
+var base_product_id: int = 0   # produto de origem; 0 = primeira geração
+var generation: int = 1
+var variant_label: String = ""
 var pname: String = "Produto"
 var category: String = "phone"
 var specs: Dictionary = {}
@@ -60,7 +63,7 @@ func profit_total() -> float:
 	return revenue_total - cost_total - dev_cost
 
 func to_dict() -> Dictionary:
-	return {"id": id, "name": pname, "cat": category, "specs": specs, "price": price, "unit_cost": unit_cost,
+	return {"id": id, "base_product_id": base_product_id, "generation": generation, "variant_label": variant_label, "name": pname, "cat": category, "specs": specs, "price": price, "unit_cost": unit_cost,
 		"work_req": work_required, "work_done": work_done, "state": state, "quality": quality,
 		"release": release_day, "units": units_total, "revenue": revenue_total, "cost": cost_total,
 		"dev_cost": dev_cost, "carry": units_carry, "ema": ema_units,
@@ -73,6 +76,9 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> Product:
 	var p := Product.new()
 	p.id = int(d.get("id", 0))
+	p.base_product_id = int(d.get("base_product_id", 0))
+	p.generation = maxi(1, int(d.get("generation", 1)))
+	p.variant_label = str(d.get("variant_label", ""))
 	p.pname = str(d.get("name", "Produto"))
 	p.category = str(d.get("cat", "phone"))
 	var sp: Dictionary = d.get("specs", {})

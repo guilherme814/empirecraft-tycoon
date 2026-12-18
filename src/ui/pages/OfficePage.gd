@@ -89,7 +89,7 @@ func build() -> void:
 
 func signature() -> String:
 	var c := company
-	var parts: Array = [_sel, c.released_products().size() > 0]
+	var parts: Array = [_sel, c.released_products().size() > 0, str(c.department_leads)]
 	for e in c.staff:
 		parts.append("%d%s%d" % [e.id, str(e.profession)[0], e.total()])
 	for p in GameData.professions():
@@ -151,6 +151,15 @@ func _fill_card() -> void:
 	var sub := UI.hbox(12)
 	_card_body.add_child(sub)
 	sub.add_child(UI.label(str(pinfo.get("singular", e.profession)), 25, PROF_COLORS.get(e.profession, Palette.MUTED)))
+	var department_lead_id := int(c.department_leads.get(e.profession, 0))
+	if department_lead_id == e.id:
+		_card_body.add_child(UI.label("LÍDER DO DEPARTAMENTO · liderança %d/100" % e.leadership, 21, Palette.ACCENT))
+	elif department_lead_id > 0:
+		var department_lead: Employee = _employee(department_lead_id)
+		if department_lead != null:
+			_card_body.add_child(UI.label("Líder: %s · bônus de coordenação ativo" % department_lead.emp_name, 21, Palette.INFO))
+	else:
+		_card_body.add_child(UI.label("Departamento sem liderança designada", 20, Palette.MUTED))
 	_status_l = UI.label("", 24, Palette.GOOD)
 	sub.add_child(_status_l)
 	for pair in [["Técnica", e.craft, Palette.INFO], ["Ritmo", e.pace, Palette.ACCENT], ["Visão", e.insight, Color("c792ea")]]:

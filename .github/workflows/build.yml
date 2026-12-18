@@ -27,6 +27,9 @@ jobs:
           python3 tools/empire_asset_forge/eaf.py export
           git diff --exit-code -- assets/manifests docs/CREDITS_ASSETS.md || { echo "::error::game_catalog.json/CREDITS desatualizados: rode 'python3 tools/empire_asset_forge/eaf.py export' e faça commit"; exit 1; }
 
+      - name: Validar scripts de instalação QA
+        run: bash -n tools/android/install_qa.sh tools/android/export_and_install_qa.sh
+
       - name: Baixar Godot
         run: |
           mkdir -p godot && cd godot
@@ -63,6 +66,9 @@ jobs:
       KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KS_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
       KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      QA_KS_B64: ${{ secrets.ANDROID_QA_KEYSTORE_BASE64 }}
+      QA_KS_ALIAS: ${{ secrets.ANDROID_QA_KEYSTORE_ALIAS }}
+      QA_KS_PASS: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -101,14 +107,29 @@ jobs:
           export/android/android_sdk_path = "${ANDROID_HOME}"
           export/android/java_sdk_path = "${JAVA_HOME}"
           SETTINGS
-          # Keystore de debug gerada na hora (APK instalável; para a Play Store use uma keystore sua em Secrets).
-          keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
-            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          {
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore"
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
-            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
-          } >> "$GITHUB_ENV"
+          if [ -n "$QA_KS_B64" ]; then
+            if [ -z "$QA_KS_ALIAS" ] || [ -z "$QA_KS_PASS" ]; then
+              echo "::error::Configure ANDROID_QA_KEYSTORE_ALIAS e ANDROID_QA_KEYSTORE_PASSWORD junto com a keystore."
+              exit 1
+            fi
+            echo "$QA_KS_B64" | base64 -d > "$HOME/qa.keystore"
+            keytool -list -keystore "$HOME/qa.keystore" -storepass "$QA_KS_PASS" -alias "$QA_KS_ALIAS" >/dev/null
+            {
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/qa.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=$QA_KS_ALIAS"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$QA_KS_PASS"
+            } >> "$GITHUB_ENV"
+            echo "QA signing: persistent keystore configured."
+          else
+            keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=EmpireCraft QA,O=Open Testing,C=BR"
+            {
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+              echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "::warning::ANDROID_QA_KEYSTORE_* secrets ausentes; este APK não terá assinatura persistente entre execuções."
+          fi
 
       - name: Keystore de lançamento (opcional, só se os Secrets existirem)
         if: env.KS_B64 != ''
@@ -125,34 +146,79 @@ jobs:
           "$GODOT_BIN" --headless --editor --quit-after 300 || true
           "$GODOT_BIN" --headless --editor --quit
 
+      - name: Versionar build Android (versionCode crescente)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          path = Path("export_presets.cfg")
+          text = path.read_text(encoding="utf-8")
+          code = 100000 + int(os.environ["GITHUB_RUN_NUMBER"])
+          updated, count = re.subn(r"(?m)^version/code=\d+$", f"version/code={code}", text, count=1)
+          if count != 1:
+              raise SystemExit("Não foi possível atualizar version/code")
+          path.write_text(updated, encoding="utf-8")
+          print(f"Android versionCode: {code}")
+          PY
+
       - name: Exportar APK
         run: |
           mkdir -p build
-          if [ -n "$KS_B64" ]; then MODE=--export-release; else MODE=--export-debug; fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ -n "$KS_B64" ]; then MODE=--export-release; else MODE=--export-debug; fi
           "$GODOT_BIN" --headless $MODE "Android" build/EmpireCraft.apk 2>&1 | tee export.log
           test -s build/EmpireCraft.apk || { echo "::error::APK não foi gerado"; exit 1; }
           ls -la build
+
+      - name: Validar metadados do APK
+        run: |
+          python3 tools/release/validate_release.py \
+            --project project.godot \
+            --preset export_presets.cfg \
+            --apk build/EmpireCraft.apk \
+            --aapt "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt"
 
       - uses: actions/upload-artifact@v4
         with:
           name: EmpireCraft-apk
           path: build/EmpireCraft.apk
 
-      - name: Publicar na página de Releases (baixe pelo celular)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Publicar release versionada e atualizar manifesto
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # manifesto de atualização: versão, SHA-256 do APK e notas (lido pelo jogo em Configurações)
-          VERSION=$(grep -oP 'config/version="\K[^"]+' project.godot)
-          CODE=$(grep -oP 'version/code=\K[0-9]+' export_presets.cfg)
-          SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
-          NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
-          jq -n --arg v "$VERSION" --argjson c "$CODE" --arg s "$SHA" --arg n "$NOTES" \
-            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
-            '{version:$v, code:$c, apk_url:$u, sha256:$s, min_save:1, notes:$n}' > build/version.json
-          cat build/version.json
-          gh release delete latest-build --cleanup-tag -y || true
-          gh release create latest-build build/EmpireCraft.apk build/version.json \
-            --prerelease --title "Build mais recente" \
-            --notes "APK de debug gerado automaticamente a partir do commit ${GITHUB_SHA::7}."
+          # Primeiro publica o APK sob uma tag imutável da versão.
+          # Só depois troca o manifesto latest-build; se a publicação falhar,
+          # o manifesto anterior continua apontando para o APK anterior.
+          VERSION=$(grep '^config/version=' project.godot | cut -d '"' -f2)
+          TAG="v${VERSION}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/EmpireCraft.apk"
+          python3 tools/release/validate_release.py \
+            --project project.godot \
+            --preset export_presets.cfg \
+            --apk build/EmpireCraft.apk \
+            --aapt "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt" \
+            --manifest-out build/version.json \
+            --apk-url "$APK_URL" \
+            --notes-file docs/RELEASE_NOTES.txt
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/EmpireCraft.apk --clobber
+            gh release edit "$TAG" --title "Device Empire ${VERSION}" \
+              --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
+          else
+            gh release create "$TAG" build/EmpireCraft.apk \
+              --title "Device Empire ${VERSION}" \
+              --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
+          fi
+
+          # O manifesto é o ponteiro móvel; o binário permanece versionado.
+          if gh release view latest-build >/dev/null 2>&1; then
+            gh release upload latest-build build/version.json --clobber
+            gh release edit latest-build --title "Build mais recente" \
+              --notes "Manifesto do canal estável. APKs ficam em releases versionadas."
+          else
+            gh release create latest-build build/version.json --prerelease \
+              --title "Build mais recente" \
+              --notes "Manifesto do canal estável. APKs ficam em releases versionadas."
+          fi

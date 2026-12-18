@@ -13,6 +13,7 @@ var _di: int = 3
 var _form: VBoxContainer
 var _right: VBoxContainer
 var _bars: Dictionary = {}   # id de campanha -> {bar, label}
+var _showcase: DeviceViewer
 
 func build() -> void:
 	var sc := UI.scroll()
@@ -133,6 +134,14 @@ func rebuild() -> void:
 	bv.add_child(UI.kv("Custo total", Fmt.money(float(pv.cost)), Palette.TEXT, 26))
 	bv.add_child(UI.kv("Consciência de marca", "%d%% → %d%%" % [int(Marketing.awareness_of(c, p) * 100.0), int(maxf(float(pv.awareness), Marketing.organic(c)) * 100.0)], Palette.ACCENT, 26))
 	bv.add_child(UI.kv("Impulso nas vendas (estimado)", "+%d%%" % int(maxf(0.0, float(pv.boost)) * 100.0), Palette.GOOD, 26))
+	if p.state == Product.STATE_RELEASED and float(pv.daily_units) > 0.05:
+		bv.add_child(UI.kv("Média histórica", "%.1f un./dia" % float(pv.daily_units), Palette.TEXT, 22))
+		bv.add_child(UI.kv("Unidades adicionais estimadas", "+%.2f un./dia" % float(pv.extra_units_day), Palette.GOOD, 22))
+		bv.add_child(UI.kv("Receita bruta adicional projetada", Fmt.money(float(pv.extra_revenue_total)), Palette.ACCENT, 22))
+		bv.add_child(UI.kv("Retorno bruto / investimento", "%.2fx" % float(pv.gross_return_ratio), Palette.TEXT, 22))
+		bv.add_child(UI.wrap("Projeção indicativa baseada na média recente; não desconta ruptura de estoque, custos variáveis ou mudanças de mercado.", 18, Palette.MUTED))
+	else:
+		bv.add_child(UI.wrap("Ainda não há histórico de vendas suficiente para estimar retorno. A consciência de marca e o impulso são projeções, não vendas garantidas.", 18, Palette.MUTED))
 	_form.add_child(box)
 	var start := UI.button("Iniciar campanha", func(): act(Marketing.start(c, _pid, _channel, _regions, BUDGETS[_bi], int(DAYS[_di]))), "good", 84)
 	start.disabled = c.campaigns.size() >= Marketing.MAX_CAMPAIGNS
@@ -143,6 +152,7 @@ func rebuild() -> void:
 
 func _right_side() -> void:
 	var c := company
+	_showcase_card()
 	var card := UI.card(Palette.PANEL, 18)
 	_right.add_child(card)
 	var v := UI.vbox(10)
@@ -193,6 +203,47 @@ func _right_side() -> void:
 		av.add_child(UI.kv(str(p.pname), "%d%%  ·  vendas ×%.2f" % [int(Marketing.awareness_of(c, p) * 100.0), Marketing.factor(Marketing.awareness_of(c, p))], Palette.TEXT, 24))
 		av.add_child(UI.bar(Marketing.awareness_of(c, p), Palette.ACCENT, 12))
 	av.add_child(UI.wrap("Reputação alta dá consciência orgânica mínima. Canais mais caros exigem pesquisa de Marketing Avançado e reputação.", 21))
+
+func _showcase_card() -> void:
+	var c := company
+	var p: Product = c.get_product(_pid)
+	if p == null or not (p.state == Product.STATE_RELEASED or p.state == Product.STATE_READY):
+		return
+	var card := UI.card(Color("0b1428"), 18)
+	_right.add_child(card)
+	var v := UI.vbox(8)
+	card.add_child(v)
+	v.add_child(UI.label("PRODUCT SPOTLIGHT  /  CAMPANHA EM FOCO", 20, Color("8fb4e8")))
+	v.add_child(UI.heading(p.pname))
+	v.add_child(UI.wrap("%s · %s · geração %d" % [str(GameData.category(p.category).get("name", p.category)), "Lançado" if p.state == Product.STATE_RELEASED else "Pronto para lançamento", p.generation], 20, Palette.MUTED))
+	_showcase = DeviceViewer.new()
+	_showcase.custom_minimum_size = Vector2(0, 390)
+	_showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_showcase)
+	var design := p.design.duplicate(true)
+	design["brand_name"] = c.company_name
+	design["logo_symbol"] = str(c.logo.get("symbol", ""))
+	design["logo_color"] = str(c.logo.get("c1", "ff9a2e"))
+	if p.os_id == "own":
+		design["accent"] = c.os_accent()
+		design["wall"] = str(c.os_look().wall)
+	_showcase.set_device(p.category, p.specs, c.effective_quality(p) / maxf(c.market.expectation(c.day), 1.0), design)
+	var stats := UI.hbox(8)
+	for item in [
+		["QUALIDADE", str(int(round(c.effective_quality(p))))],
+		["PREÇO", Fmt.money(p.price)],
+		["ESTOQUE", str(maxi(0, p.stock))],
+		["MARCA", "%d%%" % int(Marketing.awareness_of(c, p) * 100.0)]
+	]:
+		var cell := UI.vbox(2)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UI.label(str(item[0]), 16, Palette.MUTED))
+		cell.add_child(UI.label(str(item[1]), 22, Palette.TEXT))
+		stats.add_child(cell)
+	v.add_child(stats)
+	var highlights := Presentations.highlights(c, "product", p.id)
+	v.add_child(UI.wrap("Destaques comerciais: " + ", ".join(highlights), 19, Palette.MUTED))
+	v.add_child(UI.button("Revelar aparelho", func(): _showcase.play_reveal(), "info", 64))
 
 func live() -> void:
 	for id in _bars:

@@ -36,12 +36,16 @@ static func parse_manifest(text: String) -> Dictionary:
 	var ver := str(d.get("version", ""))
 	var url := str(d.get("apk_url", ""))
 	var sha := str(d.get("sha256", "")).to_lower()
+	var code := int(d.get("code", 0))
+	var min_save := int(d.get("min_save", 0))
 	if parse_version(ver).is_empty() or not url.begins_with("https://"):
+		return {}
+	if code <= 0 or min_save <= 0:
 		return {}
 	if sha.length() != 64 or not sha.is_valid_hex_number(false):
 		return {}
-	return {"version": ver, "code": int(d.get("code", 0)), "apk_url": url, "sha256": sha,
-		"min_save": int(d.get("min_save", 1)), "notes": str(d.get("notes", ""))}
+	return {"version": ver, "code": code, "apk_url": url, "sha256": sha,
+		"min_save": min_save, "notes": str(d.get("notes", ""))}
 
 static func sha256_hex(bytes: PackedByteArray) -> String:
 	var ctx := HashingContext.new()

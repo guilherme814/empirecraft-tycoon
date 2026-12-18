@@ -31,8 +31,11 @@ func signature() -> String:
 	var last := 0
 	if not c.log_entries.is_empty():
 		last = int(c.log_entries[-1].get("n", 0))
-	return "%d|%s|%d|%s|%s|%d|%d|%d" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")),
-		1 if dev != null else 0, str(c.os_look()), c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last]
+	var app_state := ""
+	for app in c.software_apps:
+		app_state += "%s:%s:%d:%d:%s:%s|" % [str(app.get("id", 0)), str(app.get("state", "")), int(float(app.get("work", 0.0))), int(float(app.get("users", 0.0)) / 100.0), str(app.get("version", "1.0.0")), str(app.get("qa", {}).get("status", "pending"))]
+	return "%d|%s|%d|%s|%s|%d|%d|%d|%s" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")),
+		1 if dev != null else 0, str(c.os_look()), c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last, app_state]
 
 func rebuild() -> void:
 	UI.clear(_left)
@@ -42,6 +45,7 @@ func rebuild() -> void:
 	_build_preview(_left)
 	_build_look(_right)
 	_build_os(_right)
+	_build_software_studio(_right)
 
 func _build_preview(parent: Control) -> void:
 	var c := company
@@ -127,6 +131,62 @@ func _build_look(parent: Control) -> void:
 			b2.add_theme_stylebox_override(st, sb)
 		b2.pressed.connect(func(): Sfx.play("click"); c.set_os_accent(hexs); _last_sig = "\u0001"; Game.changed.emit())
 		sw.add_child(b2)
+
+## Product Studio de software: apps com desenvolvimento, publicação e receita recorrente.
+func _build_software_studio(parent: Control) -> void:
+	var c := company
+	var card := UI.blueprint(18)
+	parent.add_child(card)
+	var v := UI.vbox(10)
+	card.add_child(v)
+	v.add_child(UI.label("Software Studio · ecossistema de aplicativos", 32, Color("bfe0ff")))
+	if int(c.own_os.get("version", 0)) < 1:
+		v.add_child(UI.wrap("Publique a primeira versão do seu sistema operacional para desbloquear o desenvolvimento de aplicativos e serviços.", 22, Color("9fc0e8")))
+		return
+	var summary := SoftwareStudio.summary(c)
+	v.add_child(UI.kv("Aplicativos ativos", str(summary.live), Palette.ACCENT, 23))
+	v.add_child(UI.kv("Usuários ativos", Fmt.thousands(int(summary.users)), Palette.TEXT, 23))
+	v.add_child(UI.kv("Receita recorrente/mês", Fmt.money(float(summary.monthly_revenue)), Palette.GOOD, 23))
+	if int(summary.live) > 0:
+		v.add_child(UI.kv("Estabilidade média", "%.1f%%" % (float(summary.stability) * 100.0), Palette.GOOD if float(summary.stability) >= 0.9 else Palette.WARN, 22))
+	v.add_child(UI.label("Novos projetos", 24, Palette.MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for def in SoftwareStudio.catalog():
+		var kind := str(def.id)
+		var owned := false
+		for app in c.software_apps:
+			if str(app.get("kind", "")) == kind and str(app.get("state", "")) != "retired":
+				owned = true
+		var btn := UI.button("%s\n%s\nP&D %s" % [str(def.name), str(def.desc), Fmt.money(float(def.cost))],
+			func(): act(SoftwareStudio.create(c, kind)), "primary", 74)
+		btn.disabled = owned or c.staff_of("programmer").is_empty() or c.money < float(def.cost)
+		grid.add_child(btn)
+	for app in c.software_apps:
+		var row := UI.card(Palette.PANEL_ALT, 12)
+		v.add_child(row)
+		var rv := UI.vbox(6)
+		row.add_child(rv)
+		rv.add_child(UI.label(str(app.name) + " · v%s · %s" % [str(app.get("version", "1.0.0")), str(app.state).to_upper()], 24, Palette.TEXT))
+		rv.add_child(UI.kv("Módulos", str(SoftwareStudio.module_names(app)), Palette.INFO, 19))
+		if str(app.state) == "dev":
+			rv.add_child(UI.bar(float(app.work) / maxf(float(app.req), 1.0), Palette.ACCENT, 14))
+			rv.add_child(UI.label("%d%% concluído" % int(float(app.work) / maxf(float(app.req), 1.0) * 100.0), 20, Palette.MUTED))
+		elif str(app.state) == "ready":
+			var qa: Dictionary = app.get("qa", {})
+			var qa_passed := str(qa.get("status", "pending")) == "passed"
+			rv.add_child(UI.kv("Qualidade / estabilidade", "×%.2f · %.1f%%" % [float(app.quality), float(app.get("stability", 0.9)) * 100.0], Palette.GOOD if float(app.get("stability", 0.9)) >= 0.9 else Palette.WARN, 20))
+			rv.add_child(UI.label("QA: %s" % ("APROVADO" if qa_passed else "PENDENTE"), 19, Palette.GOOD if qa_passed else Palette.WARN))
+			if not qa_passed:
+				rv.add_child(UI.button("Executar validação QA", func(): act(SoftwareStudio.run_qa(c, int(app.id))), "info", 58))
+			rv.add_child(UI.button("Publicar aplicativo", func(): act(SoftwareStudio.publish(c, int(app.id))), "good", 62))
+		elif str(app.state) == "live":
+			rv.add_child(UI.kv("Usuários", Fmt.thousands(int(float(app.users))), Palette.INFO, 20))
+			rv.add_child(UI.kv("Receita mensal", Fmt.money(float(app.revenue_last)), Palette.GOOD, 20))
+			rv.add_child(UI.kv("Taxa de falhas estimada", "%.1f%%" % (float(app.get("crash_rate", 0.1)) * 100.0), Palette.WARN if float(app.get("crash_rate", 0.1)) > 0.08 else Palette.GOOD, 20))
 
 # ── Sistema operacional próprio ──
 func _build_os(parent: Control) -> void:
