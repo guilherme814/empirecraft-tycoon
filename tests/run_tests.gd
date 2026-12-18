@@ -797,6 +797,13 @@ func test_retail_operations() -> void:
 	var total_stock_expected := p.stock + Stores.inventory_total(c, p.id)
 	check(Logistics.total_stock(c) >= total_stock_expected, "estoque total inclui unidades distribuídas nas lojas")
 	check(int(store.units) > 0, "loja vende usando seu próprio estoque")
+	var retail_stats: Dictionary = c.market_stats.get(p.category, {})
+	check(int(retail_stats.get("retail_units", 0)) > 0 and float(retail_stats.get("retail_revenue", 0.0)) > 0.0, "vendas de lojas aparecem nos indicadores do mercado")
+	var estimate_with_retail := c.daily_sales_estimate()
+	var store_ema_before := p.store_ema
+	p.store_ema = 0.0
+	check(estimate_with_retail > c.daily_sales_estimate(), "projeção de vendas da empresa inclui o canal de lojas")
+	p.store_ema = store_ema_before
 	check(float(store.revenue_month) >= 0.0 and float(store.cogs_month) >= 0.0, "loja registra receita e custo das vendas")
 	var awareness_before := p.awareness
 	Stores.monthly(c)
