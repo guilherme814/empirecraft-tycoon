@@ -32,6 +32,7 @@ func _initialize() -> void:
 	test_rival_reactions()
 	test_store_country_summary()
 	test_logistics()
+	test_factory_automation()
 	test_tutorial()
 	test_device_variants()
 	test_logo_symbols()
@@ -732,6 +733,30 @@ func test_logistics() -> void:
 	var left := p.stock
 	c.retire(p.id)
 	check(p.stock == 0 and (left == 0 or c.money > cash), "tirar de linha liquida o estoque")
+
+
+func test_factory_automation() -> void:
+	var c := staffed(73)
+	c.money = 3000000.0
+	c.research_levels["res_factory"] = 1
+	check(c.factory_automation_blocker() == "Construa uma fábrica própria primeiro", "automação exige fábrica própria")
+	check(c.build_factory().ok, "constrói fábrica própria para automação")
+	var base_capacity := Logistics.capacity(c, "own")
+	var base_cost := float(c.mfr_stats("own").cost)
+	var base_rent := c.monthly_rent()
+	var money_before := c.money
+	check(c.upgrade_factory_automation().ok, "instala primeiro nível de automação")
+	check(c.factory_automation == 1 and c.money < money_before, "automação cobra investimento e atualiza nível")
+	check(Logistics.capacity(c, "own") > base_capacity, "automação aumenta capacidade produtiva")
+	check(float(c.mfr_stats("own").cost) < base_cost, "automação reduz custo unitário")
+	check(c.monthly_rent() > base_rent, "automação adiciona manutenção mensal")
+	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(saved.factory_automation == 1, "nível de automação sobrevive ao save")
+	check(is_equal_approx(Logistics.capacity(saved, "own"), Logistics.capacity(c, "own")), "capacidade automatizada permanece após carregar")
+	for i in 2:
+		check(c.upgrade_factory_automation().ok, "instala nível adicional de automação %d" % (i + 2))
+	check(c.factory_automation == 3 and c.factory_automation_blocker() == "Automação no nível máximo", "automação respeita o limite máximo")
+	check(not c.upgrade_factory_automation().ok, "não permite ultrapassar o nível máximo")
 
 func test_tutorial() -> void:
 	var c := Company.new(41)
