@@ -182,7 +182,17 @@ Cada aplicativo deve possuir:
 - Nunca reconstruir toda a loja a cada frame.
 - A economia roda no tick da simulação; a animação interpola o estado entre ticks.
 
-## 5. Arquitetura de animação e UI
+## 5. Marketing de produto e apresentação cinematográfica — fatia atual
+
+- O estúdio de Marketing mantém a campanha econômica existente (canal, regiões, orçamento, duração e consciência de marca) e agora apresenta o aparelho selecionado em um painel 3D dedicado.
+- A vitrine comercial mostra qualidade efetiva, preço, estoque e consciência de marca do produto em foco, além dos destaques que podem ser apresentados ao público.
+- A prévia da campanha usa o mesmo piso de consciência orgânica da simulação de vendas. Isso evita estimar um ganho de marketing contra uma base artificialmente baixa.
+- Para produtos já lançados, o painel calcula uma projeção indicativa de unidades e receita bruta incremental usando a média histórica de vendas. A interface explicita que a projeção não desconta ruptura de estoque, custos variáveis nem mudanças de mercado; não é promessa de venda.
+- A apresentação ao vivo de um produto inclui uma revelação 3D: aproximação de câmera, entrada vertical suave, rotação de apresentação e iluminação de recorte. O usuário pode repetir a revelação no estúdio de Marketing.
+- A animação é puramente visual: não altera especificações, qualidade, estoque, preço, receita ou resultado do evento.
+- Perfil econômico mantém o visualizador sem efeitos de partículas e sem luz de varredura dinâmica; o SubViewport só atualiza quando visível.
+
+## 6. Arquitetura de animação e UI
 
 - Separar dados de simulação, controladores de apresentação e nós visuais.
 - Usar AnimationPlayer/Tween para transições curtas; estados longos devem derivar do progresso real.
@@ -192,14 +202,14 @@ Cada aplicativo deve possuir:
 - Touch-first: controles grandes, preview manipulável, navegação curta, feedback claro e tooltips.
 - Perfil econômico reduz visitantes, luzes dinâmicas e efeitos; não altera a simulação nem o resultado de gameplay.
 
-## 6. Persistência e compatibilidade
+## 7. Persistência e compatibilidade
 
 - Dados persistentes de projetos, versões de apps, módulos, revisões e contratos exigem SAVE_VERSION nova, migração explícita, round-trip e testes de saves antigos.
 - Clientes, filas visuais, partículas e animações são estado transitório e não devem ser salvos.
 - Migrações nunca podem sobrescrever save de versão futura.
 - Backup anterior deve ser validado antes da migração; em falha, manter o arquivo original.
 
-## 7. Critérios de aceite antes de considerar a atualização pronta
+## 8. Critérios de aceite antes de considerar a atualização pronta
 
 ### Atualizador
 - Duas builds QA consecutivas instalam por cima com a mesma assinatura.
