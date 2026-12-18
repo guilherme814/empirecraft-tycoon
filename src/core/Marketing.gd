@@ -47,11 +47,21 @@ static func daily_gain(c: Company, p: Product, channel_id: String, regions: Arra
 ## Custo total e consciência esperada ao fim da campanha.
 static func preview(c: Company, p: Product, channel_id: String, regions: Array, budget_day: float, days: int) -> Dictionary:
 	var g := daily_gain(c, p, channel_id, regions, budget_day)
-	var a := p.awareness
+	# A previsão usa a mesma consciência efetiva da simulação (inclui o piso orgânico).
+	var current_awareness := awareness_of(c, p)
+	var a := current_awareness
 	for i in days:
 		a = a * 0.985 + g * (1.0 - a)
-	var extra := (factor(a) / factor(p.awareness) - 1.0)
-	return {"cost": budget_day * float(days), "awareness": a, "boost": extra, "gain": g}
+	var effective_end := maxf(a, organic(c))
+	var extra := factor(effective_end) / maxf(factor(current_awareness), 0.001) - 1.0
+	# Projeção baseada na média histórica do produto; não promete vendas nem ignora estoque.
+	var daily_units := maxf(0.0, p.ema_units + p.store_ema) if p.state == Product.STATE_RELEASED else 0.0
+	var extra_units_day := daily_units * maxf(0.0, extra)
+	var extra_revenue_day := extra_units_day * maxf(0.0, p.price)
+	return {"cost": budget_day * float(days), "awareness": effective_end, "boost": extra, "gain": g,
+		"daily_units": daily_units, "extra_units_day": extra_units_day,
+		"extra_revenue_day": extra_revenue_day, "extra_revenue_total": extra_revenue_day * float(days),
+		"gross_return_ratio": extra_revenue_day * float(days) / maxf(budget_day * float(days), 1.0)}
 
 static func organic(c: Company) -> float:
 	return 0.10 + c.reputation / 400.0
