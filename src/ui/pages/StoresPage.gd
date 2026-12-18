@@ -143,6 +143,9 @@ func rebuild() -> void:
 	v.add_child(UI.kv("Abertura", Fmt.money(Stores.open_cost(cur)), Palette.TEXT, 24))
 	v.add_child(UI.kv("Custo mensal", Fmt.money(Stores.monthly_cost(cur)), Palette.WARN, 24))
 	v.add_child(UI.kv("Vendas previstas", "%s un./dia" % Fmt.dec(forecast, 1) if not c.released_products().is_empty() else "lance um produto", Palette.GOOD, 24))
+	v.add_child(UI.kv("Receita estimada/mês", Fmt.money(Stores.est_revenue(c, cur)), Palette.TEXT, 22))
+	var estimated_net := Stores.est_net(c, cur)
+	v.add_child(UI.kv("Resultado estimado/mês", Fmt.money(estimated_net), Palette.GOOD if estimated_net >= 0.0 else Palette.BAD, 22))
 	v.add_child(UI.kv("Experiência da loja", "%d%%" % int(Stores.experience(cur) * 100.0), Palette.INFO, 24))
 	v.add_child(UI.kv("Estoque na loja", "%d unidades" % Stores.store_inventory_total(c, int(cur.get("id", -1))) if editing else "Abastecimento automático", Palette.INFO, 22))
 	if editing:
