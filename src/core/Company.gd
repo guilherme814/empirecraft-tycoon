@@ -9,7 +9,7 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 19
+const SAVE_VERSION := 20
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
 const TAX_RATE := 0.15
@@ -318,6 +318,25 @@ func train_cost(e: Employee) -> Dictionary:
 		"rp": ceilf(float(e.total()) * Rules.TRAIN_RP_PER_POINT),
 	}
 
+## Programa de recuperação com custo e intervalo para evitar spam.
+func rest_employee(emp_id: int) -> Dictionary:
+	var e: Employee = _find_in(staff, emp_id)
+	if e == null:
+		return _fail("Funcionário não encontrado")
+	if day - e.last_rest_day < 14:
+		return _fail("Este funcionário já descansou recentemente")
+	if e.fatigue < 5.0:
+		return _fail("O funcionário já está descansado")
+	var cost := roundf(e.salary() * 0.75)
+	if money < cost:
+		return _fail("Dinheiro insuficiente para o programa de bem-estar")
+	_expense(cost, "wellness")
+	e.fatigue = maxf(0.0, e.fatigue - 30.0)
+	e.morale = minf(100.0, e.morale + 8.0)
+	e.last_rest_day = day
+	add_log("Programa de recuperação: %s reduziu a fadiga" % e.emp_name, "good", "wellness")
+	return _ok("Recuperação concluída", {"cost": cost, "fatigue": e.fatigue})
+
 func train(emp_id: int, reserve: float = 0.0) -> Dictionary:
 	var e: Variant = _find_in(staff, emp_id)
 	if e == null:
@@ -418,7 +437,7 @@ func research_all(reserve: float = 10000.0) -> Dictionary:
 func _research_tick() -> void:
 	var rp := 0.0
 	for e in staff_of("researcher"):
-		rp += 0.3 + float(e.insight) / 100.0
+		rp += (0.3 + float(e.insight) / 100.0) * e.productivity_factor()
 	research_points += rp * Founding.origin_mult(self, "research")
 
 func research_per_day() -> float:
@@ -658,7 +677,7 @@ func dev_work_per_day() -> float:
 	var work := 0.0
 	for prof in DEV_PROFESSIONS:
 		for e in staff_of(prof):
-			work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0)
+			work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0) * e.productivity_factor()
 	return work * (1.0 + effect("dev_speed"))
 
 ## Erros de programação de um projeto em desenvolvimento (indicador, não afeta o save):
@@ -910,6 +929,10 @@ func advance_day() -> void:
 	stocks.daily(self)
 	for e in staff:
 		e.morale = lerpf(e.morale, 75.0, 0.02)
+		var office_tier := maxi(1, int(office_level.get(e.profession, 1)))
+		e.fatigue = clampf(e.fatigue + 1.0 - float(office_tier - 1) * 0.15, 0.0, 100.0)
+		if day % 7 == 0:
+			e.fatigue = maxf(0.0, e.fatigue - 6.0 - float(office_tier - 1) * 0.5)
 	for k in buzz.keys():
 		buzz[k] = float(buzz[k]) * 0.992
 		if float(buzz[k]) < 0.01:
