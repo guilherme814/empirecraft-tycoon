@@ -50,7 +50,7 @@ func build() -> void:
 	right.add_child(vcard)
 	var vbox := UI.vbox(4)
 	vcard.add_child(vbox)
-	vbox.add_child(UI.label("Pré-visualização 3D (arraste para girar)", 22, Palette.MUTED))
+	vbox.add_child(UI.label("Prévia 3D · arraste para girar · pinça para zoom · Recentrar restaura a câmera", 22, Palette.MUTED))
 	_viewer = DeviceViewer.new()
 	_viewer.custom_minimum_size.y = 500.0
 	vbox.add_child(_viewer)
