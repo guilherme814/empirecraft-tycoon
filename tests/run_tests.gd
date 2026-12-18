@@ -29,6 +29,7 @@ func _initialize() -> void:
 	test_old_save_compat()
 	test_macro_economy()
 	test_economy_financial_integrity()
+	test_business_insights()
 	test_early_relief_and_floor()
 	test_updater_and_backups()
 	test_office_layout()
@@ -1548,3 +1549,20 @@ func test_asset_catalog() -> void:
 	var mb := MeshBuilder.new()
 	mb.add_baked(AssetCatalog.baked("office_desk_modern"), Transform3D.IDENTITY, {"Madeira": Color.RED})
 	check(mb.vertex_count() > 50, "MeshBuilder junta o modelo externo na malha única")
+
+
+func test_business_insights() -> void:
+	var c := Company.new(991)
+	c.money = 100.0
+	var before_day := c.day
+	var before_money := c.money
+	var alerts := Economy.insights(c)
+	var has_cash_alert := false
+	for item in alerts:
+		if str(item.get("id", "")) == "cash_runway":
+			has_cash_alert = true
+	check(has_cash_alert, "diagnóstico identifica reserva de caixa curta")
+	check(c.day == before_day and is_equal_approx(c.money, before_money), "diagnóstico não altera o estado da simulação")
+	var healthy := Company.new(992)
+	healthy.money = 1.0e8
+	check(Economy.insights(healthy).is_empty(), "empresa saudável sem operações não recebe alertas artificiais")
