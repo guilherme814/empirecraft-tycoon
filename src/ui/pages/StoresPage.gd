@@ -36,7 +36,7 @@ func signature() -> String:
 	var c := company
 	var parts: Array = [_tab, str(_spec), str(_draft), _sel, int(c.reputation / 5.0), c.money >= 100000.0, c.money >= 500000.0]
 	for s in c.stores:
-		parts.append("%d%s%d%s%s%s%d" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("layout", "open")), str(s.get("services", [])), int(s.get("display_level", 0)), int(s.get("service_level", 0)), int(s.get("local_marketing", 0)), Stores.store_inventory_total(c, int(s.id))])
+		parts.append("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [str(s.id), str(s.facade), str(s.staff), str(int(s.units) / 200), str(s.get("layout", "open")), str(s.get("services", [])), str(s.get("display_level", 0)), str(s.get("service_level", 0)), str(s.get("local_marketing", 0)), str(Stores.store_inventory_total(c, int(s.id)))])
 	return str(parts)
 
 func _cur() -> Dictionary:
