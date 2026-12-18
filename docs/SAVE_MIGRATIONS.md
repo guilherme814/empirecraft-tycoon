@@ -48,3 +48,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.19.0: sem mudança de SAVE_VERSION. Designs ganham chaves opcionais: cor 'custom:rrggbb', cam_x/cam_y e logo_x/logo_y (ausentes = posição padrão).
 - 0.20.0: sem mudança de SAVE_VERSION nem de designs. Visão técnica é só visual; assets externos entram por tools/empire_asset_forge (catálogo separado do save).
 - 0.21.0: SAVE_VERSION 16. Novo campo opcional `factory_automation` (nível 0..3); saves anteriores carregam com nível 0, sem alterar fábricas já construídas.
+- 0.22.0: SAVE_VERSION 17. Lojas passam a persistir layout, serviços, produto em destaque, estoque físico e resultado mensal; saves antigos recebem valores padrão e inventário vazio.
