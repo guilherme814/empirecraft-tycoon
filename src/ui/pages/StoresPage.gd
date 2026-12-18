@@ -119,6 +119,13 @@ func rebuild() -> void:
 	for layout_data in GameData.stores().layouts:
 		var layout_id := str(layout_data.id)
 		layouts.add_child(UI.button(str(layout_data.name), func(): _layout(layout_id), "primary" if layout_id == str(cur.get("layout", "open")) else "normal", 58))
+	v.add_child(UI.label("Produto em destaque", 24, Palette.MUTED))
+	var featured_row := HFlowContainer.new()
+	v.add_child(featured_row)
+	featured_row.add_child(UI.button("Nenhum", func(): _feature_product(0), "primary" if int(cur.get("featured_product", 0)) == 0 else "normal", 58))
+	for product in c.released_products():
+		var featured_id := int(product.id)
+		featured_row.add_child(UI.button(str(product.pname), func(): _feature_product(featured_id), "primary" if int(cur.get("featured_product", 0)) == featured_id else "normal", 58))
 	v.add_child(UI.label("Serviços da loja (custos mensais adicionais)", 24, Palette.MUTED))
 	var services_row := HFlowContainer.new()
 	v.add_child(services_row)
@@ -137,10 +144,10 @@ func rebuild() -> void:
 	v.add_child(UI.kv("Custo mensal", Fmt.money(Stores.monthly_cost(cur)), Palette.WARN, 24))
 	v.add_child(UI.kv("Vendas previstas", "%s un./dia" % Fmt.dec(forecast, 1) if not c.released_products().is_empty() else "lance um produto", Palette.GOOD, 24))
 	v.add_child(UI.kv("Experiência da loja", "%d%%" % int(Stores.experience(cur) * 100.0), Palette.INFO, 24))
-	v.add_child(UI.kv("Estoque na loja", "%d unidades" % Stores.inventory_total(c, int(cur.get("id", -1))) if editing else "Abastecimento automático", Palette.INFO, 22))
+	v.add_child(UI.kv("Estoque na loja", "%d unidades" % Stores.store_inventory_total(c, int(cur.get("id", -1))) if editing else "Abastecimento automático", Palette.INFO, 22))
 	if editing:
 		v.add_child(UI.kv("Resultado do último mês", Fmt.money(float(cur.get("last_net", 0.0))), Palette.GOOD if float(cur.get("last_net", 0.0)) >= 0.0 else Palette.BAD, 22))
-		v.add_child(UI.kv("Unidades vendidas no último mês", str(int(cur.get("units_month", 0))), Palette.TEXT, 22))
+		v.add_child(UI.kv("Unidades vendidas no último mês", str(int(cur.get("last_units", 0))), Palette.TEXT, 22))
 	if editing:
 		v.add_child(UI.kv("Vendidas / receita", "%d un. · %s" % [int(cur.units), Fmt.money(float(cur.revenue))], Palette.TEXT, 24))
 		var hb := UI.hbox(10)
@@ -160,6 +167,14 @@ func rebuild() -> void:
 	_scene.logo = c.logo
 	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)))
 
+
+func _feature_product(product_id: int) -> void:
+	if _sel != -1:
+		_draft["featured_product"] = product_id
+		_last_sig = "\u0001"
+		refresh()
+	else:
+		_pick("featured_product", product_id)
 
 func _layout(layout_id: String) -> void:
 	if _sel != -1:
