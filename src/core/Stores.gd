@@ -86,6 +86,7 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 			valid_services.append(str(service_id))
 	s["services"] = valid_services
 	s["inventory"] = (s.get("inventory", {}) as Dictionary).duplicate()
+	s["inventory_cost"] = (s.get("inventory_cost", {}) as Dictionary).duplicate()
 	s["featured_product"] = int(s.get("featured_product", 0))
 	s["revenue_month"] = float(s.get("revenue_month", 0.0))
 	s["cogs_month"] = float(s.get("cogs_month", 0.0))
@@ -120,6 +121,7 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["last_revenue"] = 0.0
 	s["carry"] = {}
 	s["inventory"] = {}
+	s["inventory_cost"] = {}
 	c.stores.append(s)
 	c.add_log("Nova loja: %s (%s)" % [s.name, GameData.country(str(s.country)).name], "good", "success")
 	return c._ok("Loja aberta: %s" % s.name)
@@ -209,10 +211,14 @@ static func inventory_value(c: Company) -> float:
 	var total := 0.0
 	for store in c.stores:
 		var inventory: Dictionary = store.get("inventory", {})
+		var costs: Dictionary = store.get("inventory_cost", {})
 		for pid in inventory:
-			var p: Product = c.get_product(int(pid))
-			if p != null:
-				total += float(inventory[pid]) * p.avg_cost
+			var unit_cost := float(costs.get(str(pid), 0.0))
+			if unit_cost <= 0.0:
+				var p: Product = c.get_product(int(pid))
+				if p != null:
+					unit_cost = p.avg_cost
+			total += float(inventory[pid]) * unit_cost
 	return total
 
 static func return_inventory(c: Company, store_id: int, product_id: int = -1) -> int:
@@ -220,6 +226,7 @@ static func return_inventory(c: Company, store_id: int, product_id: int = -1) ->
 	if store == null:
 		return 0
 	var inventory: Dictionary = store.get("inventory", {})
+	var costs: Dictionary = store.get("inventory_cost", {})
 	var returned := 0
 	for key in inventory.keys():
 		if product_id >= 0 and int(key) != product_id:
@@ -227,10 +234,16 @@ static func return_inventory(c: Company, store_id: int, product_id: int = -1) ->
 		var p: Product = c.get_product(int(key))
 		if p != null:
 			var qty := maxi(0, int(inventory[key]))
-			p.stock += qty
+			var store_cost := float(costs.get(str(key), p.avg_cost))
+			var total_qty := p.stock + qty
+			if total_qty > 0:
+				p.avg_cost = (float(p.stock) * p.avg_cost + float(qty) * store_cost) / float(total_qty)
+			p.stock = total_qty
 			returned += qty
 		inventory.erase(key)
+		costs.erase(str(key))
 	store.inventory = inventory
+	store.inventory_cost = costs
 	return returned
 
 static func daily(c: Company) -> void:
@@ -252,17 +265,24 @@ static func daily(c: Company) -> void:
 				var current := maxi(0, int(inventory.get(key, 0)))
 				var transfer := mini(maxi(0, target - current), p.stock)
 				if transfer > 0:
+					var old_cost := float(store.get("inventory_cost", {}).get(key, p.avg_cost))
+					var new_qty := current + transfer
+					store.inventory_cost[key] = (float(current) * old_cost + float(transfer) * p.avg_cost) / float(maxi(1, new_qty))
 					p.stock -= transfer
-					inventory[key] = current + transfer
+					inventory[key] = new_qty
 				var fractional := expected * c.rng.randf_range(0.85, 1.15) + float(carry.get(key, 0.0))
 				var wanted := int(floor(fractional))
 				carry[key] = fractional - float(wanted)
 				var sold := mini(wanted, maxi(0, int(inventory.get(key, 0))))
-				inventory[key] = maxi(0, int(inventory.get(key, 0)) - sold)
+				var remaining := maxi(0, int(inventory.get(key, 0)) - sold)
+				inventory[key] = remaining
+				var store_unit_cost := float(store.get("inventory_cost", {}).get(key, p.avg_cost))
+				if remaining <= 0:
+					store.inventory_cost.erase(key)
 				p.lost_ema = p.lost_ema * 0.9 + float(wanted - sold) * 0.1 / 3.0
 				if sold > 0:
-					c._book_sale(p, sold, str(cat_id), true)
-					var cost := float(sold) * p.avg_cost
+					c._book_sale(p, sold, str(cat_id), true, store_unit_cost)
+					var cost := float(sold) * store_unit_cost
 					store.units = int(store.get("units", 0)) + sold
 					store.units_month = int(store.get("units_month", 0)) + sold
 					store.revenue = float(store.get("revenue", 0.0)) + float(sold) * p.price
