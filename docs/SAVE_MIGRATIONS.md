@@ -50,3 +50,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.21.0: SAVE_VERSION 16. Novo campo opcional `factory_automation` (nível 0..3); saves anteriores carregam com nível 0, sem alterar fábricas já construídas.
 - 0.22.0: SAVE_VERSION 17. Lojas passam a persistir layout, serviços, produto em destaque, estoque físico e resultado mensal; saves antigos recebem valores padrão e inventário vazio.
 - 0.22.1: SAVE_VERSION 17 mantém o inventário distribuído e adiciona métricas de comissão e unidades do último mês às lojas; campos ausentes são inicializados como zero.
+- 0.22.2: SAVE_VERSION 17 inclui comissão mensal, unidades do último mês, inventário físico por loja e dados de layout/serviços; campos ausentes são normalizados ao carregar.
