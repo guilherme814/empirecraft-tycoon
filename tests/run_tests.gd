@@ -15,6 +15,8 @@ func _initialize() -> void:
 	test_data()
 	test_hiring()
 	test_employee_fatigue()
+	test_department_leadership()
+	test_software_studio()
 	test_training_research()
 	test_product_flow()
 	test_product_variants()
@@ -32,6 +34,7 @@ func _initialize() -> void:
 	test_office_layout()
 	test_identity_and_rivals()
 	test_rival_reactions()
+	test_market_autonomy()
 	test_store_country_summary()
 	test_logistics()
 	test_factory_automation()
@@ -138,6 +141,49 @@ func test_employee_fatigue() -> void:
 		"migração de save v19 para v20 mantém funcionários antigos válidos")
 	c.advance_day()
 	check(e.fatigue > 0.0, "fadiga evolui junto com a passagem do dia")
+
+func test_department_leadership() -> void:
+	var c := staffed(83)
+	var engineers := c.staff_of("engineer")
+	check(not engineers.is_empty(), "departamento de engenharia possui funcionários")
+	if engineers.is_empty():
+		return
+	var lead: Employee = engineers[0]
+	lead.leadership = 100
+	var base_productivity := lead.productivity_factor()
+	check(c.set_department_lead("engineer", lead.id).ok, "nomeia líder do departamento")
+	check(c.employee_productivity(lead) > base_productivity, "liderança aumenta produtividade do departamento")
+	check(not c.set_department_lead("programmer", lead.id).ok, "líder não pode pertencer a outro departamento")
+	var restored := Company.from_dict(c.to_dict())
+	check(int(restored.department_leads.get("engineer", 0)) == lead.id, "liderança persiste no save/load")
+	var restored_lead: Employee = restored._find_in(restored.staff, lead.id)
+	check(restored_lead != null and restored_lead.leadership == 100, "atributo de liderança persiste no funcionário")
+	check(restored.fire(lead.id).ok and not restored.department_leads.has("engineer"), "demissão remove referência do líder")
+
+func test_software_studio() -> void:
+	var c := staffed(84)
+	c.money = 2.0e7
+	c.own_os = {"version": 1, "name": "NOVA OS", "buzz": 0.0}
+	var device := Product.new()
+	device.os_id = "own"
+	device.units_total = 10000
+	c.products.append(device)
+	var created := SoftwareStudio.create(c, "cloud")
+	check(created.ok, "Software Studio inicia projeto de aplicativo")
+	if not created.ok:
+		return
+	var app: Dictionary = created.app
+	app["req"] = 0.1
+	SoftwareStudio.tick(c)
+	check(str(app.state) == "ready", "programadores concluem o projeto de software")
+	check(SoftwareStudio.publish(c, int(app.id)).ok, "aplicativo pronto pode ser publicado")
+	SoftwareStudio.monthly(c)
+	check(float(app.users) > 0.0 and float(app.revenue_last) > 0.0, "base instalada gera adoção e receita recorrente")
+	check(float(c.ledger.get("software", 0.0)) > 0.0 and float(c.ledger.get("software_ops", 0.0)) < 0.0, "receita e manutenção de software entram no ledger")
+	var restored := Company.from_dict(c.to_dict())
+	check(restored.software_apps.size() == 1 and str(restored.software_apps[0].state) == "live", "aplicativos publicados persistem no save")
+	var no_os := staffed(85)
+	check(not SoftwareStudio.create(no_os, "cloud").ok, "Software Studio exige sistema operacional próprio lançado")
 
 func test_training_research() -> void:
 	var c := staffed()
@@ -749,6 +795,31 @@ func test_rival_reactions() -> void:
 	var m2 := Market.new(r)
 	m2.load_dict(old)
 	check(m2.rivals.size() == 14 and m2.rivals[0].has("launches") and m2.rivals[0].has("war_until"), "save antigo ganha rivais novos e campos")
+
+func test_market_autonomy() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261218
+	var m := Market.new(rng)
+	m.seed_competitors(100)
+	var ri := 0
+	m.rivals[ri]["strategy"] = "premium"
+	var before := m.competitor_count("phone")
+	var premium := m.simulate_rival_action(ri, "phone", 200)
+	check(bool(premium.ok) and str(premium.action) == "premium_launch", "rival premium lança produto superior")
+	check(m.competitor_count("phone") == before + 1, "ação autônoma adiciona produto ao mercado")
+	m.rivals[ri]["strategy"] = "innovator"
+	var rd_before := float(m.rivals[ri].get("rd_spend", 0.0))
+	var innovation := m.simulate_rival_action(ri, "phone", 230)
+	check(str(innovation.action) == "research_launch" and float(m.rivals[ri].rd_spend) > rd_before, "rival inovador investe em P&D e lança geração")
+	m.rivals[ri]["strategy"] = "value"
+	var value_action := m.simulate_rival_action(ri, "phone", 260)
+	check(str(value_action.action) == "price_cut" and int(m.rivals[ri].war_until) == 305, "rival value inicia guerra de preços")
+	m.rivals[ri]["strategy"] = "volume"
+	var volume_action := m.simulate_rival_action(ri, "phone", 290)
+	check(str(volume_action.action) == "volume_launch", "rival de volume amplia catálogo com preço agressivo")
+	var restored := Market.new(rng)
+	restored.load_dict(m.to_dict())
+	check(int(restored.rivals[ri].autonomy_actions) == int(m.rivals[ri].autonomy_actions), "ações estratégicas persistem no save")
 
 func test_store_country_summary() -> void:
 	var c := staffed(21)
