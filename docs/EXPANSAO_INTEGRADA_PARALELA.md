@@ -95,3 +95,40 @@ As frentes 1, 2, 3, 4, 5, 6, 7, 8 e 9 podem ser desenvolvidas em paralelo quando
 ## Princípio de qualidade
 
 "Fazer tudo em paralelo" significa manter todas as frentes em evolução coordenada, não introduzir todas as mecânicas em um único commit. A cada ciclo, integrar um conjunto pequeno, validar e continuar. Não fazer merge em main, publicar release ou alterar saves de produção sem aprovação explícita.
+
+
+## Estado real da implementação — 18/12/2026
+
+Esta seção separa o que já existe no código do que ainda é apenas objetivo. Não marcar uma frente como concluída porque a documentação ou a interface já existe.
+
+### Fatias implementadas nesta branch
+- **Product Studio:** variantes criadas a partir de produto pronto/lançado, com vínculo de linhagem e geração persistidos; comparação A/B de produtos da mesma categoria.
+- **Engenharia de produto:** parâmetros de câmera (MP, área do sensor, abertura, OIS, PDAF e vídeo) e tela (diagonal, proporção, resolução, Hz, brilho e tecnologia). Esses parâmetros afetam os multiplicadores de qualidade/custo e aparecem no painel de engenharia.
+- **Equipe:** fadiga por funcionário, efeito na produtividade de desenvolvimento, pesquisa e qualidade técnica; recuperação paga com cooldown; fadiga e cooldown persistem no save.
+- **Persistência:** SAVE_VERSION 20; campos novos de Product e Employee usam defaults compatíveis com saves anteriores; testes de migração v19→v20 adicionados.
+
+### Sistemas existentes que devem ser ampliados, não duplicados
+- Chips/SoC, componentes por eixo, análise térmica, consumo, peso, rendimento e custo de fabricação.
+- SO próprio, recursos, aparência, atualizações de produto, laboratório, beta e OTA do jogo.
+- Contratação, treinamento, escritórios por profissão, layout visual do escritório.
+- Fábricas, automação, estoque, cadeia de lojas, inventário físico, reposição e demonstrativos comerciais.
+- Mercado, rivais, participação, avaliações, marketing, apresentações, ações e aquisições.
+
+### Trabalho ainda pendente
+1. **Product Studio:** projetos-base persistentes além da linhagem de produto; presets Base/Plus/Pro/Ultra; comparação A/B com histórico e filtros; validação explicativa de compatibilidade e editor de câmera/tela mais granular.
+2. **Engenharia/manufatura:** workloads reproduzíveis, benchmarks por perfil de uso, desempenho sustentado, throttling sob carga, estabilidade e ligação causal com falhas/garantia.
+3. **Software Studio:** catálogo de apps/serviços/SDKs, contratos com desenvolvedores, compatibilidade por versão de SO, adoção/retenção, monetização e regressões por rollout.
+4. **Holding:** caixa, ativos, dívidas e demonstrativos separados por subsidiária; aportes, empréstimos, dividendos e transações intercompany; consolidação eliminando operações internas.
+5. **Equipe/escritórios:** departamentos e liderança, especialização, treinamento avançado, colaboração, instalações e equipamentos com efeitos mensuráveis; equilibrar fadiga e recuperação.
+6. **Lojas:** fluxo de clientes por zona, vitrines/expositores configuráveis, funções da equipe, conversão, devoluções, assistência e segmentação por localização.
+7. **Mercado:** concorrentes com P&D/produção/finanças mais autônomos, tendências, patentes/licenciamento e relatórios que atribuam causas às variações.
+8. **UX:** auditoria de toque, telas menores, acessibilidade, busca/filtros e evidências visuais por marco.
+9. **Android/performance:** perfis gráficos completos, telemetria CPU/RAM/FPS/tempo de tick/aquecimento, orçamento de memória, LOD/instancing e testes em aparelhos reais.
+
+### Próxima sequência de integração
+- Primeiro consolidar a validação de variantes, comparação A/B, parâmetros técnicos e fadiga na CI e no APK QA.
+- Depois desenvolver contratos de dados para workload/benchmark e app ecosystem em fatias independentes.
+- Em paralelo, modelar a contabilidade da holding sem alterar o ledger da empresa-mãe até existir teste de consolidação.
+- Só então ampliar a camada visual de lojas/escritórios, conectando cada objeto a métricas já existentes.
+
+**Estado:** expansão em andamento; nenhuma das nove frentes deve ser declarada concluída integralmente. A PR continua draft e não deve ser integrada automaticamente.
