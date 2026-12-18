@@ -127,6 +127,15 @@ func test_employee_fatigue() -> void:
 	var legacy_employee := Employee.from_dict({"id": 999, "name": "Legado", "prof": "engineer"})
 	check(legacy_employee.fatigue == 0.0 and legacy_employee.last_rest_day == -14,
 		"funcionário de save antigo recebe estado de fadiga compatível")
+	var v19_save: Dictionary = c.to_dict()
+	v19_save["version"] = 19
+	for employee_data in v19_save["staff"]:
+		employee_data.erase("fatigue")
+		employee_data.erase("rest_day")
+	var migrated := Company.from_dict(v19_save)
+	var migrated_employee: Employee = migrated._find_in(migrated.staff, e.id)
+	check(migrated != null and migrated_employee.fatigue == 0.0 and migrated_employee.last_rest_day == -14,
+		"migração de save v19 para v20 mantém funcionários antigos válidos")
 	c.advance_day()
 	check(e.fatigue > 0.0, "fadiga evolui junto com a passagem do dia")
 
