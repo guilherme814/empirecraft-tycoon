@@ -7,14 +7,14 @@ Proposta (conversa de planejamento): um produto = estrutura-base + componentes i
 |---|---|---|
 | HardwareCatalog | `data/components.json` + `Components.gd` (eixos battery, display, camera, GPU... com `q`, `cost`, `power`, `cap`, `lvl`, exigências de chip/formato) | RAM e armazenamento como peças próprias; conectividade (Wi-Fi/5G/NFC) |
 | CompatibilitySystem | `Components.part_blocker()` (pesquisa, formato, capacidades do chip) | mostrar o motivo no catálogo de forma comparável |
-| HardwareStats | `Company.estimate_final_quality()`, consumo por `power`, `Chips.caps()` | temperatura sustentada, peso e autonomia como números exibidos |
+| HardwareStats | `Components.analysis()` + `Chips.thermal_cap()` | peso e temperatura estimados no painel; autonomia relativa preservada para categorias com bateria |
 | DeviceAssembler | `DeviceModel` (aparência parametrizada por design) e **`DeviceExploded`** (visão técnica, v0.20) | notebook/relógio/console explodidos; peças 3D por componente (GLB) |
 | MaterialSystem | `designs.json` (acabamentos, cores, cor livre) | materiais PBR nomeados vindos do Asset Forge |
 | ProductDesigner | `ProductsPage` + Estúdio imersivo | comparar configurações lado a lado, salvar linhas de produto |
 | ProductEconomy | `Economy.gd`, custo por peça (`cost`) | prévia de custo de fabricação por componente |
 | ProductValidation | testes/lab (`Lab.gd`) | checagem antes da fabricação |
 
-## Regra de ouro
+## Painel de engenharia (implementação inicial)\nO estúdio apresenta peso estimado, temperatura sob carga sustentada e autonomia relativa quando aplicável. Peso e temperatura são indicadores comparativos derivados do formato, dimensões, acabamento, tiers das peças, consumo/TDP e capacidade térmica. São explicitamente estimativas e não alteram preço, qualidade, demanda ou simulação.\n\n## Regra de ouro
 Nada de um modelo 3D por combinação: o 3D lê o **mesmo design** (`parts`, `specs`, `shape`...) que a simulação usa.
 A visão técnica já segue isso (bateria mais grossa, nº de lentes e nomes de peças vêm do design). O modelo 3D nunca
 carrega regra de preço, mercado ou economia.
