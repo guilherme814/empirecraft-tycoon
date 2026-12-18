@@ -83,6 +83,7 @@ static func value(c: Company) -> float:
 	var v := 0.0
 	for p in c.products:
 		v += float(p.stock) * p.avg_cost
+	v += Stores.inventory_value(c)
 	return v
 
 static func total_stock(c: Company) -> int:
@@ -120,7 +121,7 @@ static func target(p: Product) -> int:
 
 static func _auto(c: Company, p: Product) -> void:
 	var tgt := target(p)
-	var have := p.stock + pipeline(p)
+	var have := p.stock + Stores.inventory_total(c, p.id) + pipeline(p)
 	if float(have) > 0.5 * float(tgt):
 		return
 	var qty := maxi(tgt - have, 10)
