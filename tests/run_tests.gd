@@ -777,6 +777,14 @@ func test_retail_operations() -> void:
 	check(str(store.layout) == "experience" and store.services.size() == 3, "configuração comercial persiste na loja")
 	check(Stores.monthly_cost(store) > base_cost, "serviços adicionam custo operacional real")
 	check(Stores.experience(store) > Stores.experience(Stores.default_spec("br")), "layout e serviços melhoram experiência")
+	var cash_before_invalid := c.money
+	var invalid_update := Stores.update(c, int(store.id), "luxury", int(store.staff), "layout_inexistente", ["repair"], p.id)
+	check(not invalid_update.ok and is_equal_approx(c.money, cash_before_invalid) and str(store.facade) == "minimal", "configuração inválida não cobra reforma nem altera a loja")
+	var cash_before_renovation := c.money
+	check(Stores.update(c, int(store.id), "tech", int(store.staff), "gallery", ["repair", "events"], p.id).ok, "reforma altera fachada, layout e serviços")
+	check(c.money < cash_before_renovation and str(store.layout) == "gallery", "reforma cobra CAPEX e aplica novo layout")
+	# Retorna ao layout/serviços usados no teste de demanda.
+	check(Stores.update(c, int(store.id), "minimal", int(store.staff), "experience", ["repair", "tradein", "events"], p.id).ok, "reconfiguração comercial é aplicada")
 	var before_stock := p.stock
 	for i in 35:
 		c.advance_day()
