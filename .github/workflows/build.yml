@@ -154,7 +154,7 @@ jobs:
           # Primeiro publica o APK sob uma tag imutável da versão.
           # Só depois troca o manifesto latest-build; se a publicação falhar,
           # o manifesto anterior continua apontando para o APK anterior.
-          VERSION=$(grep -oP 'config/version="\\K[^"]+' project.godot)
+          VERSION=$(grep '^config/version=' project.godot | cut -d '"' -f2)
           TAG="v${VERSION}"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/EmpireCraft.apk"
           python3 tools/release/validate_release.py \
