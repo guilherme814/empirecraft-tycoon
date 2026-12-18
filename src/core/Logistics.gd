@@ -14,7 +14,11 @@ static func complexity(cat_id: String) -> float:
 ## Capacidade do fabricante em "unidades-padrão" por dia (notebook = 1,5; console = 2,0 etc.).
 static func capacity(c: Company, mfr: String) -> float:
 	if mfr == "own" and c.factory_level > 0:
-		return float(GameData.manufacturers().own_factory.capacity[c.factory_level - 1])
+		var base := float(GameData.manufacturers().own_factory.capacity[c.factory_level - 1])
+		var automation: Dictionary = c.factory_automation_info()
+		var levels: Array = automation.get("capacity", [1.0])
+		var mult := float(levels[mini(c.factory_automation, levels.size() - 1)]) if not levels.is_empty() else 1.0
+		return base * mult
 	return float(c.contractor(mfr if mfr != "own" else "fabrix").get("capacity", 20))
 
 static func lead_days(c: Company, mfr: String) -> int:
