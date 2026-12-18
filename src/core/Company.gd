@@ -834,6 +834,7 @@ func _sell() -> void:
 		var rival_units := size * comp / denom
 		var none_units := size * Rules.OUTSIDE_OPTION / denom
 		market_stats[cat_id] = {"size": size, "mine": float(mine_units), "rivals": rival_units, "none": none_units,
+			"retail_units": 0, "retail_revenue": 0.0,
 			"attr": attr, "denom": denom, "share": (float(mine_units) / size) if size > 0.0 else 0.0}
 
 # ───────────────────────── tempo ─────────────────────────
@@ -1549,7 +1550,7 @@ func released_products() -> Array:
 func daily_sales_estimate() -> float:
 	var t := 0.0
 	for p in released_products():
-		t += p.ema_units * (p.price - current_unit_cost(p))
+		t += (p.ema_units + p.store_ema) * (p.price - current_unit_cost(p))
 	return t
 
 func to_dict() -> Dictionary:
