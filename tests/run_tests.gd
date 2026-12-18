@@ -1602,11 +1602,16 @@ func test_store_customer_routes() -> void:
 	customer.setup(880001, "designer", "Cliente de teste")
 	customer.place_standing(Vector3.ZERO, PI)
 	customer.start_shopping(
-		[[Vector3.ZERO, Vector3(0, 0, -1)]],
-		[Vector3(0, 0, -1), Vector3.ZERO],
+		[[Vector3.ZERO, Vector3(0, 0, -1)], [Vector3(0, 0, -1), Vector3(1, 0, -1)]],
+		[Vector3(1, 0, -1), Vector3.ZERO],
 		12345
 	)
-	for frame in 300:
+	var states: Array = []
+	for frame in 400:
 		customer.tick(0.1, float(frame) * 0.1)
-	check(customer.flag_gone, "cliente percorre exposição e sai da loja após visitar")
+		if not states.has(customer.interaction_state):
+			states.append(customer.interaction_state)
+	check(states.has("examining") and states.has("checkout") and states.has("leaving"),
+		"cliente percorre exposição, aguarda atendimento no caixa e sai")
+	check(customer.flag_gone, "cliente conclui o ciclo visual da loja")
 	customer.queue_free()
