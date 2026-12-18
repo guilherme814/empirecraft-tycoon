@@ -36,7 +36,7 @@ func signature() -> String:
 	var c := company
 	var parts: Array = [_tab, str(_spec), str(_draft), _sel, int(c.reputation / 5.0), c.money >= 100000.0, c.money >= 500000.0]
 	for s in c.stores:
-		parts.append("%d%s%d%s" % [s.id, s.facade, s.staff, int(s.units) / 200])
+		parts.append("%d%s%d%s%s%s%d" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("layout", "open")), str(s.get("services", [])), Stores.inventory_total(c, int(s.id))])
 	return str(parts)
 
 func _cur() -> Dictionary:
@@ -113,6 +113,20 @@ func rebuild() -> void:
 	for k in GameData.stores().facades:
 		var fid: String = k.id
 		fc.add_child(UI.button(str(k.name), func(): _facade(fid), "primary" if fid == str(cur.facade) else "normal", 60))
+	v.add_child(UI.label("Layout e circulação", 24, Palette.MUTED))
+	var layouts := HFlowContainer.new()
+	v.add_child(layouts)
+	for layout_data in GameData.stores().layouts:
+		var layout_id := str(layout_data.id)
+		layouts.add_child(UI.button(str(layout_data.name), func(): _layout(layout_id), "primary" if layout_id == str(cur.get("layout", "open")) else "normal", 58))
+	v.add_child(UI.label("Serviços da loja (custos mensais adicionais)", 24, Palette.MUTED))
+	var services_row := HFlowContainer.new()
+	v.add_child(services_row)
+	for service_data in GameData.stores().services:
+		var service_id := str(service_data.id)
+		var enabled := (cur.get("services", []) as Array).has(service_id)
+		services_row.add_child(UI.button("%s · %s" % [str(service_data.name), Fmt.money(float(service_data.month))],
+			func(): _toggle_service(service_id), "good" if enabled else "normal", 58))
 	var size := GameData.store_opt("sizes", str(cur.size))
 	v.add_child(UI.stepper("Equipe", "%d / %d" % [int(cur.staff), int(size.max_staff)],
 		func(): _staff(-1), func(): _staff(1), int(cur.staff) > 1, int(cur.staff) < int(size.max_staff), 160))
@@ -123,11 +137,15 @@ func rebuild() -> void:
 	v.add_child(UI.kv("Custo mensal", Fmt.money(Stores.monthly_cost(cur)), Palette.WARN, 24))
 	v.add_child(UI.kv("Vendas previstas", "%s un./dia" % Fmt.dec(forecast, 1) if not c.released_products().is_empty() else "lance um produto", Palette.GOOD, 24))
 	v.add_child(UI.kv("Experiência da loja", "%d%%" % int(Stores.experience(cur) * 100.0), Palette.INFO, 24))
+	v.add_child(UI.kv("Estoque na loja", "%d unidades" % Stores.inventory_total(c, int(cur.get("id", -1))) if editing else "Abastecimento automático", Palette.INFO, 22))
+	if editing:
+		v.add_child(UI.kv("Resultado do último mês", Fmt.money(float(cur.get("last_net", 0.0))), Palette.GOOD if float(cur.get("last_net", 0.0)) >= 0.0 else Palette.BAD, 22))
+		v.add_child(UI.kv("Unidades vendidas no último mês", str(int(cur.get("units_month", 0))), Palette.TEXT, 22))
 	if editing:
 		v.add_child(UI.kv("Vendidas / receita", "%d un. · %s" % [int(cur.units), Fmt.money(float(cur.revenue))], Palette.TEXT, 24))
 		var hb := UI.hbox(10)
 		v.add_child(hb)
-		hb.add_child(UI.button("Aplicar mudanças", func(): var r2 := Stores.update(c, _sel, str(cur.facade), int(cur.staff)); if r2.ok: _draft = {}; act(r2), "primary", 72))
+		hb.add_child(UI.button("Aplicar mudanças", func(): var r2 := Stores.update(c, _sel, str(cur.facade), int(cur.staff), str(cur.get("layout", "open")), cur.get("services", []), int(cur.get("featured_product", 0))); if r2.ok: _draft = {}; act(r2), "primary", 72))
 		hb.add_child(UI.button("Fechar loja", func(): var r := Stores.close(c, _sel); _sel = -1; act(r), "danger", 72))
 	else:
 		var why := Stores.blocker(c, cur)
@@ -141,6 +159,28 @@ func rebuild() -> void:
 		view["name"] = "%s %s" % [c.company_name, view.city]
 	_scene.logo = c.logo
 	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)))
+
+
+func _layout(layout_id: String) -> void:
+	if _sel != -1:
+		_draft["layout"] = layout_id
+		_last_sig = "\u0001"
+		refresh()
+	else:
+		_pick("layout", layout_id)
+
+func _toggle_service(service_id: String) -> void:
+	var services: Array = (_cur().get("services", []) as Array).duplicate()
+	if services.has(service_id):
+		services.erase(service_id)
+	else:
+		services.append(service_id)
+	if _sel != -1:
+		_draft["services"] = services
+		_last_sig = "\u0001"
+		refresh()
+	else:
+		_pick("services", services)
 
 func _facade(fid: String) -> void:
 	if _sel != -1:
