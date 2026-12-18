@@ -105,7 +105,7 @@ Esta seção separa o que já existe no código do que ainda é apenas objetivo.
 - **Product Studio:** variantes criadas a partir de produto pronto/lançado, com vínculo de linhagem e geração persistidos; comparação A/B de produtos da mesma categoria.
 - **Engenharia de produto:** parâmetros de câmera (MP, área do sensor, abertura, OIS, PDAF e vídeo) e tela (diagonal, proporção, resolução, Hz, brilho e tecnologia). Esses parâmetros afetam os multiplicadores de qualidade/custo e aparecem no painel de engenharia.
 - **Equipe:** fadiga por funcionário, efeito na produtividade de desenvolvimento, pesquisa e qualidade técnica; recuperação paga com cooldown; fadiga e cooldown persistem no save.
-- **Persistência:** SAVE_VERSION 20; campos novos de Product e Employee usam defaults compatíveis com saves anteriores; testes de migração v19→v20 adicionados.
+- **Persistência:** SAVE_VERSION 21; campos de Product e Employee usam defaults compatíveis com saves anteriores; testes de migração v20→v21 adicionados.
 
 ### Sistemas existentes que devem ser ampliados, não duplicados
 - Chips/SoC, componentes por eixo, análise térmica, consumo, peso, rendimento e custo de fabricação.
@@ -117,11 +117,11 @@ Esta seção separa o que já existe no código do que ainda é apenas objetivo.
 ### Trabalho ainda pendente
 1. **Product Studio:** projetos-base persistentes além da linhagem de produto; presets Base/Plus/Pro/Ultra; comparação A/B com histórico e filtros; validação explicativa de compatibilidade e editor de câmera/tela mais granular.
 2. **Engenharia/manufatura:** workloads reproduzíveis, benchmarks por perfil de uso, desempenho sustentado, throttling sob carga, estabilidade e ligação causal com falhas/garantia.
-3. **Software Studio:** catálogo de apps/serviços/SDKs, contratos com desenvolvedores, compatibilidade por versão de SO, adoção/retenção, monetização e regressões por rollout.
+3. **Software Studio:** apps e serviços de terceiros, SDKs, contratos com desenvolvedores, compatibilidade ampliada, retenção, assinaturas, monetização avançada e regressões por rollout.
 4. **Holding:** caixa, ativos, dívidas e demonstrativos separados por subsidiária; aportes, empréstimos, dividendos e transações intercompany; consolidação eliminando operações internas.
-5. **Equipe/escritórios:** departamentos e liderança, especialização, treinamento avançado, colaboração, instalações e equipamentos com efeitos mensuráveis; equilibrar fadiga e recuperação.
-6. **Lojas:** fluxo de clientes por zona, vitrines/expositores configuráveis, funções da equipe, conversão, devoluções, assistência e segmentação por localização.
-7. **Mercado:** concorrentes com P&D/produção/finanças mais autônomos, tendências, patentes/licenciamento e relatórios que atribuam causas às variações.
+5. **Equipe/escritórios:** especialização, treinamento avançado, colaboração, instalações e equipamentos com efeitos mensuráveis; ampliar liderança e equilibrar fadiga/recuperação.
+6. **Lojas:** fluxo de clientes por zona, expositores configuráveis, funções da equipe, devoluções, assistência e segmentação por localização.
+7. **Mercado:** ampliar autonomia de P&D/produção/finanças, tendências, patentes/licenciamento e relatórios causais.
 8. **UX:** auditoria de toque, telas menores, acessibilidade, busca/filtros e evidências visuais por marco.
 9. **Android/performance:** perfis gráficos completos, telemetria CPU/RAM/FPS/tempo de tick/aquecimento, orçamento de memória, LOD/instancing e testes em aparelhos reais.
 
@@ -132,3 +132,25 @@ Esta seção separa o que já existe no código do que ainda é apenas objetivo.
 - Só então ampliar a camada visual de lojas/escritórios, conectando cada objeto a métricas já existentes.
 
 **Estado:** expansão em andamento; nenhuma das nove frentes deve ser declarada concluída integralmente. A PR continua draft e não deve ser integrada automaticamente.
+
+
+## Atualização do ciclo — Software Studio, escritórios, lojas e mercado
+
+### Implementado nesta branch
+- **Software Studio:** cinco tipos de aplicativo (nuvem, segurança, criação, jogos e produtividade); desenvolvimento consome trabalho de programadores; conclusão gera qualidade; publicação exige SO próprio v1; usuários ativos derivam da base de aparelhos que usam o SO; receita recorrente e manutenção entram no ledger financeiro mensal.
+- **Departamentos:** atributo de liderança persistente por funcionário; nomeação de um líder por profissão; coordenação altera produtividade do departamento; remoção da referência ao demitir o líder; identificação do responsável na equipe e na ficha do escritório 3D.
+- **Lojas:** níveis de vitrine, atendimento e marketing local; CAPEX por melhoria; manutenção mensal; vitrine e marketing afetam a procura local, enquanto atendimento afeta experiência. Níveis persistem no save e possuem limite de três.
+- **Concorrência:** decisões estratégicas autônomas por perfil (value, innovator, volume, premium e balanced); cortes de preço, P&D e lançamentos são registrados; painel mostra estratégia, ações acumuladas, P&D e última decisão.
+- **Persistência:** SAVE_VERSION 21; os campos de liderança, aplicativos e melhorias de lojas têm defaults para saves anteriores.
+
+### Validação conhecida
+- CI #129: testes da simulação passaram com as quatro frentes e testes específicos de Software Studio, liderança, melhorias de loja e decisões autônomas dos rivais. O job Android desse run ainda estava em andamento na última consulta.
+- CI #130: validação adicional da regra de vendas com concorrência mais ativa; execução ainda pendente na última consulta.
+- CI #131: alterações visuais do escritório 3D ainda em validação.
+- Não declarar APK final nem integração concluída até confirmar o HEAD atual e os jobs correspondentes.
+
+### Próximas fatias dentro destas quatro frentes
+1. Software: SDKs, contratos de terceiros, assinaturas, versões por app, rollout gradual, métricas de retenção e regressões.
+2. Escritórios: especializações, treinamento de liderança, colaboração entre departamentos, salas e equipamentos com efeitos mensuráveis.
+3. Lojas: zonas e expositores físicos, papéis de funcionários, conversão por zona, devoluções, assistência e pós-venda.
+4. Mercado: produção/capacidade de rivais, orçamento de P&D por categoria, patentes/licenciamento, campanhas e relatórios que expliquem mudanças de participação.
