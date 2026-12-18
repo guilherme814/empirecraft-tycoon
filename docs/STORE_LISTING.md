@@ -34,3 +34,21 @@ Start in a garage and grow your company into a tech giant: design devices in a 3
 - Gráfico de recursos 1024x500
 - 4 a 8 capturas de tela na horizontal (usar tests/Screenshots.tscn e PageShots)
 - Política de privacidade: https://github.com/guilherme814/empirecraft-tycoon/blob/main/docs/PRIVACY.md
+
+
+## Operação comercial e estoque físico
+
+Cada loja possui estoque próprio. O sistema transfere unidades do estoque central para manter aproximadamente sete dias de cobertura de demanda estimada. As vendas consomem o estoque da loja e continuam registradas na receita e no custo das vendas da empresa. O estoque transferido não é contado duas vezes: a reposição automática considera também as unidades distribuídas nas lojas.
+
+Layouts:
+- Aberto: circulação equilibrada.
+- Galeria: experiência e circulação orientadas à exposição.
+- Experiência: maior experiência de compra, com fluxo mais concentrado.
+
+Serviços:
+- Assistência técnica: aumenta a lealdade dos clientes e tem custo mensal.
+- Troca de aparelho: amplia as vendas da loja.
+- Café e lounge: melhora a experiência.
+- Eventos de lançamento: exige selecionar um produto em destaque para aumentar sua consciência de marca no fechamento mensal.
+
+O resultado operacional mensal de cada loja considera receita, custo dos produtos vendidos, aluguel, salários e serviços. Estoque remanescente retorna ao centro de distribuição ao fechar uma loja; produtos retirados de linha também são recolhidos antes da liquidação.
