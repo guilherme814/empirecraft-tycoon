@@ -15,9 +15,13 @@ Loop jogável completo: **Equipe → Pesquisa → Produto → Testes → Lançam
 com marketing, feedback de clientes e equipe, chips próprios, SO próprio, **lealdade à marca**, visão técnica do smartphone,
 lojas com prateleiras configuráveis e clientes animados. A cena de loja é uma representação visual; a economia continua
 sendo calculada pelo núcleo determinístico em `src/core/Stores.gd`.
-Veja [docs/DESIGN.md](docs/DESIGN.md) para as regras e arquitetura, [docs/HARDWARE_MODULAR.md](docs/HARDWARE_MODULAR.md)
-para o hardware e [docs/ROADMAP_VISUAL_POLISH.md](docs/ROADMAP_VISUAL_POLISH.md) para o plano de polimento por fases.
-A auditoria técnica da versão está em [docs/AUDIT_V021.md](docs/AUDIT_V021.md).
+
+Documentação:
+- [Regras e arquitetura](docs/DESIGN.md)
+- [Hardware modular](docs/HARDWARE_MODULAR.md)
+- [Roadmap de polimento visual](docs/ROADMAP_VISUAL_POLISH.md)
+- [Auditoria técnica v0.21](docs/AUDIT_V021.md)
+- [Especificação detalhada de implementação v0.23](docs/IMPLEMENTATION_SPEC_V023.md) — tarefas por lote, arquivos envolvidos, contratos de arquitetura, critérios de aceite e protocolo para Claude.
 
 ## Rodando
 ```bash
