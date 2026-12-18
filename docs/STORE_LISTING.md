@@ -69,3 +69,5 @@ Cada loja mantém custo médio próprio para seu estoque. Transferências, venda
 A rentabilidade por país usa o último mês fechado quando há histórico; antes do primeiro fechamento, usa a previsão operacional. Assim, lojas com vendas nulas também aparecem com seu resultado negativo real após o fechamento mensal.
 
 As vendas do varejo são expostas separadamente nos indicadores de mercado por categoria e também entram na projeção diária de resultado da empresa, sem serem confundidas com a participação do canal nacional.
+
+O relatório de mercado por categoria separa vendas do canal nacional e vendas de lojas próprias. A projeção diária de resultado da empresa soma a média de vendas dos dois canais.
