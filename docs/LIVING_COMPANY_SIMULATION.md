@@ -18,7 +18,7 @@ Comportamento:
 - Atualização Android usa o mesmo package id e a mesma assinatura.
 - ADB instala com `adb install -r`; nunca desinstala.
 - O export local incrementa versionCode num estado local fora do repositório e restaura export_presets.cfg mesmo se a exportação falhar.
-- O export local gera/usa uma keystore QA persistente em user data do desenvolvedor.
+- O export local reutiliza por padrão ~/.android/debug.keystore; a mesma chave pode ser configurada nos secrets do CI para manter compatibilidade entre builds locais e artefatos de QA.
 - CI usa versionCode crescente baseado no número da execução.
 - Para APKs de CI atualizáveis entre execuções, o repositório precisa configurar ANDROID_QA_KEYSTORE_BASE64, ANDROID_QA_KEYSTORE_ALIAS e ANDROID_QA_KEYSTORE_PASSWORD.
 - Sem a keystore persistente, o workflow avisa que a assinatura temporária não garante atualização por cima.
