@@ -801,12 +801,18 @@ func test_retail_operations() -> void:
 	var awareness_before := p.awareness
 	Stores.monthly(c)
 	check(p.awareness >= awareness_before, "serviço de eventos aumenta consciência do produto em destaque")
-	check(int(store.last_units) > 0, "resultado mensal registra unidades vendidas")
+	check(int(store.last_units) > 0 and int(store.last_month_day) > 0, "resultado mensal registra unidades e data do fechamento")
 	var inventory_before_close := Stores.inventory_total(c, p.id)
 	var central_before_close := p.stock
+	var central_cost_before_close := p.avg_cost
+	var store_cost_before_close := float(store.inventory_cost[str(p.id)])
+	var expected_weighted_cost := (float(central_before_close) * central_cost_before_close + float(inventory_before_close) * store_cost_before_close) / float(maxi(1, central_before_close + inventory_before_close))
+	p.avg_cost = central_cost_before_close * 1.4
+	central_cost_before_close = p.avg_cost
+	expected_weighted_cost = (float(central_before_close) * central_cost_before_close + float(inventory_before_close) * store_cost_before_close) / float(maxi(1, central_before_close + inventory_before_close))
 	check(Stores.close(c, int(store.id)).ok, "fecha loja")
 	check(p.stock == central_before_close + inventory_before_close, "fechamento devolve estoque ao centro")
-	check(p.avg_cost > 0.0, "devolução preserva custo médio ponderado do inventário")
+	check(is_equal_approx(p.avg_cost, expected_weighted_cost), "devolução recalcula o custo médio ponderado entre centro e loja")
 	# Estoque de lojas também integra o valor contábil e a reposição automática.
 	check(Stores.open(c, spec).ok, "reabre loja para teste de persistência")
 	var saved := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
