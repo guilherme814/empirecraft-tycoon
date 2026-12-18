@@ -330,7 +330,10 @@ static func country_summary(c: Company) -> Array:
 		e.count = int(e.count) + 1
 		e.units = int(e.units) + int(s.units)
 		e.revenue = float(e.revenue) + float(s.revenue)
-		e.net = float(e.net) + float(s.get("last_net", est_revenue(c, s) - monthly_cost(s)))
+		var net := est_revenue(c, s) - monthly_cost(s)
+		if float(s.get("last_revenue", 0.0)) > 0.0:
+			net = float(s.get("last_net", net))
+		e.net = float(e.net) + net
 	var res: Array = by.values()
 	res.sort_custom(func(a, b): return float(a.net) > float(b.net))
 	return res
