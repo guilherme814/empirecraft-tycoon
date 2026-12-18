@@ -90,6 +90,7 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 	s["revenue_month"] = float(s.get("revenue_month", 0.0))
 	s["cogs_month"] = float(s.get("cogs_month", 0.0))
 	s["units_month"] = int(s.get("units_month", 0))
+	s["last_units"] = int(s.get("last_units", 0))
 	s["last_net"] = float(s.get("last_net", 0.0))
 	s["last_revenue"] = float(s.get("last_revenue", 0.0))
 	if str(s.get("name", "")).strip_edges() == "":
@@ -112,6 +113,7 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["revenue_month"] = 0.0
 	s["cogs_month"] = 0.0
 	s["units_month"] = 0
+	s["last_units"] = 0
 	s["last_net"] = 0.0
 	s["last_revenue"] = 0.0
 	s["carry"] = {}
@@ -168,7 +170,14 @@ static func close(c: Company, id: int) -> Dictionary:
 static func forecast(c: Company, s: Dictionary) -> float:
 	var total := 0.0
 	for cat_id in c.market_stats:
-		total += _local(c, str(cat_id), s) * float((c.market_stats[cat_id] as Dictionary).get("share", 0.0))
+		var stats: Dictionary = c.market_stats[cat_id]
+		var attr: Dictionary = stats.get("attr", {})
+		var denom := maxf(float(stats.get("denom", 1.0)), 0.001)
+		var local := _local(c, str(cat_id), s)
+		for pid in attr:
+			var p: Product = c.get_product(int(pid))
+			if p != null and p.state == Product.STATE_RELEASED:
+				total += local * float(attr[pid]) / denom
 	return total
 
 static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
@@ -183,6 +192,15 @@ static func inventory_total(c: Company, product_id: int) -> int:
 	var total := 0
 	for store in c.stores:
 		total += int((store.get("inventory", {}) as Dictionary).get(str(product_id), 0))
+	return total
+
+static func store_inventory_total(c: Company, store_id: int) -> int:
+	var store: Variant = get_store(c, store_id)
+	if store == null:
+		return 0
+	var total := 0
+	for qty in (store.get("inventory", {}) as Dictionary).values():
+		total += maxi(0, int(qty))
 	return total
 
 static func inventory_value(c: Company) -> float:
@@ -271,6 +289,7 @@ static func monthly(c: Company) -> void:
 				featured.awareness = clampf(featured.awareness + awareness_gain, 0.0, 1.0)
 		store.last_revenue = float(store.get("revenue_month", 0.0))
 		store.last_net = float(store.get("revenue_month", 0.0)) - float(store.get("cogs_month", 0.0)) - operating_cost
+		store.last_units = int(store.get("units_month", 0))
 		store.revenue_month = 0.0
 		store.cogs_month = 0.0
 		store.units_month = 0
