@@ -61,3 +61,5 @@ A aba Lojas permite selecionar o produto em destaque, alternar serviços e escol
 A prévia 3D também reflete o layout escolhido e os serviços instalados: áreas de demonstração e elementos visuais para assistência, troca, lounge e eventos.
 
 A página da loja também apresenta previsão mensal de receita e resultado líquido. A estimativa considera demanda local, mix de produtos, preço, custo médio, comissões, layout, serviços e despesas mensais. A prévia 3D mostra as áreas correspondentes ao layout e aos serviços escolhidos.
+
+O sistema de varejo foi ampliado na atualização industrial 0.22: estoques locais, abastecimento e rentabilidade por filial são simulados diariamente/mensalmente, sem depender de conexão externa.
