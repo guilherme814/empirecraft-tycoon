@@ -146,23 +146,43 @@ jobs:
           name: EmpireCraft-apk
           path: build/EmpireCraft.apk
 
-      - name: Publicar na página de Releases (somente assinatura estável)
+      - name: Publicar release versionada e atualizar manifesto
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Builds sem keystore persistente continuam como artefatos de QA,
-          # mas nunca substituem a Release estável: a assinatura debug aleatória
-          # impediria atualizar por cima de APKs anteriores.
+          # Primeiro publica o APK sob uma tag imutável da versão.
+          # Só depois troca o manifesto latest-build; se a publicação falhar,
+          # o manifesto anterior continua apontando para o APK anterior.
+          VERSION=$(grep -oP 'config/version="\\K[^"]+' project.godot)
+          TAG="v${VERSION}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/EmpireCraft.apk"
           python3 tools/release/validate_release.py \
             --project project.godot \
             --preset export_presets.cfg \
             --apk build/EmpireCraft.apk \
             --aapt "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt" \
             --manifest-out build/version.json \
-            --apk-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
+            --apk-url "$APK_URL" \
             --notes-file docs/RELEASE_NOTES.txt
-          gh release delete latest-build --cleanup-tag -y || true
-          gh release create latest-build build/EmpireCraft.apk build/version.json \
-            --prerelease --title "Build mais recente" \
-            --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/EmpireCraft.apk --clobber
+            gh release edit "$TAG" --title "Device Empire ${VERSION}" \
+              --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
+          else
+            gh release create "$TAG" build/EmpireCraft.apk \
+              --title "Device Empire ${VERSION}" \
+              --notes "APK assinado com a keystore persistente do projeto, commit ${GITHUB_SHA::7}."
+          fi
+
+          # O manifesto é o ponteiro móvel; o binário permanece versionado.
+          if gh release view latest-build >/dev/null 2>&1; then
+            gh release upload latest-build build/version.json --clobber
+            gh release edit latest-build --title "Build mais recente" \
+              --notes "Manifesto do canal estável. APKs ficam em releases versionadas."
+          else
+            gh release create latest-build build/version.json --prerelease \
+              --title "Build mais recente" \
+              --notes "Manifesto do canal estável. APKs ficam em releases versionadas."
+          fi
