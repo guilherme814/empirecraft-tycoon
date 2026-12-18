@@ -1,7 +1,7 @@
 class_name Stores
 extends RefCounted
-## Lojas próprias (versão enxuta): o jogador escolhe país, cidade, tamanho, fachada e equipe.
-## Cada loja vende localmente os produtos lançados (demanda extra do país) e custa aluguel + salários.
+## Varejo próprio: lojas têm layout, serviços, equipe, estoque físico e resultado operacional.
+## O estoque é transferido do estoque central e vendido pelo canal de lojas.
 
 static func get_store(c: Company, id: int) -> Variant:
 	for s in c.stores:
@@ -11,7 +11,7 @@ static func get_store(c: Company, id: int) -> Variant:
 
 static func default_spec(country: String = "br") -> Dictionary:
 	var ct := GameData.country(country)
-	return {"country": country, "city": str(ct.cities[0]), "size": "kiosk", "facade": "minimal", "staff": 1, "name": ""}
+	return {"country": country, "city": str(ct.cities[0]), "size": "kiosk", "facade": "minimal", "layout": "open", "services": [], "featured_product": 0, "staff": 1, "name": "", "inventory": {}}
 
 static func count_in(c: Company, country: String) -> int:
 	var n := 0
@@ -20,10 +20,31 @@ static func count_in(c: Company, country: String) -> int:
 			n += 1
 	return n
 
+static func layout_opt(id: String) -> Dictionary:
+	return GameData.store_opt("layouts", id)
+
+static func service_opt(id: String) -> Dictionary:
+	return GameData.store_opt("services", id)
+
+static func service_cost(s: Dictionary) -> float:
+	var total := 0.0
+	for id in s.get("services", []):
+		total += float(service_opt(str(id)).get("month", 0.0))
+	return total
+
+static func service_multiplier(s: Dictionary, key: String) -> float:
+	var total := 1.0
+	for id in s.get("services", []):
+		total += float(service_opt(str(id)).get(key, 0.0))
+	return total
+
 static func experience(s: Dictionary) -> float:
 	var size := GameData.store_opt("sizes", str(s.size))
 	var e := 0.30 + 0.30 * float(s.staff) / maxf(float(size.max_staff), 1.0)
 	e += float(GameData.store_opt("facades", str(s.facade)).get("exp", 0.0)) * 3.0
+	e += float(layout_opt(str(s.get("layout", "open"))).get("exp", 0.0))
+	for id in s.get("services", []):
+		e += float(service_opt(str(id)).get("exp", 0.0))
 	return clampf(e, 0.0, 1.0)
 
 static func open_cost(s: Dictionary) -> float:
@@ -33,7 +54,7 @@ static func open_cost(s: Dictionary) -> float:
 static func monthly_cost(s: Dictionary) -> float:
 	var size := GameData.store_opt("sizes", str(s.size))
 	var ct := GameData.country(str(s.country))
-	return float(size.rent) * float(ct.rent) + float(s.staff) * float(GameData.stores().staff_wage) * float(ct.wage)
+	return float(size.rent) * float(ct.rent) + float(s.staff) * float(GameData.stores().staff_wage) * float(ct.wage) + service_cost(s)
 
 ## Motivo pelo qual não dá para abrir (vazio = pode).
 static func blocker(c: Company, s: Dictionary) -> String:
@@ -57,6 +78,20 @@ static func _clean(c: Company, spec: Dictionary) -> Dictionary:
 	var s := spec.duplicate(true)
 	var size := GameData.store_opt("sizes", str(s.get("size", "kiosk")))
 	s["staff"] = clampi(int(s.get("staff", 1)), 1, int(size.get("max_staff", 1)))
+	if layout_opt(str(s.get("layout", "open"))).is_empty():
+		s["layout"] = "open"
+	var valid_services: Array = []
+	for service_id in s.get("services", []):
+		if not service_opt(str(service_id)).is_empty() and not valid_services.has(str(service_id)):
+			valid_services.append(str(service_id))
+	s["services"] = valid_services
+	s["inventory"] = (s.get("inventory", {}) as Dictionary).duplicate()
+	s["featured_product"] = int(s.get("featured_product", 0))
+	s["revenue_month"] = float(s.get("revenue_month", 0.0))
+	s["cogs_month"] = float(s.get("cogs_month", 0.0))
+	s["units_month"] = int(s.get("units_month", 0))
+	s["last_net"] = float(s.get("last_net", 0.0))
+	s["last_revenue"] = float(s.get("last_revenue", 0.0))
 	if str(s.get("name", "")).strip_edges() == "":
 		s["name"] = "%s %s" % [c.company_name, str(s.get("city", ""))]
 	return s
@@ -74,13 +109,19 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["open_day"] = c.day
 	s["units"] = 0
 	s["revenue"] = 0.0
+	s["revenue_month"] = 0.0
+	s["cogs_month"] = 0.0
+	s["units_month"] = 0
+	s["last_net"] = 0.0
+	s["last_revenue"] = 0.0
 	s["carry"] = {}
+	s["inventory"] = {}
 	c.stores.append(s)
 	c.add_log("Nova loja: %s (%s)" % [s.name, GameData.country(str(s.country)).name], "good", "success")
 	return c._ok("Loja aberta: %s" % s.name)
 
 ## Muda fachada e equipe (reforma cobra uma taxa); país, cidade e tamanho não mudam.
-static func update(c: Company, id: int, facade: String, staff: int) -> Dictionary:
+static func update(c: Company, id: int, facade: String, staff: int, layout: String = "", services: Variant = null, featured_product: int = -1) -> Dictionary:
 	var s: Variant = get_store(c, id)
 	if s == null:
 		return c._fail("Loja não encontrada")
@@ -93,14 +134,31 @@ static func update(c: Company, id: int, facade: String, staff: int) -> Dictionar
 		return c._fail("Reforma custa %s" % Fmt.money(fee))
 	if fee > 0.0:
 		c._cash_out(fee, "capex")
+	if not layout.is_empty() and layout_opt(layout).is_empty():
+		return c._fail("Layout inválido")
 	s.facade = facade
 	s.staff = staff
+	if not layout.is_empty():
+		s.layout = layout
+	if services != null:
+		var clean_services: Array = []
+		for service_id in services:
+			if service_opt(str(service_id)).is_empty():
+				return c._fail("Serviço inválido")
+			if not clean_services.has(str(service_id)):
+				clean_services.append(str(service_id))
+		s.services = clean_services
+	if featured_product >= 0:
+		if featured_product > 0 and c.get_product(featured_product) == null:
+			return c._fail("Produto em destaque não encontrado")
+		s.featured_product = featured_product
 	return c._ok("Loja atualizada")
 
 static func close(c: Company, id: int) -> Dictionary:
 	var s: Variant = get_store(c, id)
 	if s == null:
 		return c._fail("Loja não encontrada")
+	return_inventory(c, id)
 	c._cash_in(open_cost(s) * 0.3, "capex")
 	c.stores.erase(s)
 	c.add_log("Loja %s fechada" % s.name, "info")
@@ -116,36 +174,106 @@ static func forecast(c: Company, s: Dictionary) -> float:
 static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
 	var size := GameData.store_opt("sizes", str(s.size))
 	var ct := GameData.country(str(s.country))
-	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0)))
+	var layout := layout_opt(str(s.get("layout", "open")))
+	var flow := float(layout.get("flow", 1.0))
+	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * flow * service_multiplier(s, "sales") * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0)))
+
+## Estoque físico: transfere unidades do estoque central para cada loja antes da venda.
+static func inventory_total(c: Company, product_id: int) -> int:
+	var total := 0
+	for store in c.stores:
+		total += int((store.get("inventory", {}) as Dictionary).get(str(product_id), 0))
+	return total
+
+static func inventory_value(c: Company) -> float:
+	var total := 0.0
+	for store in c.stores:
+		var inventory: Dictionary = store.get("inventory", {})
+		for pid in inventory:
+			var p: Product = c.get_product(int(pid))
+			if p != null:
+				total += float(inventory[pid]) * p.avg_cost
+	return total
+
+static func return_inventory(c: Company, store_id: int, product_id: int = -1) -> int:
+	var store: Variant = get_store(c, store_id)
+	if store == null:
+		return 0
+	var inventory: Dictionary = store.get("inventory", {})
+	var returned := 0
+	for key in inventory.keys():
+		if product_id >= 0 and int(key) != product_id:
+			continue
+		var p: Product = c.get_product(int(key))
+		if p != null:
+			var qty := maxi(0, int(inventory[key]))
+			p.stock += qty
+			returned += qty
+		inventory.erase(key)
+	store.inventory = inventory
+	return returned
 
 static func daily(c: Company) -> void:
-	for s in c.stores:
-		var carry: Dictionary = s.carry
+	for store in c.stores:
+		var inventory: Dictionary = store.get("inventory", {})
+		var carry: Dictionary = store.get("carry", {})
 		for cat_id in c.market_stats:
-			var st: Dictionary = c.market_stats[cat_id]
-			var attr: Dictionary = st.get("attr", {})
-			var denom := float(st.get("denom", 1.0))
-			var local := _local(c, str(cat_id), s)
+			var stats: Dictionary = c.market_stats[cat_id]
+			var attr: Dictionary = stats.get("attr", {})
+			var denom := maxf(float(stats.get("denom", 1.0)), 0.001)
+			var local := _local(c, str(cat_id), store)
 			for pid in attr:
 				var p: Product = c.get_product(int(pid))
 				if p == null or p.state != Product.STATE_RELEASED:
 					continue
-				var f := local * float(attr[pid]) / maxf(denom, 0.001) * c.rng.randf_range(0.85, 1.15) + float(carry.get(str(pid), 0.0))
-				var n := int(floor(f))
-				carry[str(pid)] = f - float(n)
-				if n > 0:
-					var sold: int = c._book_sale(p, n, str(cat_id))
-					p.lost_ema = p.lost_ema * 0.9 + float(n - sold) * 0.1 / 3.0
-					s.units = int(s.units) + sold
-					s.revenue = float(s.revenue) + float(sold) * p.price
+				var expected := local * float(attr[pid]) / denom
+				var target := maxi(0, int(ceil(expected * 7.0)))
+				var key := str(pid)
+				var current := maxi(0, int(inventory.get(key, 0)))
+				var transfer := mini(maxi(0, target - current), p.stock)
+				if transfer > 0:
+					p.stock -= transfer
+					inventory[key] = current + transfer
+				var fractional := expected * c.rng.randf_range(0.85, 1.15) + float(carry.get(key, 0.0))
+				var wanted := int(floor(fractional))
+				carry[key] = fractional - float(wanted)
+				var sold := mini(wanted, maxi(0, int(inventory.get(key, 0))))
+				inventory[key] = maxi(0, int(inventory.get(key, 0)) - sold)
+				p.lost_ema = p.lost_ema * 0.9 + float(wanted - sold) * 0.1 / 3.0
+				if sold > 0:
+					c._book_sale(p, sold, str(cat_id), true)
+					var cost := float(sold) * p.avg_cost
+					store.units = int(store.get("units", 0)) + sold
+					store.units_month = int(store.get("units_month", 0)) + sold
+					store.revenue = float(store.get("revenue", 0.0)) + float(sold) * p.price
+					store.revenue_month = float(store.get("revenue_month", 0.0)) + float(sold) * p.price
+					store.cogs_month = float(store.get("cogs_month", 0.0)) + cost
 					p.store_ema = p.store_ema * 0.95 + float(sold) * 0.05
+		store.inventory = inventory
+		store.carry = carry
+
 
 static func monthly(c: Company) -> void:
-	for s in c.stores:
-		c._expense(monthly_cost(s), "rent")
-		var d := (experience(s) - 0.5) * 0.6
+	for store in c.stores:
+		var operating_cost := monthly_cost(store)
+		c._expense(operating_cost, "rent")
+		var d := (experience(store) - 0.5) * 0.6
 		if absf(d) > 0.01:
-			Loyalty.change(c, d, "Loja %s" % s.name)
+			Loyalty.change(c, d, "Loja %s" % store.name)
+		for service_id in store.get("services", []):
+			var service := service_opt(str(service_id))
+			var loyalty_gain := float(service.get("loyalty", 0.0))
+			if loyalty_gain > 0.0:
+				Loyalty.change(c, loyalty_gain, "%s: %s" % [store.name, service.name])
+			var awareness_gain := float(service.get("aware", 0.0))
+			var featured: Product = c.get_product(int(store.get("featured_product", 0)))
+			if awareness_gain > 0.0 and featured != null and featured.state == Product.STATE_RELEASED:
+				featured.awareness = clampf(featured.awareness + awareness_gain, 0.0, 1.0)
+		store.last_revenue = float(store.get("revenue_month", 0.0))
+		store.last_net = float(store.get("revenue_month", 0.0)) - float(store.get("cogs_month", 0.0)) - operating_cost
+		store.revenue_month = 0.0
+		store.cogs_month = 0.0
+		store.units_month = 0
 
 static func total_monthly(c: Company) -> float:
 	var t := 0.0
@@ -179,7 +307,7 @@ static func country_summary(c: Company) -> Array:
 		e.count = int(e.count) + 1
 		e.units = int(e.units) + int(s.units)
 		e.revenue = float(e.revenue) + float(s.revenue)
-		e.net = float(e.net) + est_revenue(c, s) - monthly_cost(s)
+		e.net = float(e.net) + float(s.get("last_net", est_revenue(c, s) - monthly_cost(s)))
 	var res: Array = by.values()
 	res.sort_custom(func(a, b): return float(a.net) > float(b.net))
 	return res
