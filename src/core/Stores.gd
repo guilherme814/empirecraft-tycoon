@@ -308,15 +308,31 @@ static func total_monthly(c: Company) -> float:
 static func est_revenue(c: Company, s: Dictionary) -> float:
 	var total := 0.0
 	for cat_id in c.market_stats:
-		var st: Dictionary = c.market_stats[cat_id]
-		var attr: Dictionary = st.get("attr", {})
-		var denom := maxf(float(st.get("denom", 1.0)), 0.001)
+		var stats: Dictionary = c.market_stats[cat_id]
+		var attr: Dictionary = stats.get("attr", {})
+		var denom := maxf(float(stats.get("denom", 1.0)), 0.001)
 		var local := _local(c, str(cat_id), s)
 		for pid in attr:
 			var p: Product = c.get_product(int(pid))
 			if p != null and p.state == Product.STATE_RELEASED:
 				total += local * float(attr[pid]) / denom * p.price
 	return total * float(Rules.DAYS_IN_MONTH)
+
+static func est_net(c: Company, s: Dictionary) -> float:
+	var contribution := 0.0
+	for cat_id in c.market_stats:
+		var stats: Dictionary = c.market_stats[cat_id]
+		var attr: Dictionary = stats.get("attr", {})
+		var denom := maxf(float(stats.get("denom", 1.0)), 0.001)
+		var local := _local(c, str(cat_id), s)
+		for pid in attr:
+			var p: Product = c.get_product(int(pid))
+			if p == null or p.state != Product.STATE_RELEASED:
+				continue
+			var units_day := local * float(attr[pid]) / denom
+			var unit_cost := p.avg_cost if p.avg_cost > 0.0 else c.current_unit_cost(p)
+			contribution += units_day * maxf(0.0, p.price - unit_cost - p.price * c.deal_commission(str(cat_id)))
+	return contribution * float(Rules.DAYS_IN_MONTH) - monthly_cost(s)
 
 ## Resumo por país: [{id, name, color, count, units, revenue, net}] só dos países com loja.
 static func country_summary(c: Company) -> Array:
@@ -330,7 +346,7 @@ static func country_summary(c: Company) -> Array:
 		e.count = int(e.count) + 1
 		e.units = int(e.units) + int(s.units)
 		e.revenue = float(e.revenue) + float(s.revenue)
-		var net := est_revenue(c, s) - monthly_cost(s)
+		var net := est_net(c, s)
 		if float(s.get("last_revenue", 0.0)) > 0.0:
 			net = float(s.get("last_net", net))
 		e.net = float(e.net) + net
