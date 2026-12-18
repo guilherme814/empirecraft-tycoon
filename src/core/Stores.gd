@@ -9,6 +9,111 @@ static func get_store(c: Company, id: int) -> Variant:
 			return s
 	return null
 
+# ───────────── prateleiras ─────────────
+# Cada loja tem espaços de prateleira (4 por módulo). Só produtos LANÇADOS por você entram. Produto fora da
+# prateleira vende pouco (o cliente precisa pedir ao vendedor). Com a reposição automática ligada, os mais
+# novos ocupam os espaços vazios; ao mexer à mão, a reposição automática desliga.
+
+const SLOTS_PER_SHELF := 4
+const SHELVES := {"kiosk": 1, "store": 2, "flagship": 3}
+const OFF_SHELF_MULT := 0.3
+
+static func capacity(s: Dictionary) -> int:
+	return int(SHELVES.get(str(s.get("size", "kiosk")), 1)) * SLOTS_PER_SHELF
+
+## Prateleira normalizada (sem alterar a loja): lista com `capacity` ids (0 = vazio).
+static func view_shelf(c: Company, s: Dictionary) -> Array:
+	var cap := capacity(s)
+	var saved: Array = s.get("shelf", [])
+	var out: Array = []
+	var seen := {}
+	for i in cap:
+		var pid := int(saved[i]) if i < saved.size() else 0
+		var p: Product = c.get_product(pid) if pid != 0 else null
+		if p != null and p.state == Product.STATE_RELEASED and not seen.has(pid):
+			out.append(pid)
+			seen[pid] = true
+		else:
+			out.append(0)
+	if bool(s.get("auto", true)):
+		var fresh: Array = c.released_products()
+		fresh.sort_custom(func(a, b): return int(a.release_day) > int(b.release_day) or (int(a.release_day) == int(b.release_day) and int(a.id) > int(b.id)))
+		var k := 0
+		for i in cap:
+			if int(out[i]) != 0:
+				continue
+			while k < fresh.size() and seen.has(int(fresh[k].id)):
+				k += 1
+			if k >= fresh.size():
+				break
+			out[i] = int(fresh[k].id)
+			seen[int(fresh[k].id)] = true
+	return out
+
+## Grava a prateleira normalizada na loja (limpa produtos retirados do mercado e repõe).
+static func sync(c: Company, s: Dictionary) -> void:
+	s["shelf"] = view_shelf(c, s)
+	if not s.has("auto"):
+		s["auto"] = true
+
+static func on_shelf(c: Company, s: Dictionary, pid: int) -> bool:
+	return view_shelf(c, s).has(pid)
+
+## Produtos lançados que NÃO estão na prateleira (estoque da loja).
+static func in_stock(c: Company, s: Dictionary) -> Array:
+	var on := view_shelf(c, s)
+	return c.released_products().filter(func(p): return not on.has(int(p.id)))
+
+static func place(c: Company, id: int, slot: int, pid: int) -> Dictionary:
+	var s: Variant = get_store(c, id)
+	if s == null:
+		return c._fail("Loja não encontrada")
+	var p: Product = c.get_product(pid)
+	if p == null or p.state != Product.STATE_RELEASED:
+		return c._fail("Só produtos à venda vão para a prateleira")
+	if slot < 0 or slot >= capacity(s):
+		return c._fail("Espaço inválido")
+	sync(c, s)
+	var sh: Array = s.shelf
+	var old := sh.find(pid)
+	if old != -1:
+		sh[old] = 0
+	sh[slot] = pid
+	s["auto"] = false
+	return c._ok("%s na prateleira" % p.pname)
+
+static func remove(c: Company, id: int, slot: int) -> Dictionary:
+	var s: Variant = get_store(c, id)
+	if s == null:
+		return c._fail("Loja não encontrada")
+	if slot < 0 or slot >= capacity(s):
+		return c._fail("Espaço inválido")
+	sync(c, s)
+	var pid := int((s.shelf as Array)[slot])
+	if pid == 0:
+		return c._fail("Espaço já está vazio")
+	(s.shelf as Array)[slot] = 0
+	s["auto"] = false
+	var p: Product = c.get_product(pid)
+	return c._ok("%s saiu da prateleira" % (p.pname if p != null else "Produto"))
+
+static func set_auto(c: Company, id: int, on: bool) -> Dictionary:
+	var s: Variant = get_store(c, id)
+	if s == null:
+		return c._fail("Loja não encontrada")
+	s["auto"] = on
+	if on:
+		sync(c, s)
+	return c._ok("Reposição automática %s" % ("ligada" if on else "desligada"))
+
+## Fração das vendas locais mantida por produto: 1.0 na prateleira, OFF_SHELF_MULT fora dela.
+## Rascunhos de loja (sem id) contam como abastecidos.
+static func shelf_mult(c: Company, s: Dictionary, pid: int, on: Array = []) -> float:
+	if not s.has("id"):
+		return 1.0
+	var sh := on if not on.is_empty() else view_shelf(c, s)
+	return 1.0 if sh.has(pid) else OFF_SHELF_MULT
+
 static func default_spec(country: String = "br") -> Dictionary:
 	var ct := GameData.country(country)
 	return {"country": country, "city": str(ct.cities[0]), "size": "kiosk", "facade": "minimal", "staff": 1, "name": ""}
@@ -75,7 +180,9 @@ static func open(c: Company, spec: Dictionary) -> Dictionary:
 	s["units"] = 0
 	s["revenue"] = 0.0
 	s["carry"] = {}
+	s["auto"] = true
 	c.stores.append(s)
+	sync(c, s)
 	c.add_log("Nova loja: %s (%s)" % [s.name, GameData.country(str(s.country)).name], "good", "success")
 	return c._ok("Loja aberta: %s" % s.name)
 
@@ -109,8 +216,22 @@ static func close(c: Company, id: int) -> Dictionary:
 ## Vendas/dia estimadas (un.) com os produtos atuais.
 static func forecast(c: Company, s: Dictionary) -> float:
 	var total := 0.0
+	var on := view_shelf(c, s) if s.has("id") else []
 	for cat_id in c.market_stats:
-		total += _local(c, str(cat_id), s) * float((c.market_stats[cat_id] as Dictionary).get("share", 0.0))
+		var st: Dictionary = c.market_stats[cat_id]
+		var f := 1.0
+		if s.has("id"):
+			var attr: Dictionary = st.get("attr", {})
+			var sum_all := 0.0
+			var sum_on := 0.0
+			for pid in attr:
+				sum_all += float(attr[pid])
+				if on.has(int(pid)):
+					sum_on += float(attr[pid])
+			if sum_all > 0.0:
+				var frac := sum_on / sum_all
+				f = frac + (1.0 - frac) * OFF_SHELF_MULT
+		total += _local(c, str(cat_id), s) * float(st.get("share", 0.0)) * f
 	return total
 
 static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
@@ -121,6 +242,8 @@ static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
 static func daily(c: Company) -> void:
 	for s in c.stores:
 		var carry: Dictionary = s.carry
+		sync(c, s)
+		var on: Array = s.shelf
 		for cat_id in c.market_stats:
 			var st: Dictionary = c.market_stats[cat_id]
 			var attr: Dictionary = st.get("attr", {})
@@ -130,7 +253,7 @@ static func daily(c: Company) -> void:
 				var p: Product = c.get_product(int(pid))
 				if p == null or p.state != Product.STATE_RELEASED:
 					continue
-				var f := local * float(attr[pid]) / maxf(denom, 0.001) * c.rng.randf_range(0.85, 1.15) + float(carry.get(str(pid), 0.0))
+				var f := local * float(attr[pid]) / maxf(denom, 0.001) * shelf_mult(c, s, int(pid), on) * c.rng.randf_range(0.85, 1.15) + float(carry.get(str(pid), 0.0))
 				var n := int(floor(f))
 				carry[str(pid)] = f - float(n)
 				if n > 0:
@@ -156,6 +279,7 @@ static func total_monthly(c: Company) -> float:
 ## Receita mensal estimada (30 dias) de uma loja com os produtos atuais.
 static func est_revenue(c: Company, s: Dictionary) -> float:
 	var total := 0.0
+	var on := view_shelf(c, s) if s.has("id") else []
 	for cat_id in c.market_stats:
 		var st: Dictionary = c.market_stats[cat_id]
 		var attr: Dictionary = st.get("attr", {})
@@ -164,7 +288,7 @@ static func est_revenue(c: Company, s: Dictionary) -> float:
 		for pid in attr:
 			var p: Product = c.get_product(int(pid))
 			if p != null and p.state == Product.STATE_RELEASED:
-				total += local * float(attr[pid]) / denom * p.price
+				total += local * float(attr[pid]) / denom * p.price * shelf_mult(c, s, int(pid), on)
 	return total * float(Rules.DAYS_IN_MONTH)
 
 ## Resumo por país: [{id, name, color, count, units, revenue, net}] só dos países com loja.

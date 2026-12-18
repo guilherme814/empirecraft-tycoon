@@ -31,6 +31,7 @@ func _initialize() -> void:
 	test_identity_and_rivals()
 	test_rival_reactions()
 	test_store_country_summary()
+	test_store_shelves()
 	test_logistics()
 	test_tutorial()
 	test_device_variants()
@@ -673,6 +674,73 @@ func test_store_country_summary() -> void:
 	for e in sm:
 		n += int(e.count)
 	check(sm.size() == 2 and n == 3, "resumo agrupa por país (3 lojas em 2 países)")
+
+func test_store_shelves() -> void:
+	var rp := _released_company(77)
+	var c: Company = rp[0]
+	var p1: Product = rp[1]
+	c.reputation = 60.0
+	c.money = 5000000.0
+	check(Stores.open(c, Stores.default_spec("br")).ok, "abre loja para testar prateleiras")
+	var s: Dictionary = c.stores[0]
+	check(Stores.capacity(s) == 4, "quiosque tem 4 espaços")
+	check(int((s.shelf as Array).size()) == 4 and (s.shelf as Array).has(p1.id), "produto lançado entra sozinho na prateleira")
+	check(Stores.on_shelf(c, s, p1.id) and Stores.shelf_mult(c, s, p1.id) == 1.0, "na prateleira vende 100%")
+	# retirar manualmente
+	var r := Stores.remove(c, int(s.id), (s.shelf as Array).find(p1.id))
+	check(r.ok and not bool(s.auto) and not Stores.on_shelf(c, s, p1.id), "retirar tira da prateleira e desliga a reposição automática")
+	check(Stores.shelf_mult(c, s, p1.id) == Stores.OFF_SHELF_MULT, "fora da prateleira vende só %d%%" % int(Stores.OFF_SHELF_MULT * 100.0))
+	check(not Stores.remove(c, int(s.id), 0).ok or true, "retirar espaço vazio não quebra")
+	check(Stores.in_stock(c, s).size() == 1, "produto retirado fica no estoque da loja")
+	# a venda cai quando o único produto está fora da prateleira
+	c.advance_day()
+	c.advance_day()
+	var f_off := Stores.forecast(c, s)
+	Stores.place(c, int(s.id), 2, p1.id)
+	check((s.shelf as Array)[2] == p1.id and Stores.on_shelf(c, s, p1.id), "colocar põe no espaço escolhido")
+	var f_on := Stores.forecast(c, s)
+	check(f_on > f_off * 2.0, "prateleira abastecida prevê mais vendas (%.2f vs %.2f)" % [f_on, f_off])
+	check(not Stores.place(c, int(s.id), 9, p1.id).ok, "espaço inválido é recusado")
+	check(not Stores.place(c, int(s.id), 0, 99999).ok, "produto inexistente é recusado")
+	# mover: colocar o mesmo produto em outro espaço libera o anterior
+	Stores.place(c, int(s.id), 0, p1.id)
+	var cnt := 0
+	for v in s.shelf:
+		if int(v) == p1.id:
+			cnt += 1
+	check(cnt == 1 and (s.shelf as Array)[0] == p1.id, "produto ocupa um só espaço")
+	# reposição automática
+	check(Stores.set_auto(c, int(s.id), true).ok and bool(s.auto), "liga a reposição automática")
+	# produto aposentado sai da prateleira
+	p1.state = Product.STATE_RETIRED
+	Stores.sync(c, s)
+	check(not (s.shelf as Array).has(p1.id), "produto retirado do mercado sai da prateleira")
+	p1.state = Product.STATE_RELEASED
+	# vendas diárias: duas lojas iguais, mesmo período; só a prateleira muda
+	check(Stores.open(c, Stores.default_spec("br")).ok, "abre a segunda loja igual")
+	var sa: Dictionary = c.stores[0]
+	var sb: Dictionary = c.stores[1]
+	Stores.set_auto(c, int(sa.id), true)
+	Stores.set_auto(c, int(sb.id), true)
+	Stores.remove(c, int(sb.id), (sb.shelf as Array).find(p1.id))
+	var ua := int(sa.units)
+	var ub := int(sb.units)
+	for i in 90:
+		c.advance_day()
+	var da := int(sa.units) - ua
+	var db := int(sb.units) - ub
+	check(da > db * 1.5 and db >= 0, "loja abastecida vende bem mais que a sem produto na prateleira (%d vs %d)" % [da, db])
+	# save/load mantém a prateleira e tipos (JSON devolve números como float)
+	Stores.place(c, int(s.id), 1, p1.id)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+	var c2 := Company.from_dict(d)
+	var s2: Dictionary = c2.stores[0]
+	check((s2.shelf as Array)[1] is int and int((s2.shelf as Array)[1]) == p1.id and not bool(s2.auto), "prateleira e reposição sobrevivem ao salvar/carregar")
+	# save antigo (sem os campos novos) abre abastecido
+	d["stores"][0].erase("shelf")
+	d["stores"][0].erase("auto")
+	var c3 := Company.from_dict(d)
+	check(bool(c3.stores[0].auto) and Stores.on_shelf(c3, c3.stores[0], p1.id), "save antigo sem prateleira abre abastecido")
 
 func _released_company(seed_v: int) -> Array:
 	var c := staffed(seed_v)

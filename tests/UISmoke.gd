@@ -372,6 +372,7 @@ func _ready() -> void:
 	test_save_slots()
 	test_position_pad()
 	test_exploded_view()
+	await test_store_live()
 	print("UI smoke: %s" % ("OK" if failures == 0 else "%d falha(s)" % failures))
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -415,6 +416,52 @@ func test_exploded_view() -> void:
 	v.set_device("watch", specs, 1.0, {})
 	ok(not v._internals, "relógio não tem visão técnica")
 	v.queue_free()
+
+func test_store_live() -> void:
+	var sc := StoreScene.new()
+	add_child(sc)
+	await get_tree().process_frame
+	sc.logo = Identity.default_logo()
+	var spec := {"country": "br", "city": "São Paulo", "size": "store", "facade": "tech", "staff": 2, "name": "T"}
+	var items: Array = []
+	for i in 8:
+		if i == 3:
+			items.append({})
+		else:
+			items.append({"cat": ["phone", "laptop", "watch", "console"][i % 4], "name": "P%d" % i, "price": 1000.0 + float(i), "color": Color("cc3333"), "trim": Color("cfd4de")})
+	sc.activity = 12.0
+	sc.show_store(spec, 4, Color.RED, items)
+	ok(sc._slot_pos.size() == 8, "loja média tem 8 espaços de prateleira (%d)" % sc._slot_pos.size())
+	var seen_pay := false
+	var max_c := 0
+	var ever := {}
+	for i in 3000:
+		sc.step(0.1)
+		max_c = maxi(max_c, sc._cust.size())
+		for cu in sc._cust:
+			ever[(cu.w as OfficeWorker).emp_id] = true
+			if str(cu.stage) == "pay":
+				seen_pay = true
+	ok(ever.size() >= 5, "clientes diferentes entram na loja ao longo do tempo (%d)" % ever.size())
+	ok(max_c <= sc._max_cust, "nunca passa do limite de clientes (%d/%d)" % [max_c, sc._max_cust])
+	ok(seen_pay, "algum cliente chega ao caixa para pagar")
+	ok(sc.workers.size() <= 2 + sc._max_cust, "quem saiu da loja é removido (%d na cena)" % sc.workers.size())
+	var popups := 0
+	for ch in sc._world.get_children():
+		if ch is Label3D and (ch as Label3D).text.begins_with("+"):
+			popups += 1
+	ok(popups >= 1, "compra mostra o valor flutuando (%d avisos)" % popups)
+	# prateleira vazia: clientes olham, mas ninguém compra
+	sc.show_store(spec, 4, Color.RED, [])
+	var paid := false
+	for i in 1800:
+		sc.step(0.1)
+		for cu in sc._cust:
+			if str(cu.stage) == "pay":
+				paid = true
+	ok(not paid, "sem produto na prateleira ninguém compra")
+	ok(sc._cust_seq >= 5, "ainda assim entra gente na loja")
+	sc.queue_free()
 
 func test_save_slots() -> void:
 	var camp := Company.new(21)

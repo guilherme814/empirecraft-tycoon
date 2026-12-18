@@ -1575,6 +1575,12 @@ static func from_dict(d: Dictionary) -> Company:
 		st["units"] = int(st.get("units", 0))
 		st["revenue"] = float(st.get("revenue", 0.0))
 		st["carry"] = st.get("carry", {})
+		if st.has("shelf"):
+			var sh: Array = []
+			for v in st.shelf:
+				sh.append(int(v))
+			st["shelf"] = sh
+		st["auto"] = bool(st.get("auto", true))
 		c.stores.append(st)
 	c.game_over = bool(d.get("game_over", false))
 	c.sandbox = bool(d.get("sandbox", false))

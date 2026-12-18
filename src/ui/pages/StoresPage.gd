@@ -7,6 +7,8 @@ var _sel: int = -1          # loja existente selecionada (-1 = nova)
 var _scene: StoreScene
 var _body: VBoxContainer
 var _tab: String = "open"     # "open" = abrir (países) | "mine" = minhas lojas
+var _slot: int = -1           # espaço de prateleira selecionado (loja existente)
+var _slot_owner: int = -2     # loja a que _slot pertence
 
 func build() -> void:
 	_spec = Stores.default_spec("br")
@@ -35,8 +37,10 @@ func build() -> void:
 func signature() -> String:
 	var c := company
 	var parts: Array = [_tab, str(_spec), str(_draft), _sel, int(c.reputation / 5.0), c.money >= 100000.0, c.money >= 500000.0]
+	parts.append(_slot)
+	parts.append(c.released_products().size())
 	for s in c.stores:
-		parts.append("%d%s%d%s" % [s.id, s.facade, s.staff, int(s.units) / 200])
+		parts.append("%d%s%d%s%s%s" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("shelf", [])), s.get("auto", true)])
 	return str(parts)
 
 func _cur() -> Dictionary:
@@ -136,11 +140,82 @@ func rebuild() -> void:
 		var ob := UI.button("Abrir loja", func(): var r := Stores.open(c, _spec); if r.ok: _spec = Stores.default_spec(str(_spec.country)); act(r), "good", 76)
 		ob.disabled = why != ""
 		v.add_child(ob)
+	if editing:
+		_shelf_card(cur)
 	var view := cur.duplicate()
 	if str(view.get("name", "")).strip_edges() == "":
 		view["name"] = "%s %s" % [c.company_name, view.city]
 	_scene.logo = c.logo
-	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)))
+	_scene.activity = clampf(3.0 + forecast * 0.25, 3.0, 12.0)
+	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)), _shelf_items(cur))
+
+## Itens que a prévia 3D mostra em cada espaço da prateleira.
+func _shelf_items(cur: Dictionary) -> Array:
+	var c := company
+	var out: Array = []
+	for pid in Stores.view_shelf(c, cur):
+		var p: Product = c.get_product(int(pid)) if int(pid) != 0 else null
+		if p == null:
+			out.append({})
+			continue
+		out.append({"cat": p.category, "name": p.pname, "price": p.price,
+			"color": DeviceModel.design_color(str(p.design.get("color", "graphite")), Color("5d6472")),
+			"trim": DeviceModel.design_color(str(p.design.get("trim", "silver")), Color("cfd4de"))})
+	return out
+
+func _shelf_card(cur: Dictionary) -> void:
+	var c := company
+	if _slot_owner != _sel:
+		_slot_owner = _sel
+		_slot = -1
+	var sid := _sel
+	var shelf := Stores.view_shelf(c, cur)
+	var filled := 0
+	for pid in shelf:
+		if int(pid) != 0:
+			filled += 1
+	var card := UI.card(Palette.PANEL, 16)
+	_body.add_child(card)
+	var v := UI.vbox(10)
+	card.add_child(v)
+	v.add_child(UI.label("Prateleiras  ·  %d/%d espaços" % [filled, shelf.size()], 28, Palette.ACCENT))
+	v.add_child(UI.wrap("Toque num espaço para escolher qual produto seu fica ali. Produto fora da prateleira vende só %d%% do normal." % int(Stores.OFF_SHELF_MULT * 100.0), 22, Palette.MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for i in shelf.size():
+		var slot := i
+		var pid2 := int(shelf[i])
+		var p: Product = c.get_product(pid2) if pid2 != 0 else null
+		var txt := "%d · vazio" % (i + 1) if p == null else "%d · %s\n%s" % [i + 1, p.pname, Fmt.money(p.price)]
+		var b := UI.button(txt, func(): _slot = slot; _last_sig = "\u0001"; refresh(), "primary" if slot == _slot else "normal", 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	if _slot >= 0 and _slot < shelf.size():
+		var cur_pid := int(shelf[_slot])
+		if cur_pid != 0:
+			var slot_i := _slot
+			v.add_child(UI.button("Retirar do espaço %d" % (_slot + 1), func(): act(Stores.remove(c, sid, slot_i)), "danger", 68))
+		var avail: Array = c.released_products()
+		if avail.is_empty():
+			v.add_child(UI.wrap("Lance um produto para poder abastecer a prateleira.", 22, Palette.MUTED))
+		else:
+			v.add_child(UI.label("Colocar no espaço %d:" % (_slot + 1), 24, Palette.MUTED))
+			for p2 in avail:
+				var prod: Product = p2
+				if int(prod.id) == cur_pid:
+					continue
+				var elsewhere := shelf.has(int(prod.id))
+				var slot_j := _slot
+				var pid3 := int(prod.id)
+				var lab := "%s  ·  %s%s" % [prod.pname, Fmt.money(prod.price), "  (muda de espaço)" if elsewhere else ""]
+				v.add_child(UI.button(lab, func(): act(Stores.place(c, sid, slot_j, pid3)), "normal", 64))
+	var auto := bool(cur.get("auto", true))
+	var hb := UI.hbox(10)
+	v.add_child(hb)
+	hb.add_child(UI.button("Reposição automática: %s" % ("ligada" if auto else "desligada"), func(): act(Stores.set_auto(c, sid, not auto)), "good" if auto else "normal", 64))
 
 func _facade(fid: String) -> void:
 	if _sel != -1:

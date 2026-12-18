@@ -66,6 +66,10 @@ func _opt(key: String, fallback: String) -> String:
 	return str(_design.get(key, fallback))
 
 func _color_of(id: String, fallback: Color) -> Color:
+	return design_color(id, fallback)
+
+## Cor de um design (id da paleta ou "custom:#rrggbb"), usada também pelas miniaturas da loja.
+static func design_color(id: String, fallback: Color) -> Color:
 	if id.begins_with("custom:"):
 		return Color.html(id.substr(7))
 	for c in GameData.designs().colors:

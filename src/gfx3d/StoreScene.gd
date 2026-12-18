@@ -11,21 +11,43 @@ const THEMES := {
 }
 const DIMS := {"kiosk": Vector2(5.0, 4.6), "store": Vector2(8.0, 6.6), "flagship": Vector2(11.0, 8.6)}
 
+const SHELF_W := 1.9
+
+var activity: float = 6.0        # visitantes por minuto (só visual; a economia vive em Stores)
 var _key: String = ""
+var _items: Array = []           # um item por espaço de prateleira ({} = vazio)
+var _slot_pos: Array = []        # posição (x, tábua, z) de cada espaço
+var _blockers: Array = []        # Vector3(x, z, meia-largura): mesas e balcão que os clientes contornam
+var _cust: Array = []
+var _cust_seq: int = 0
+var _spawn_t: float = 1.0
+var _max_cust: int = 3
+var _cx: float = 0.0
+var _cz: float = 0.0
+var _acc: Color = Color.WHITE
 
 func _tick_only(dt: float) -> void:
 	_now += dt
-	for id in workers:
-		(workers[id] as OfficeWorker).tick(dt, _now)
+	for id in workers.keys():
+		var w: OfficeWorker = workers[id]
+		w.tick(dt, _now)
+		if w.flag_gone:
+			_remove(id)
 
 func step(dt: float) -> void:
 	_tick_only(dt)
+	_customers(dt)
 
-func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
-	var key := "%s|%d|%s" % [str(spec), released, str(logo)]
+## `items`: um dicionário por espaço de prateleira — {} (vazio) ou {cat, name, price, color, trim}.
+func show_store(spec: Dictionary, released: int, country_color: Color, items: Array = []) -> void:
+	var key := "%s|%d|%s|%s" % [str(spec), released, str(logo), str(items)]
 	if key == _key or _static_root == null:
 		return
 	_key = key
+	_items = items
+	_slot_pos.clear()
+	_blockers.clear()
+	_cust.clear()
 	for id in workers.keys():
 		(workers[id] as OfficeWorker).queue_free()
 	workers.clear()
@@ -72,25 +94,39 @@ func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
 	L.shaded = false
 	L.position = Vector3(W * 0.5 + 0.25, 1.78, 0.095)
 	_static_root.add_child(L)
-	# prateleiras de produtos na parede do fundo
-	var shelves := {"kiosk": 1, "store": 2, "flagship": 3}[str(spec.size)] as int
+	# prateleiras: cada módulo tem 3 tábuas. As duas de cima têm 2 espaços cada (os produtos que você fabricou);
+	# a de baixo guarda caixas de estoque.
+	_acc = acc
+	var shelves := int(Stores.SHELVES.get(str(spec.size), 1))
 	for k in shelves:
 		var x := W * (float(k) + 0.5) / float(shelves)
-		if str(spec.size) == "kiosk":
-			x = W * 0.5
-		f.box(Vector3(x, 0.7, 0.3), Vector3(minf(2.0, W / float(shelves) - 0.3), 1.4, 0.4), th.shelf, 0.0, 0.1)
+		# fundo do armário contrasta com os aparelhos: escurece prateleiras claras e clareia as escuras
+		var back: Color = th.shelf.darkened(0.5) if th.shelf.get_luminance() > 0.45 else th.shelf.lightened(0.14)
+		f.box(Vector3(x, 0.75, 0.3), Vector3(2.0, 1.5, 0.4), back, 0.0, 0.1)
 		for r in 3:
-			f.box(Vector3(x, 0.3 + float(r) * 0.4, 0.5), Vector3(minf(1.9, W / float(shelves) - 0.4), 0.03, 0.34), th.shelf.darkened(0.25), 0.0, 0.0)
-			for d in 4:
-				var dx := x - 0.7 + float(d) * 0.46
-				if dx > x + minf(1.9, W / float(shelves) - 0.4) * 0.5:
+			var by := 0.3 + float(r) * 0.42
+			f.box(Vector3(x, by, 0.5), Vector3(SHELF_W, 0.03, 0.34), th.shelf, 0.0, 0.0)
+			if r == 0:
+				for d in 4:
+					e.box(Vector3(x - 0.7 + float(d) * 0.46, by + 0.115, 0.515), Vector3(0.28, 0.2, 0.2), th.shelf.darkened(0.12 + 0.05 * float(d % 2)), 0.0, 0.08)
+					e.box(Vector3(x - 0.7 + float(d) * 0.46, by + 0.115, 0.616), Vector3(0.12, 0.04, 0.005), acc, 0.0, 0.0)
+				continue
+			for h in 2:
+				var i := k * Stores.SLOTS_PER_SHELF + (r - 1) * 2 + h
+				var sx := x + (float(h) - 0.5) * SHELF_W * 0.5
+				_slot_pos.append(Vector3(sx, by, 0.52))
+				var it: Dictionary = _items[i] if i < _items.size() and _items[i] is Dictionary else {}
+				if it.is_empty():
+					f.box(Vector3(sx, by + 0.0165, 0.52), Vector3(0.84, 0.003, 0.28), back.darkened(0.35), 0.0, 0.0)
 					continue
-				e.box(Vector3(dx, 0.4 + float(r) * 0.4, 0.515), Vector3(0.16, 0.2, 0.02), acc if (d + r + k) % 2 == 0 else Color("5aa9ff"), 0.0, 0.0)
+				_mini(f, e, str(it.get("cat", "phone")), Vector3(sx, by + 0.015, 0.52), it.get("color", Color("5d6472")), it.get("trim", Color("cfd4de")), acc)
+				e.box(Vector3(sx, by - 0.002, 0.672), Vector3(0.7, 0.014, 0.008), acc, 0.0, 0.0)
 	# mesas de demonstração
 	var tables := {"kiosk": 0, "store": 1, "flagship": 2}[str(spec.size)] as int
 	for k in tables:
 		var tx := W * (0.3 + 0.4 * float(k)) if tables == 2 else W * 0.35
 		var tz := D * 0.5
+		_blockers.append(Vector3(tx, tz, 1.1))
 		f.box(Vector3(tx, 0.42, tz), Vector3(1.6, 0.06, 0.8), Color("e9ecf2"), 0.0, 0.0)
 		f.box(Vector3(tx, 0.2, tz), Vector3(1.4, 0.4, 0.6), th.sign.lightened(0.1), 0.0, 0.1)
 		for d in 3:
@@ -99,6 +135,9 @@ func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
 	# balcão do caixa
 	var cx := W - 1.7
 	var cz := D * 0.42
+	_cx = cx
+	_cz = cz
+	_blockers.append(Vector3(cx, cz, 1.3))
 	f.box(Vector3(cx, 0.3, cz), Vector3(2.0, 0.6, 0.6), th.sign.lightened(0.08), 0.0, 0.1)
 	f.box(Vector3(cx, 0.62, cz), Vector3(2.08, 0.05, 0.68), th.shelf, 0.0, 0.0)
 	e.box(Vector3(cx, 0.3, cz + 0.305), Vector3(1.4, 0.18, 0.01), acc, 0.0, 0.0)
@@ -130,12 +169,199 @@ func show_store(spec: Dictionary, released: int, country_color: Color) -> void:
 	for i in staff:
 		var w := _person(7000 + i, "programmer" if i % 2 == 0 else "designer", "Vendedor")
 		w.place_standing(Vector3(cx - 0.8 + float(i % 3) * 0.8, 0, cz - 0.65 - float(i / 3) * 0.7), PI)
-	var cust := {"kiosk": 1, "store": 2, "flagship": 4}[str(spec.size)] as int
-	for i in cust:
-		var w := _person(8000 + i * 5, "engineer" if i % 2 == 0 else "researcher", "Cliente")
-		var cxp := 1.2 + float(i) * 1.15 if str(spec.size) != "kiosk" else W * 0.4
-		w.place_standing(Vector3(cxp, 0, D * 0.62 + float(i % 2) * 0.7), PI + 0.4 * float(i % 3 - 1))
+	_max_cust = {"kiosk": 2, "store": 4, "flagship": 6}[str(spec.size)] as int
+	_spawn_t = 0.6
+	for i in (2 if str(spec.size) == "flagship" else 1):
+		_spawn_customer(true)
 	_fit()
+
+# ───────────── produtos em miniatura ─────────────
+
+## Aparelho em miniatura montado nas malhas da loja, ampliado (K) para ler bem de longe. Cor e acabamento
+## vêm do design do jogador.
+const K := 1.45
+
+func _mb(f: MeshBuilder, p: Vector3, off: Vector3, size: Vector3, col: Color, ao: float = 0.1, pitch: float = 0.0) -> void:
+	f.box(p + off * K, size * K, col, 0.0, ao, pitch)
+
+func _mini(f: MeshBuilder, e: MeshBuilder, cat: String, p: Vector3, body: Color, trim: Color, acc: Color) -> void:
+	var dark := Color("141824")
+	var scr := Color("3c74c4")
+	match cat:
+		"laptop":
+			_mb(f, p, Vector3(0, 0.01, 0.02), Vector3(0.34, 0.02, 0.24), body)
+			_mb(f, p, Vector3(0, 0.0215, 0.045), Vector3(0.28, 0.002, 0.12), dark, 0.0)
+			_mb(f, p, Vector3(0, 0.113, -0.112), Vector3(0.34, 0.2, 0.012), body, 0.1, -0.2)
+			_mb(e, p, Vector3(0, 0.1145, -0.104), Vector3(0.31, 0.175, 0.004), scr, 0.0, -0.2)
+		"watch":
+			for d in 2:
+				var x := (float(d) - 0.5) * 0.4
+				f.prism(p + Vector3(x, 0.035, 0.0) * K, 0.036 * K, 0.07 * K, 10, trim.darkened(0.25))
+				_mb(f, p, Vector3(x, 0.105, 0.0), Vector3(0.062, 0.07, 0.028), body)
+				_mb(e, p, Vector3(x, 0.105, 0.0145), Vector3(0.05, 0.058, 0.003), scr, 0.0)
+		"console":
+			_mb(f, p, Vector3(0, 0.045, 0), Vector3(0.34, 0.09, 0.2), body)
+			_mb(f, p, Vector3(-0.205, 0.05, 0), Vector3(0.07, 0.1, 0.2), dark)
+			_mb(f, p, Vector3(0.205, 0.05, 0), Vector3(0.07, 0.1, 0.2), dark)
+			_mb(e, p, Vector3(0, 0.0915, 0.04), Vector3(0.22, 0.002, 0.012), acc, 0.0)
+		_:
+			for d in 2:
+				var x := (float(d) - 0.5) * 0.34
+				_mb(f, p, Vector3(x, 0.085, -0.01), Vector3(0.082, 0.17, 0.012), body, 0.1, -0.22)
+				_mb(e, p, Vector3(x, 0.0867, -0.0022), Vector3(0.07, 0.15, 0.004), scr, 0.0, -0.22)
+
+# ───────────── clientes ─────────────
+
+func _lane(x: float) -> float:
+	var lx := clampf(x, 0.7, room_w - 0.7)
+	for b in _blockers:
+		var bb: Vector3 = b
+		if absf(lx - bb.x) < bb.z:
+			lx = bb.x + bb.z if lx >= bb.x else bb.x - bb.z
+	return clampf(lx, 0.6, room_w - 0.6)
+
+func _aisle_z() -> float:
+	return room_d * 0.78
+
+func _door_in() -> Vector3:
+	return Vector3(room_w * 0.5, 0.0, room_d - 0.6)
+
+func _route_in(start: Vector3, browse: Vector3) -> Array:
+	var lx := _lane(browse.x)
+	var r: Array = [start]
+	if start.z > room_d - 0.3:
+		r.append(_door_in())
+	r.append(Vector3(lx, 0.0, _aisle_z()))
+	r.append(Vector3(lx, 0.0, browse.z))
+	r.append(browse)
+	return r
+
+func _counter_point() -> Vector3:
+	return Vector3(_cx - 0.4, 0.0, _cz + 0.8)
+
+func _route_to_counter(pos: Vector3) -> Array:
+	var lx := _lane(pos.x)
+	var r: Array = [pos]
+	if absf(lx - pos.x) > 0.05:
+		r.append(Vector3(lx, 0.0, pos.z))
+	r.append(Vector3(lx, 0.0, _aisle_z()))
+	var cp := _counter_point()
+	r.append(Vector3(cp.x, 0.0, _aisle_z()))
+	r.append(cp)
+	return r
+
+func _route_out(pos: Vector3) -> Array:
+	var lx := _lane(pos.x)
+	var r: Array = [pos]
+	if pos.z < _aisle_z() - 0.2:
+		if absf(lx - pos.x) > 0.05:
+			r.append(Vector3(lx, 0.0, pos.z))
+		r.append(Vector3(lx, 0.0, _aisle_z()))
+	r.append(_door_in())
+	r.append(Vector3(room_w * 0.5, 0.0, room_d + 1.8))
+	return r
+
+func _spawn_customer(inside: bool) -> void:
+	if _slot_pos.is_empty():
+		return
+	_cust_seq += 1
+	var profs := ["engineer", "designer", "researcher", "programmer"]
+	var w := _person(8000 + _cust_seq, profs[_cust_seq % 4], "Cliente")
+	var occupied: Array = []
+	for i in _slot_pos.size():
+		if i < _items.size() and _items[i] is Dictionary and not (_items[i] as Dictionary).is_empty():
+			occupied.append(i)
+	var slot := randi() % _slot_pos.size()
+	var buy := false
+	if not occupied.is_empty():
+		slot = int(occupied[randi() % occupied.size()])
+		buy = randf() < 0.75
+	var sp: Vector3 = _slot_pos[slot]
+	var browse := Vector3(sp.x, 0.0, 1.25)
+	var start := Vector3(room_w * 0.5 + randf_range(-0.5, 0.5), 0.0, room_d + 1.8)
+	if inside:
+		start = Vector3(_lane(randf_range(1.0, room_w - 1.0)), 0.0, _aisle_z())
+	w.place_standing(start, PI)
+	w.go_stand(_route_in(start, browse), 0.0)
+	_cust.append({"w": w, "stage": "in", "t": 0.0, "slot": slot, "buy": buy})
+
+func _customers(dt: float) -> void:
+	if _static_root == null or _slot_pos.is_empty():
+		return
+	_spawn_t -= dt
+	if _spawn_t <= 0.0:
+		_spawn_t = randf_range(0.6, 1.4) * 60.0 / maxf(activity, 1.0)
+		if _cust.size() < _max_cust:
+			_spawn_customer(false)
+	var keep: Array = []
+	for cu in _cust:
+		var w: OfficeWorker = cu.w
+		if not is_instance_valid(w) or not workers.has(w.emp_id):
+			continue
+		match str(cu.stage):
+			"in":
+				if w.mode == "stand":
+					cu.stage = "browse"
+					cu.t = randf_range(2.5, 5.0)
+			"browse":
+				cu.t = float(cu.t) - dt
+				if float(cu.t) <= 0.0:
+					if bool(cu.buy):
+						cu.stage = "to_pay"
+						w.go_stand(_route_to_counter(w.position), 0.0)
+					else:
+						_leave(cu)
+			"to_pay":
+				if w.mode == "stand":
+					cu.stage = "pay"
+					cu.t = 1.8
+			"pay":
+				cu.t = float(cu.t) - dt
+				if float(cu.t) <= 0.0:
+					_sale_popup(int(cu.slot))
+					_give_bag(w)
+					_leave(cu)
+		keep.append(cu)
+	_cust = keep
+
+func _leave(cu: Dictionary) -> void:
+	var w: OfficeWorker = cu.w
+	cu.stage = "out"
+	w.go_path(_route_out(w.position), "leave")
+
+func _give_bag(w: OfficeWorker) -> void:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.15, 0.19, 0.08)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = _acc
+	mat.roughness = 0.6
+	m.material_override = mat
+	m.position = Vector3(0.27, 0.38, 0.0)
+	w.add_child(m)
+
+func _sale_popup(slot: int) -> void:
+	var it: Dictionary = _items[slot] if slot < _items.size() and _items[slot] is Dictionary else {}
+	if it.is_empty():
+		return
+	var lb := Label3D.new()
+	lb.text = "+ %s" % Fmt.money(float(it.get("price", 0.0)))
+	lb.font_size = 64
+	lb.pixel_size = 0.0034
+	lb.outline_size = 12
+	lb.outline_modulate = Color(0.05, 0.05, 0.1, 0.95)
+	lb.modulate = Color("ffd166")
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.no_depth_test = true
+	lb.shaded = false
+	lb.position = Vector3(_cx, 1.25, _cz + 0.6)
+	_world.add_child(lb)
+	var tw := lb.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lb, "position:y", 1.95, 1.6).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lb, "modulate:a", 0.0, 1.0).set_delay(0.7)
+	tw.chain().tween_callback(lb.queue_free)
 
 func _person(id: int, prof: String, nm: String) -> OfficeWorker:
 	var w := OfficeWorker.new()

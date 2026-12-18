@@ -338,6 +338,12 @@ func _start(route: Array, then: String) -> void:
 	else:
 		mode = "walking"
 
+## Rota até um ponto onde fica em pé e parado (clientes da loja); `mode` vira "stand" ao chegar.
+func go_stand(route: Array, yaw: float) -> void:
+	spot = {"yaw": yaw}
+	kind = "walk"
+	_start(route, "stand")
+
 ## Em pé parado (vendedores e clientes da loja).
 func place_standing(pos: Vector3, yaw: float) -> void:
 	position = pos
@@ -440,6 +446,9 @@ func _arrive() -> void:
 			yaw_target = float(seat.yaw)
 			rotation.y = yaw_target
 			mode = "sitting_down"
+		"stand":
+			yaw_target = float(spot.get("yaw", yaw_target))
+			mode = "stand"
 		"leave":
 			mode = "gone"
 			flag_gone = true
