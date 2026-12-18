@@ -495,7 +495,7 @@ func team_factor() -> float:
 	var n := 0
 	for prof in ["engineer", "programmer"]:
 		for e in staff_of(prof):
-			sum += float(e.craft)
+			sum += float(e.craft) * e.productivity_factor()
 			n += 1
 	if n == 0:
 		return 0.75
@@ -504,7 +504,7 @@ func team_factor() -> float:
 func design_bonus() -> float:
 	var b := effect("design_bonus")
 	for e in staff_of("designer"):
-		b += 0.03 * float(e.insight) / 50.0
+		b += 0.03 * float(e.insight) / 50.0 * e.productivity_factor()
 	return minf(b, 0.5)
 
 ## Estimativa mostrada ao jogador antes de iniciar (sem o fator sorte).
