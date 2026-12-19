@@ -414,14 +414,23 @@ func test_exploded_view() -> void:
 	var specs := {"battery": 80, "camera": 99, "display": 70}
 	x.build(specs, {"w": 5, "h": 5, "parts": {"battery": "poly"}})
 	x.set_explode(1.0)
-	ok(x._layers.size() == 5 and x._labels.size() == 5, "visão técnica tem 5 camadas com etiqueta")
+	ok(x._layers.size() == 5 and x._callouts.size() >= 10, "visão técnica tem 5 camadas e %d legendas ligadas às peças" % x._callouts.size())
 	var zs: Array = []
 	for L in x._layers:
 		zs.append((L.node as Node3D).position.z)
 	ok(zs[0] < zs[1] and zs[1] < zs[2] and zs[2] < zs[3] and zs[3] < zs[4], "camadas se afastam em ordem (traseira → tela)")
 	x.set_explode(0.0)
 	ok(absf((x._layers[4].node as Node3D).position.z - (x._layers[0].node as Node3D).position.z) < 0.1, "montado: camadas coladas")
-	ok((x._labels[2] as Label3D).text.contains("Li-polímero") or (x._labels[2] as Label3D).text.contains("polímero"), "etiqueta da bateria mostra a peça escolhida")
+	var bat_sub := ""
+	for c in x._callouts:
+		if str(c.text) == "Bateria":
+			bat_sub = str(c.sub)
+	ok(bat_sub.contains("polímero"), "legenda da bateria mostra a peça escolhida (%s)" % bat_sub)
+	var names := []
+	for c in x._callouts:
+		names.append(str(c.text))
+	for need in ["Antenas", "Conector USB-C", "Motor tátil", "Alto-falante", "Carga sem fio", "Processador", "Tela", "Traseira"]:
+		ok(names.has(need), "legenda '%s' existe" % need)
 	x.free()
 	var v := DeviceViewer.new()
 	add_child(v)

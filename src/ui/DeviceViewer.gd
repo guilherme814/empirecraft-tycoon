@@ -15,6 +15,7 @@ var _internals: bool = false     # visão técnica ligada
 var _e: float = 0.0              # 0 = montado, 1 = explodido (anima)
 var _cat_now: String = "phone"
 var _tech_btn: Button
+var _callouts: CalloutLayer
 var _cam_base: Vector3 = Vector3(0, 0.15, 4.0)
 var _shadow: MeshInstance3D
 var _sweep: OmniLight3D
@@ -161,6 +162,8 @@ func _ready() -> void:
 	_pivot.add_child(_exploded)
 	_place_camera("phone")
 	gui_input.connect(_on_gui_input)
+	_callouts = CalloutLayer.new()
+	add_child(_callouts)
 	_tech_btn = UI.button("Visão técnica", _toggle_internals, "normal", 64, 280)
 	_tech_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_tech_btn.offset_left = -300.0
@@ -217,6 +220,10 @@ func _process(delta: float) -> void:
 		_ring.scale = Vector3(k, k, k)
 	if _idle > 0.0:
 		_idle -= delta
+	elif _e > 0.3:
+		# visão técnica: para de girar e se acomoda num ângulo em que as legendas leem bem
+		_yaw = lerp_angle(_yaw, 1.0, minf(1.0, delta * 2.5))
+		_pitch = lerpf(_pitch, 0.3, minf(1.0, delta * 2.5))
 	elif spin_speed != 0.0:
 		_yaw += delta * spin_speed
 	var target := 1.0 if _internals else 0.0
@@ -229,6 +236,15 @@ func _process(delta: float) -> void:
 		if _tech_btn != null:
 			_tech_btn.text = "Ver aparelho" if _internals else "Visão técnica"
 	_pivot.rotation = Vector3(_pitch + 0.22 * _e, _yaw, 0)
+	if _callouts != null:
+		var a := _exploded.callout_alpha() if _exploded.visible else 0.0
+		_callouts.alpha = a
+		if a > 0.01:
+			_callouts.data = _exploded.callout_points(_cam)
+			_callouts.queue_redraw()
+		elif not _callouts.data.is_empty():
+			_callouts.data = []
+			_callouts.queue_redraw()
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
