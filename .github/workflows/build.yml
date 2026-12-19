@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: 4.2.1
-  GODOT_BIN: ${{ github.workspace }}/godot/Godot_v4.2.1-stable_linux.x86_64
+  GODOT_VERSION: 4.8
+  GODOT_BIN: ${{ github.workspace }}/godot/Godot_v4.8-stable_linux.x86_64
 
 jobs:
   test:
@@ -73,7 +73,7 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools build-tools;34.0.0 platforms;android-34"
+          packages: "platform-tools build-tools;34.0.0 build-tools;35.0.1 platforms;android-34 platforms;android-35"
 
       - name: Baixar Godot e templates de exportação
         run: |
@@ -89,18 +89,21 @@ jobs:
       - name: Aceitar licenças do SDK
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" >/dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.1" "platform-tools" >/dev/null
 
       - name: Configurar Godot para Android
         run: |
           mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.tres <<SETTINGS
+          # O nome do arquivo de configuração muda por versão do Godot; gravamos os dois para garantir.
+          for f in editor_settings-4.tres editor_settings-4.8.tres; do
+          cat > ~/.config/godot/$f <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "${ANDROID_HOME}"
           export/android/java_sdk_path = "${JAVA_HOME}"
           SETTINGS
+          done
           # Keystore de debug gerada na hora (APK instalável; para a Play Store use uma keystore sua em Secrets).
           keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
             -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
