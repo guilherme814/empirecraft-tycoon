@@ -32,6 +32,7 @@ func _initialize() -> void:
 	test_rival_reactions()
 	test_store_country_summary()
 	test_store_shelves()
+	test_store_wall()
 	test_logistics()
 	test_tutorial()
 	test_device_variants()
@@ -674,6 +675,32 @@ func test_store_country_summary() -> void:
 	for e in sm:
 		n += int(e.count)
 	check(sm.size() == 2 and n == 3, "resumo agrupa por país (3 lojas em 2 países)")
+
+func test_store_wall() -> void:
+	var rp := _released_company(78)
+	var c: Company = rp[0]
+	c.reputation = 60.0
+	c.money = 5000000.0
+	check(Stores.open(c, Stores.default_spec("br")).ok, "abre loja para testar revestimento")
+	var s: Dictionary = c.stores[0]
+	check(str(s.get("wall", "")) == "", "loja nova usa a parede padrão")
+	check(Stores.set_wall(c, int(s.id), "marble").ok and str(s.wall) == "marble", "escolhe mármore")
+	var money := c.money
+	check(c.money == money, "trocar a parede não cobra nada")
+	check(not Stores.set_wall(c, int(s.id), "xyz").ok and str(s.wall) == "marble", "revestimento inválido é recusado")
+	check(not Stores.set_wall(c, 99999, "wood").ok, "loja inexistente é recusada")
+	var back := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	check(str(back.stores[0].wall) == "marble", "revestimento sobrevive ao salvar e carregar")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+	d.stores[0]["wall"] = "../../hack"
+	check(str(Company.from_dict(d).stores[0].wall) == "", "valor estranho no save vira parede padrão")
+	var d2: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+	d2.stores[0].erase("wall")
+	check(str(Company.from_dict(d2).stores[0].wall) == "", "save antigo sem o campo abre com parede padrão")
+	for w in Stores.WALLS:
+		if str(w.id) != "":
+			check(ResourceLoader.exists("res://assets/textures/walls/%s.png" % str(w.id)), "textura de %s existe" % str(w.id))
+
 
 func test_store_shelves() -> void:
 	var rp := _released_company(77)

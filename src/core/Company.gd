@@ -1581,6 +1581,7 @@ static func from_dict(d: Dictionary) -> Company:
 				sh.append(int(v))
 			st["shelf"] = sh
 		st["auto"] = bool(st.get("auto", true))
+		st["wall"] = str(st.get("wall", "")) if Stores.wall_ok(str(st.get("wall", ""))) else ""
 		c.stores.append(st)
 	c.game_over = bool(d.get("game_over", false))
 	c.sandbox = bool(d.get("sandbox", false))

@@ -60,31 +60,42 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 	var bright := clampf((lum - 0.18) / 0.4, 0.0, 1.0)
 	_env.tonemap_exposure = lerpf(1.05, 0.5, bright)
 	_env.ambient_light_energy = lerpf(0.82, 0.5, bright)
+	_apply_glow(bright)
 	var dim: Vector2 = DIMS.get(str(spec.size), DIMS.kiosk)
 	var W := dim.x
 	var D := dim.y
 	room_w = W
 	room_d = D
 	var f := MeshBuilder.new()
+	var fl := MeshBuilder.new()   # piso polido (material próprio)
+	var wl := MeshBuilder.new()   # paredes com textura (quando a loja escolhe um revestimento)
+	var wall_id := str(spec.get("wall", ""))
 	var e := MeshBuilder.new()
 	var g := MeshBuilder.new()
 	var acc: Color = th.accent
 	# laje, piso xadrez e faixa com a cor do país
 	f.box(Vector3(W * 0.5, -0.2, D * 0.5), Vector3(W + 0.44, 0.34, D + 0.44), Color("171c2e"), 0.0, 0.0)
+	# piso polido: base escura (junta) e ladrilhos um pouco menores por cima
+	fl.box(Vector3(W * 0.5, -0.006, D * 0.5), Vector3(W, 0.008, D), th.floor_a.darkened(0.45), 0.0, 0.0)
 	var t := 1.0
 	for i in int(ceil(W / t)):
 		for j in int(ceil(D / t)):
 			var w := minf(t, W - float(i) * t)
 			var d := minf(t, D - float(j) * t)
-			f.box(Vector3(float(i) * t + w * 0.5, -0.004, float(j) * t + d * 0.5), Vector3(w, 0.008, d), th.floor_a if (i + j) % 2 == 0 else th.floor_b, 0.0, 0.0)
+			fl.box(Vector3(float(i) * t + w * 0.5, -0.001, float(j) * t + d * 0.5), Vector3(w - 0.025, 0.008, d - 0.025), th.floor_a if (i + j) % 2 == 0 else th.floor_b, 0.0, 0.0)
 	e.box(Vector3(W * 0.5, 0.03, D + 0.1), Vector3(W + 0.44, 0.05, 0.06), country_color, 0.0, 0.0)
 	e.box(Vector3(W + 0.1, 0.03, D * 0.5), Vector3(0.06, 0.05, D + 0.44), country_color, 0.0, 0.0)
 	# paredes (fundo e lateral) com vitrine de vidro na lateral
 	var H := 2.1
-	f.box(Vector3(W * 0.5, H * 0.5, -0.11), Vector3(W + 0.22, H, 0.22), th.wall, 0.0, 0.05)
-	f.box(Vector3(-0.11, H * 0.5, D * 0.5), Vector3(0.22, H, D + 0.22), th.wall, 0.0, 0.05)
+	var wb: MeshBuilder = wl if wall_id != "" else f
+	var wcol: Color = Color(0.86, 0.86, 0.88) if wall_id != "" else th.wall
+	wb.box(Vector3(W * 0.5, H * 0.5, -0.11), Vector3(W + 0.22, H, 0.22), wcol, 0.0, 0.05)
+	wb.box(Vector3(-0.11, H * 0.5, D * 0.5), Vector3(0.22, H, D + 0.22), wcol, 0.0, 0.05)
 	f.box(Vector3(-0.11, 0.3, D * 0.5), Vector3(0.24, 0.6, D), th.wall.darkened(0.15), 0.0, 0.0)
 	g.box(Vector3(-0.02, 1.25, D * 0.5), Vector3(0.05, 1.3, D - 0.8), Color(0.62, 0.8, 1.0, 0.22), 0.0, 0.0)
+	# faixas de LED no alto das paredes (acendem com o brilho nos perfis Equilibrado e Alto)
+	e.box(Vector3(W * 0.5, H - 0.05, 0.03), Vector3(W - 0.2, 0.035, 0.04), acc.lightened(0.25), 0.0, 0.0)
+	e.box(Vector3(0.03, H - 0.05, D * 0.5), Vector3(0.04, 0.035, D - 0.2), acc.lightened(0.25), 0.0, 0.0)
 	# letreiro com o logotipo da empresa
 	var sw := minf(W - 0.8, 4.2)
 	var c1 := Color(str(logo.c1))
@@ -108,6 +119,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		# fundo do armário contrasta com os aparelhos: escurece prateleiras claras e clareia as escuras
 		var back: Color = th.shelf.darkened(0.5) if th.shelf.get_luminance() > 0.45 else th.shelf.lightened(0.14)
 		f.box(Vector3(x, 0.75, 0.3), Vector3(2.0, 1.5, 0.4), back, 0.0, 0.1)
+		e.box(Vector3(x, 1.52, 0.52), Vector3(1.9, 0.025, 0.03), acc.lightened(0.3), 0.0, 0.0)
 		for r in 3:
 			var by := 0.3 + float(r) * 0.42
 			f.box(Vector3(x, by, 0.5), Vector3(SHELF_W, 0.03, 0.34), th.shelf, 0.0, 0.0)
@@ -152,7 +164,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		_store_plant(f, pos)
 	f.box(Vector3(W * 0.5, 0.02, D - 0.4), Vector3(1.4, 0.02, 0.6), th.sign, 0.0, 0.0)
 	f.box(Vector3(W * 0.5, 0.032, D - 0.4), Vector3(1.2, 0.01, 0.4), acc, 0.0, 0.0)
-	for pair in [[f, "lit"], [e, "emissive"], [g, "glass"]]:
+	for pair in [[f, "lit"], [fl, "floor"], [e, "emissive"], [g, "glass"]]:
 		var b: MeshBuilder = pair[0]
 		if b.is_empty():
 			continue
@@ -161,14 +173,21 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		mi.material_override = MeshBuilder.material(pair[1])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (pair[1] == "lit" and Saves.gfx != "eco") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_static_root.add_child(mi)
+	if not wl.is_empty():
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = wl.build()
+		wmi.material_override = _wall_material(wall_id)
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Saves.gfx != "eco" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_static_root.add_child(wmi)
 	_add_ground()
 	_add_dust()
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(W * 0.5, 1.8, D * 0.5)
 	lamp.light_color = Color("ffe2b8")
-	lamp.light_energy = 0.8
+	lamp.light_energy = 0.8 if Saves.gfx == "eco" else 0.5
 	lamp.omni_range = maxf(W, D)
 	_static_root.add_child(lamp)
+	_add_spots(W, D, tables, cx, cz)
 	# equipe atrás do balcão e clientes
 	var staff := int(spec.staff)
 	for i in staff:
@@ -179,6 +198,56 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 	for i in (2 if str(spec.size) == "flagship" else 1):
 		_spawn_customer(true)
 	_fit()
+
+static var _wall_mats: Dictionary = {}
+
+## Material de parede com a textura repetida por coordenadas do mundo (triplanar): sem precisar de UV nas caixas.
+static func _wall_material(id: String) -> StandardMaterial3D:
+	if _wall_mats.has(id):
+		return _wall_mats[id]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	var path := "res://assets/textures/walls/%s.png" % id
+	if ResourceLoader.exists(path):
+		m.albedo_texture = load(path)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	m.roughness = 0.7
+	m.metallic_specular = 0.3
+	_wall_mats[id] = m
+	return m
+
+## Poças de luz sobre as mesas e o balcão (só nos perfis Equilibrado e Alto).
+func _add_spots(W: float, D: float, tables: int, cx: float, cz: float) -> void:
+	if Saves.gfx == "eco":
+		return
+	var pts: Array = [Vector3(cx, 0, cz)]
+	for k in tables:
+		pts.append(Vector3(W * (0.3 + 0.4 * float(k)) if tables == 2 else W * 0.35, 0, D * 0.5))
+	var limit := 2 if Saves.gfx == "bal" else 4
+	for i in mini(pts.size(), limit):
+		var sp := SpotLight3D.new()
+		sp.position = pts[i] + Vector3(0, 3.2, 0.2)
+		sp.rotation_degrees = Vector3(-90, 0, 0)
+		sp.light_color = Color("fff0d8")
+		sp.light_energy = 1.7
+		sp.spot_range = 5.5
+		sp.spot_angle = 42.0
+		sp.spot_angle_attenuation = 1.4
+		_static_root.add_child(sp)
+
+## Brilho seletivo: só o que é luz de verdade (LEDs, letreiros, telas) cria halo. Fachadas claras recebem limiar mais alto.
+func _apply_glow(bright: float) -> void:
+	var on := Saves.gfx != "eco"
+	_env.glow_enabled = on
+	if not on:
+		return
+	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	_env.glow_intensity = 0.7 if Saves.gfx == "high" else 0.55
+	_env.glow_strength = 0.9
+	_env.glow_bloom = 0.0
+	_env.glow_hdr_threshold = lerpf(0.85, 0.97, bright)
 
 # ───────────── produtos em miniatura ─────────────
 

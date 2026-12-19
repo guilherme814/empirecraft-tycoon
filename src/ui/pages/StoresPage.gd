@@ -40,7 +40,7 @@ func signature() -> String:
 	parts.append(_slot)
 	parts.append(c.released_products().size())
 	for s in c.stores:
-		parts.append("%d%s%d%s%s%s" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("shelf", [])), s.get("auto", true)])
+		parts.append("%d%s%d%s%s%s%s" % [s.id, s.facade, s.staff, int(s.units) / 200, str(s.get("shelf", [])), s.get("auto", true), s.get("wall", "")])
 	return str(parts)
 
 func _cur() -> Dictionary:
@@ -117,6 +117,20 @@ func rebuild() -> void:
 	for k in GameData.stores().facades:
 		var fid: String = k.id
 		fc.add_child(UI.button(str(k.name), func(): _facade(fid), "primary" if fid == str(cur.facade) else "normal", 60))
+	if editing:
+		v.add_child(UI.label("Parede de fundo", 24, Palette.MUTED))
+		var wc := HFlowContainer.new()
+		wc.add_theme_constant_override("h_separation", 8)
+		wc.add_theme_constant_override("v_separation", 8)
+		v.add_child(wc)
+		for wd in Stores.WALLS:
+			var wid: String = wd.id
+			var wb := UI.button(str(wd.name), func(): act(Stores.set_wall(c, _sel, wid)), "primary" if wid == str(cur.get("wall", "")) else "normal", 64)
+			if wid != "":
+				wb.icon = load("res://assets/textures/walls/%s.png" % wid)
+				wb.expand_icon = true
+				wb.add_theme_constant_override("icon_max_width", 40)
+			wc.add_child(wb)
 	var size := GameData.store_opt("sizes", str(cur.size))
 	v.add_child(UI.stepper("Equipe", "%d / %d" % [int(cur.staff), int(size.max_staff)],
 		func(): _staff(-1), func(): _staff(1), int(cur.staff) > 1, int(cur.staff) < int(size.max_staff), 160))

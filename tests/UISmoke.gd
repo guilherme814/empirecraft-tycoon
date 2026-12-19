@@ -447,6 +447,12 @@ func test_store_live() -> void:
 	sc.activity = 12.0
 	sc.show_store(spec, 4, Color.RED, items)
 	ok(sc._slot_pos.size() == 8, "loja média tem 8 espaços de prateleira (%d)" % sc._slot_pos.size())
+	for wid in ["marble", "wood", "concrete", "panel", "slats", ""]:
+		var sp2 := spec.duplicate()
+		sp2["wall"] = wid
+		sc.show_store(sp2, 4, Color.RED, items)
+		ok(sc._static_root.get_child_count() > 5, "loja monta com a parede '%s'" % wid)
+	sc.show_store(spec, 4, Color.RED, items)
 	var seen_pay := false
 	var max_c := 0
 	var ever := {}

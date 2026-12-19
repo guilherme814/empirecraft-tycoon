@@ -555,6 +555,7 @@ func _build_static() -> void:
 
 ## Chão de fundo: um halo azulado sob o prédio, para o escritório "flutuar" com sombra e não no vazio.
 func _add_ground() -> void:
+	_add_backdrop()
 	var q := QuadMesh.new()
 	var span := maxf(room_w, room_d) * 2.6
 	q.size = Vector2(span, span)
@@ -578,6 +579,47 @@ func _add_ground() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation_degrees = Vector3(-90, 0, 0)
 	mi.position = Vector3(room_w * 0.5, -0.4, room_d * 0.5)
+	_static_root.add_child(mi)
+
+## Ponto redondo e macio (centro opaco, borda transparente): evita partículas quadradas.
+static var _dot: GradientTexture2D = null
+static func _soft_dot() -> GradientTexture2D:
+	if _dot == null:
+		var gr := Gradient.new()
+		gr.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		gr.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+		_dot = GradientTexture2D.new()
+		_dot.gradient = gr
+		_dot.fill = GradientTexture2D.FILL_RADIAL
+		_dot.fill_from = Vector2(0.5, 0.5)
+		_dot.fill_to = Vector2(1.0, 0.5)
+		_dot.width = 64
+		_dot.height = 64
+	return _dot
+
+## Fundo em degradê vertical atrás da cena (a câmera é ortográfica, então um painel distante vale por um céu).
+func _add_backdrop() -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(260, 260)
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	gr.colors = PackedColorArray([Color(0.11, 0.14, 0.32), Color(0.06, 0.08, 0.19), Color(0.03, 0.04, 0.10)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_LINEAR
+	gt.fill_from = Vector2(0.5, 0.0)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 4
+	gt.height = 256
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = gt
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.basis = _cam.basis
+	mi.position = Vector3(room_w * 0.5, 0.0, room_d * 0.5) - _cam.basis.z * 120.0
 	_static_root.add_child(mi)
 
 ## Partículas de poeira que flutuam na luz: dão profundidade e vida ao ambiente.
@@ -604,7 +646,8 @@ func _add_dust() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_color = Color(1.0, 0.93, 0.78, 0.35)
+	m.albedo_color = Color(1.0, 0.93, 0.78, 0.55)
+	m.albedo_texture = _soft_dot()
 	qm.material = m
 	p.mesh = qm
 	_static_root.add_child(p)

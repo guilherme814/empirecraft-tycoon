@@ -97,6 +97,31 @@ static func remove(c: Company, id: int, slot: int) -> Dictionary:
 	var p: Product = c.get_product(pid)
 	return c._ok("%s saiu da prateleira" % (p.pname if p != null else "Produto"))
 
+## Revestimento da parede de fundo: "" mantém a cor da fachada. É só visual e grátis.
+const WALLS := [
+	{"id": "", "name": "Padrão"},
+	{"id": "marble", "name": "Mármore"},
+	{"id": "wood", "name": "Madeira"},
+	{"id": "concrete", "name": "Concreto"},
+	{"id": "panel", "name": "Painel"},
+	{"id": "slats", "name": "Ripado"},
+]
+
+static func wall_ok(id: String) -> bool:
+	for w in WALLS:
+		if str(w.id) == id:
+			return true
+	return false
+
+static func set_wall(c: Company, id: int, wall: String) -> Dictionary:
+	var s: Variant = get_store(c, id)
+	if s == null:
+		return c._fail("Loja não encontrada")
+	if not wall_ok(wall):
+		return c._fail("Revestimento desconhecido")
+	s["wall"] = wall
+	return c._ok("Parede atualizada")
+
 static func set_auto(c: Company, id: int, on: bool) -> Dictionary:
 	var s: Variant = get_store(c, id)
 	if s == null:

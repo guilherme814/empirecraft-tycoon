@@ -115,7 +115,7 @@ func build() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
-## Materiais compartilhados: "lit" (iluminado), "emissive" (telas/LEDs), "glass" (vidro).
+## Materiais compartilhados: "lit" (iluminado), "floor" (piso polido), "emissive" (telas/LEDs), "glass" (vidro).
 static func material(kind: String) -> Material:
 	if _mats.has(kind):
 		return _mats[kind]
@@ -126,6 +126,10 @@ static func material(kind: String) -> Material:
 		"lit":
 			m.roughness = 0.85
 			m.metallic_specular = 0.25
+		"floor":
+			# piso polido: pouca rugosidade para pegar o brilho dos focos de luz
+			m.roughness = 0.42
+			m.metallic_specular = 0.6
 		"emissive":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"glass":
