@@ -4,9 +4,9 @@ extends OfficeScene
 ## funcionários do escritório. Só visual: a economia da loja vive em Stores.
 
 const THEMES := {
-	"minimal": {"floor_a": Color("c9ced8"), "floor_b": Color("bfc5d1"), "wall": Color("eceff5"), "accent": Color("5aa9ff"), "sign": Color("20263a"), "shelf": Color("d9dde6")},
+	"minimal": {"floor_a": Color("8d96aa"), "floor_b": Color("838ca1"), "wall": Color("b1b9c9"), "accent": Color("5aa9ff"), "sign": Color("20263a"), "shelf": Color("c4cad8")},
 	"industrial": {"floor_a": Color("4a4d57"), "floor_b": Color("42454f"), "wall": Color("6d717d"), "accent": Color("ff9a2e"), "sign": Color("23262e"), "shelf": Color("2d3039")},
-	"luxury": {"floor_a": Color("d8c8a8"), "floor_b": Color("cdbb98"), "wall": Color("1f2a4a"), "accent": Color("e0b252"), "sign": Color("141b33"), "shelf": Color("7a5a3a")},
+	"luxury": {"floor_a": Color("a89677"), "floor_b": Color("9c8a6b"), "wall": Color("1f2a4a"), "accent": Color("e0b252"), "sign": Color("141b33"), "shelf": Color("7a5a3a")},
 	"tech": {"floor_a": Color("262b36"), "floor_b": Color("2c323f"), "wall": Color("3a4150"), "accent": Color("4cd18a"), "sign": Color("171b24"), "shelf": Color("e6eaf2")},
 }
 const DIMS := {"kiosk": Vector2(5.0, 4.6), "store": Vector2(8.0, 6.6), "flagship": Vector2(11.0, 8.6)}
@@ -55,6 +55,11 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		_static_root.remove_child(ch)
 		ch.queue_free()
 	var th: Dictionary = THEMES.get(str(spec.facade), THEMES.minimal)
+	# Exposição por tema: paletas claras estouravam em branco puro. Quanto mais clara a paleta, menos luz.
+	var lum := (Color(th.floor_a).get_luminance() + Color(th.wall).get_luminance()) * 0.5
+	var bright := clampf((lum - 0.18) / 0.4, 0.0, 1.0)
+	_env.tonemap_exposure = lerpf(1.05, 0.5, bright)
+	_env.ambient_light_energy = lerpf(0.82, 0.5, bright)
 	var dim: Vector2 = DIMS.get(str(spec.size), DIMS.kiosk)
 	var W := dim.x
 	var D := dim.y
