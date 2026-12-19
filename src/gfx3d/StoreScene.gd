@@ -118,14 +118,19 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		var x := W * (float(k) + 0.5) / float(shelves)
 		# fundo do armário contrasta com os aparelhos: escurece prateleiras claras e clareia as escuras
 		var back: Color = th.shelf.darkened(0.5) if th.shelf.get_luminance() > 0.45 else th.shelf.lightened(0.14)
-		f.box(Vector3(x, 0.75, 0.3), Vector3(2.0, 1.5, 0.4), back, 0.0, 0.1)
-		e.box(Vector3(x, 1.52, 0.52), Vector3(1.9, 0.025, 0.03), acc.lightened(0.3), 0.0, 0.0)
+		f.box(Vector3(x, 0.82, 0.3), Vector3(2.0, 1.64, 0.4), back, 0.0, 0.1)
+		e.box(Vector3(x, 1.66, 0.52), Vector3(1.9, 0.025, 0.03), acc.lightened(0.3), 0.0, 0.0)
+		_module_trim(f, e, x, th, acc, k)
 		for r in 3:
 			var by := 0.3 + float(r) * 0.42
 			f.box(Vector3(x, by, 0.5), Vector3(SHELF_W, 0.03, 0.34), th.shelf, 0.0, 0.0)
 			if r == 0:
 				for d in 4:
-					e.box(Vector3(x - 0.7 + float(d) * 0.46, by + 0.115, 0.515), Vector3(0.28, 0.2, 0.2), th.shelf.darkened(0.12 + 0.05 * float(d % 2)), 0.0, 0.08)
+					var si := k * Stores.SLOTS_PER_SHELF + d
+					var boxc: Color = th.shelf.darkened(0.12 + 0.05 * float(d % 2))
+					if si < _items.size() and _items[si] is Dictionary and not (_items[si] as Dictionary).is_empty():
+						boxc = (_items[si] as Dictionary).get("color", boxc)
+					e.box(Vector3(x - 0.7 + float(d) * 0.46, by + 0.115, 0.515), Vector3(0.28, 0.2, 0.2), boxc.darkened(0.15), 0.0, 0.08)
 					e.box(Vector3(x - 0.7 + float(d) * 0.46, by + 0.115, 0.616), Vector3(0.12, 0.04, 0.005), acc, 0.0, 0.0)
 				continue
 			for h in 2:
@@ -147,8 +152,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		f.box(Vector3(tx, 0.42, tz), Vector3(1.6, 0.06, 0.8), Color("e9ecf2"), 0.0, 0.0)
 		f.box(Vector3(tx, 0.2, tz), Vector3(1.4, 0.4, 0.6), th.sign.lightened(0.1), 0.0, 0.1)
 		for d in 3:
-			f.box(Vector3(tx - 0.5 + float(d) * 0.5, 0.47, tz), Vector3(0.22, 0.02, 0.16), Color("1c2030"), 0.0, 0.0)
-			e.box(Vector3(tx - 0.5 + float(d) * 0.5, 0.485, tz), Vector3(0.2, 0.005, 0.14), acc, 0.0, 0.0)
+			_table_laptop(f, e, Vector3(tx - 0.5 + float(d) * 0.5, 0.45, tz), Color(str(spec.get("os_c1", "1b2a6b"))), Color(str(spec.get("os_c2", "2fd1b4"))), th)
 	# balcão do caixa
 	var cx := W - 1.7
 	var cz := D * 0.42
@@ -159,6 +163,14 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 	f.box(Vector3(cx, 0.62, cz), Vector3(2.08, 0.05, 0.68), th.shelf, 0.0, 0.0)
 	e.box(Vector3(cx, 0.3, cz + 0.305), Vector3(1.4, 0.18, 0.01), acc, 0.0, 0.0)
 	f.box(Vector3(cx - 0.5, 0.78, cz), Vector3(0.28, 0.2, 0.04), Color("20242e"))
+	f.box(Vector3(cx + 0.2, 0.655, cz + 0.12), Vector3(0.1, 0.03, 0.15), Color("20242e"), 0.0, 0.05, 0.25)
+	e.box(Vector3(cx + 0.2, 0.672, cz + 0.115), Vector3(0.07, 0.004, 0.06), acc, 0.0, 0.0, 0.25)
+	for b in 3:
+		f.box(Vector3(cx + 0.72, 0.665 + float(b) * 0.1, cz - 0.05), Vector3(0.3, 0.1, 0.12), acc.lerp(Color.WHITE, 0.55 if b % 2 == 0 else 0.2), 0.0, 0.05)
+	# banco de espera junto à vitrine
+	f.box(Vector3(0.32, 0.28, D * 0.62), Vector3(0.4, 0.07, 1.2), th.shelf.darkened(0.2), 0.0, 0.05)
+	for lz in [-0.5, 0.5]:
+		f.box(Vector3(0.32, 0.12, D * 0.62 + lz), Vector3(0.34, 0.24, 0.06), th.sign, 0.0, 0.0)
 	# plantas, capacho, placa na calçada
 	for pos in [Vector3(W - 0.5, 0, 0.6), Vector3(0.6, 0, D - 0.6), Vector3(W - 0.5, 0, D - 0.6)]:
 		_store_plant(f, pos)
@@ -217,6 +229,55 @@ static func _wall_material(id: String) -> StandardMaterial3D:
 	m.metallic_specular = 0.3
 	_wall_mats[id] = m
 	return m
+
+const CAT_NAME := {"phone": "SMARTPHONES", "laptop": "NOTEBOOKS", "watch": "SMARTWATCH", "console": "CONSOLES"}
+
+## Moldura metálica, placa iluminada com o nome da categoria e armário com portas de um módulo de parede.
+func _module_trim(f: MeshBuilder, e: MeshBuilder, x: float, th: Dictionary, acc: Color, k: int) -> void:
+	var metal := Color("aab2c2") if th.shelf.get_luminance() < 0.6 else Color("6f7686")
+	for sx in [-1.0, 1.0]:
+		f.box(Vector3(x + sx * 0.99, 0.82, 0.52), Vector3(0.04, 1.64, 0.05), metal, 0.0, 0.0)
+	f.box(Vector3(x, 1.655, 0.52), Vector3(2.02, 0.045, 0.06), metal, 0.0, 0.0)
+	# categoria predominante nos 4 espaços do módulo
+	var counts := {}
+	for d in Stores.SLOTS_PER_SHELF:
+		var i := k * Stores.SLOTS_PER_SHELF + d
+		if i < _items.size() and _items[i] is Dictionary and not (_items[i] as Dictionary).is_empty():
+			var cat := str((_items[i] as Dictionary).get("cat", "phone"))
+			counts[cat] = int(counts.get(cat, 0)) + 1
+	var best := ""
+	var bn := 0
+	for cat in counts:
+		if int(counts[cat]) > bn:
+			bn = int(counts[cat])
+			best = str(cat)
+	var plate: Color = Color(th.sign).darkened(0.2)
+	f.box(Vector3(x, 1.575, 0.515), Vector3(1.9, 0.12, 0.03), plate, 0.0, 0.0)
+	var L := Label3D.new()
+	L.text = str(CAT_NAME.get(best, "NOVIDADES"))
+	L.font_size = 48
+	L.pixel_size = 0.0042
+	L.modulate = Color(acc).lightened(0.6)
+	L.shaded = false
+	L.position = Vector3(x, 1.575, 0.535)
+	_static_root.add_child(L)
+	# armário embaixo: portas com fresta e puxadores acesos
+	var door: Color = Color(th.shelf).darkened(0.25)
+	f.box(Vector3(x, 0.14, 0.53), Vector3(1.94, 0.26, 0.34), door, 0.0, 0.06)
+	f.box(Vector3(x, 0.14, 0.705), Vector3(0.012, 0.24, 0.006), Color("10131c"), 0.0, 0.0)
+	for sx in [-1.0, 1.0]:
+		e.box(Vector3(x + sx * 0.1, 0.17, 0.71), Vector3(0.012, 0.09, 0.006), acc, 0.0, 0.0)
+
+## Notebook aberto na mesa de testes; a tela mostra o papel de parede do sistema do jogador.
+func _table_laptop(f: MeshBuilder, e: MeshBuilder, p: Vector3, c1: Color, c2: Color, th: Dictionary) -> void:
+	var body := Color("c9ced9")
+	f.box(p + Vector3(0, 0.008, 0.0), Vector3(0.34, 0.016, 0.24), body, 0.0, 0.05)
+	f.box(p + Vector3(0, 0.0175, 0.03), Vector3(0.28, 0.002, 0.13), Color("1c2030"), 0.0, 0.0)
+	f.box(p + Vector3(0, 0.12, -0.115), Vector3(0.34, 0.22, 0.012), body.darkened(0.1), 0.0, 0.05, -0.22)
+	e.box(p + Vector3(0, 0.168, -0.104), Vector3(0.31, 0.105, 0.004), c1, 0.0, 0.0, -0.22)
+	e.box(p + Vector3(0, 0.067, -0.1), Vector3(0.31, 0.105, 0.004), c2, 0.0, 0.0, -0.22)
+	# cabo de segurança até a borda da mesa
+	f.box(p + Vector3(0.12, 0.004, 0.2), Vector3(0.012, 0.004, 0.17), Color("141824"), 0.0, 0.0)
 
 ## Poças de luz sobre as mesas e o balcão (só nos perfis Equilibrado e Alto).
 func _add_spots(W: float, D: float, tables: int, cx: float, cz: float) -> void:

@@ -453,6 +453,11 @@ func test_store_live() -> void:
 		sc.show_store(sp2, 4, Color.RED, items)
 		ok(sc._static_root.get_child_count() > 5, "loja monta com a parede '%s'" % wid)
 	sc.show_store(spec, 4, Color.RED, items)
+	var labels := 0
+	for ch in sc._static_root.get_children():
+		if ch is Label3D and ["SMARTPHONES", "NOTEBOOKS", "SMARTWATCH", "CONSOLES", "NOVIDADES"].has((ch as Label3D).text):
+			labels += 1
+	ok(labels == 2, "cada módulo de parede ganha placa de categoria (%d)" % labels)
 	var seen_pay := false
 	var max_c := 0
 	var ever := {}

@@ -159,6 +159,11 @@ func rebuild() -> void:
 	var view := cur.duplicate()
 	if str(view.get("name", "")).strip_edges() == "":
 		view["name"] = "%s %s" % [c.company_name, view.city]
+	var wp := str(c.os_look().get("wall", "aurora"))
+	for w in GameData.designs().wallpapers:
+		if str(w.id) == wp:
+			view["os_c1"] = str(w.c1)
+			view["os_c2"] = str(w.c2)
 	_scene.logo = c.logo
 	_scene.activity = clampf(3.0 + forecast * 0.25, 3.0, 12.0)
 	_scene.show_store(view, c.released_products().size(), Color(str(ct.color)), _shelf_items(cur))
