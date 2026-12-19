@@ -18,6 +18,16 @@ const LOOK := {
 	"researcher": {"shirt": Color("eef1f6"), "extra": Color("d6dbe6"), "pants": Color("404859"), "shoe": Color("2a2a30")},
 }
 
+## Roupas dos clientes da loja e uniformes registrados em tempo de execução (vendedores na cor da empresa).
+const CUSTOMER_LOOKS := {
+	"cust_youth": {"shirt": Color("e0577a"), "extra": Color("ffd166"), "pants": Color("2a3550"), "shoe": Color("f4f1ea")},
+	"cust_exec": {"shirt": Color("e9ecf2"), "extra": Color("2b2f3d"), "pants": Color("1d2130"), "shoe": Color("14161c")},
+	"cust_family": {"shirt": Color("4f8f6a"), "extra": Color("d8e2c4"), "pants": Color("5a4a3a"), "shoe": Color("e6d9c0")},
+	"cust_tourist": {"shirt": Color("f2b134"), "extra": Color("2fa8c9"), "pants": Color("d8c9a0"), "shoe": Color("7a5a3a")},
+	"cust_kid": {"shirt": Color("5aa9ff"), "extra": Color("ffd166"), "pants": Color("3a3f66"), "shoe": Color("ff7a59")},
+}
+static var custom_looks: Dictionary = {}
+
 static var _meshes: Dictionary = {}
 static var _shadow_mesh: QuadMesh = null
 static var _shadow_mat: StandardMaterial3D = null
@@ -57,6 +67,7 @@ var _knee_l: Node3D
 var _knee_r: Node3D
 var _cup: MeshInstance3D
 var _bubble: Label3D
+var _react_t: float = 0.0
 var _sit_pose: bool = true
 var _seat_kind: bool = false
 
@@ -69,7 +80,7 @@ func setup(id: int, profession: String, nm: String) -> void:
 	var skin_i: int = lk.skin_i
 	var hair_i: int = lk.hair_i
 	var key := "%s|%s" % [prof, Look.key(lk)]
-	var look: Dictionary = (LOOK.get(prof, LOOK.engineer) as Dictionary).duplicate()
+	var look: Dictionary = ((custom_looks.get(prof) if custom_looks.has(prof) else CUSTOMER_LOOKS.get(prof, LOOK.get(prof, LOOK.engineer))) as Dictionary).duplicate()
 	look.merge(lk)
 
 	if _shadow_mesh == null:
@@ -344,6 +355,17 @@ func go_stand(route: Array, yaw: float) -> void:
 	kind = "walk"
 	_start(route, "stand")
 
+## Balão de reação sobre a cabeça: "…" pensando, "!" gostou, "$" achou caro, "?" em dúvida.
+func react(txt: String, col: Color, secs: float) -> void:
+	_bubble.text = txt
+	_bubble.modulate = col
+	_react_t = secs
+	_bubble.visible = true
+
+## Altura relativa (crianças menores, adultos altos).
+func set_height(k: float) -> void:
+	scale = Vector3(k, k, k)
+
 ## Em pé parado (vendedores e clientes da loja).
 func place_standing(pos: Vector3, yaw: float) -> void:
 	position = pos
@@ -406,7 +428,14 @@ func tick(dt: float, now: float) -> void:
 			if spot_time <= 0.0:
 				var back := return_path
 				_start(back, "seat")
-	_bubble.visible = kind == "chat" and mode == "at_spot" and _speaking()
+	if _react_t > 0.0:
+		_react_t -= dt
+		_bubble.visible = true
+		if _react_t <= 0.0:
+			_bubble.text = "..."
+			_bubble.modulate = Color("ffffff")
+	else:
+		_bubble.visible = kind == "chat" and mode == "at_spot" and _speaking()
 	_cup.visible = kind == "break" and mode == "at_spot" and str(spot.get("tag", "")) != "cooler"
 	if mode != "gone":
 		rotation.y = lerp_angle(rotation.y, yaw_target, minf(1.0, dt * 9.0))

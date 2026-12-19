@@ -459,6 +459,9 @@ func test_store_live() -> void:
 			labels += 1
 	ok(labels == 2, "cada módulo de parede ganha placa de categoria (%d)" % labels)
 	var seen_pay := false
+	var seen_test := false
+	var seen_assist := false
+	var max_line := 0
 	var max_c := 0
 	var ever := {}
 	for i in 3000:
@@ -468,9 +471,22 @@ func test_store_live() -> void:
 			ever[(cu.w as OfficeWorker).emp_id] = true
 			if str(cu.stage) == "pay":
 				seen_pay = true
+			if str(cu.stage) == "test":
+				seen_test = true
+			max_line = maxi(max_line, sc._line_size())
+		for sl in sc._sellers:
+			if str(sl.state) == "assist":
+				seen_assist = true
 	ok(ever.size() >= 5, "clientes diferentes entram na loja ao longo do tempo (%d)" % ever.size())
 	ok(max_c <= sc._max_cust, "nunca passa do limite de clientes (%d/%d)" % [max_c, sc._max_cust])
 	ok(seen_pay, "algum cliente chega ao caixa para pagar")
+	ok(seen_test, "algum cliente testa um aparelho na mesa")
+	ok(seen_assist, "algum vendedor atende um cliente")
+	ok(max_line <= 3, "a fila do caixa nunca passa de 3 (%d)" % max_line)
+	var kinds := {}
+	for id in sc.workers.keys():
+		kinds[(sc.workers[id] as OfficeWorker).prof] = true
+	ok(kinds.size() >= 3, "tipos diferentes de pessoas na loja (%d)" % kinds.size())
 	ok(sc.workers.size() <= 2 + sc._max_cust, "quem saiu da loja é removido (%d na cena)" % sc.workers.size())
 	var popups := 0
 	for ch in sc._world.get_children():

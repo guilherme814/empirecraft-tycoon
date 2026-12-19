@@ -52,3 +52,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.22.0: sem mudança de SAVE_VERSION. Configuração nova em settings.cfg (ui/diag), opcional.
 - 0.23.0: sem mudança de SAVE_VERSION. Lojas ganham a chave opcional `wall` (revestimento da parede; ausente ou inválida = padrão da fachada).
 - 0.24.0: sem mudança de SAVE_VERSION (apenas visual das lojas).
+- 0.25.0: sem mudança de SAVE_VERSION (apenas visual e comportamento das lojas).

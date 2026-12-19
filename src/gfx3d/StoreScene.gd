@@ -19,6 +19,9 @@ var _items: Array = []           # um item por espaço de prateleira ({} = vazio
 var _slot_pos: Array = []        # posição (x, tábua, z) de cada espaço
 var _blockers: Array = []        # Vector3(x, z, meia-largura): mesas e balcão que os clientes contornam
 var _cust: Array = []
+var _sellers: Array = []        # {w, home, i, state, t, target}
+var _table_fronts: Array = []   # onde o cliente fica para testar um aparelho
+var _join_seq: int = 0
 var _cust_seq: int = 0
 var _spawn_t: float = 1.0
 var _max_cust: int = 3
@@ -48,6 +51,8 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 	_slot_pos.clear()
 	_blockers.clear()
 	_cust.clear()
+	_sellers.clear()
+	_table_fronts.clear()
 	for id in workers.keys():
 		(workers[id] as OfficeWorker).queue_free()
 	workers.clear()
@@ -149,6 +154,7 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 		var tx := W * (0.3 + 0.4 * float(k)) if tables == 2 else W * 0.35
 		var tz := D * 0.5
 		_blockers.append(Vector3(tx, tz, 1.1))
+		_table_fronts.append(Vector3(tx, 0.0, tz + 0.85))
 		f.box(Vector3(tx, 0.42, tz), Vector3(1.6, 0.06, 0.8), Color("e9ecf2"), 0.0, 0.0)
 		f.box(Vector3(tx, 0.2, tz), Vector3(1.4, 0.4, 0.6), th.sign.lightened(0.1), 0.0, 0.1)
 		for d in 3:
@@ -202,10 +208,16 @@ func show_store(spec: Dictionary, released: int, country_color: Color, items: Ar
 	_add_spots(W, D, tables, cx, cz)
 	# equipe atrás do balcão e clientes
 	var staff := int(spec.staff)
+	# uniforme na cor da empresa (cores do logotipo)
+	var uni := "seller_%s_%s" % [str(logo.c1).trim_prefix("#"), str(logo.c2).trim_prefix("#")]
+	OfficeWorker.custom_looks[uni] = {"shirt": Color(str(logo.c2)).lightened(0.15), "extra": Color(str(logo.c1)), "pants": Color("1d2130"), "shoe": Color("14161c")}
 	for i in staff:
-		var w := _person(7000 + i, "programmer" if i % 2 == 0 else "designer", "Vendedor")
-		w.place_standing(Vector3(cx - 0.8 + float(i % 3) * 0.8, 0, cz - 0.65 - float(i / 3) * 0.7), PI)
-	_max_cust = {"kiosk": 2, "store": 4, "flagship": 6}[str(spec.size)] as int
+		var w := _person(7000 + i, uni, "Vendedor")
+		var home := Vector3(cx - 0.8 + float(i % 3) * 0.8, 0, cz - 0.65 - float(i / 3) * 0.7)
+		w.place_standing(home, PI)
+		_sellers.append({"w": w, "home": home, "i": i, "state": "idle", "t": randf_range(2.0, 4.0), "target": null})
+	var cap_mult := {"eco": 0.5, "bal": 1.0, "high": 1.5}.get(Saves.gfx, 1.0) as float
+	_max_cust = maxi(1, roundi(float({"kiosk": 2, "store": 4, "flagship": 6}[str(spec.size)]) * cap_mult))
 	_spawn_t = 0.6
 	for i in (2 if str(spec.size) == "flagship" else 1):
 		_spawn_customer(true)
@@ -374,7 +386,7 @@ func _route_in(start: Vector3, browse: Vector3) -> Array:
 func _counter_point() -> Vector3:
 	return Vector3(_cx - 0.4, 0.0, _cz + 0.8)
 
-func _route_to_counter(pos: Vector3) -> Array:
+func _route_to_counter(pos: Vector3, idx: int = 0) -> Array:
 	var lx := _lane(pos.x)
 	var r: Array = [pos]
 	if absf(lx - pos.x) > 0.05:
@@ -382,7 +394,18 @@ func _route_to_counter(pos: Vector3) -> Array:
 	r.append(Vector3(lx, 0.0, _aisle_z()))
 	var cp := _counter_point()
 	r.append(Vector3(cp.x, 0.0, _aisle_z()))
-	r.append(cp)
+	r.append(cp + Vector3(0, 0, 0.7 * float(idx)))
+	return r
+
+## Rota genérica até um ponto: sobe/desce pelo corredor da frente e entra pela pista livre.
+func _route_to(pos: Vector3, target: Vector3) -> Array:
+	var lx := _lane(pos.x)
+	var r: Array = [pos]
+	if absf(lx - pos.x) > 0.05:
+		r.append(Vector3(lx, 0.0, pos.z))
+	r.append(Vector3(lx, 0.0, _aisle_z()))
+	r.append(Vector3(target.x, 0.0, _aisle_z()))
+	r.append(target)
 	return r
 
 func _route_out(pos: Vector3) -> Array:
@@ -396,12 +419,22 @@ func _route_out(pos: Vector3) -> Array:
 	r.append(Vector3(room_w * 0.5, 0.0, room_d + 1.8))
 	return r
 
+## Tipos de cliente: roupa, altura e paciência diferentes.
+const CUST_TYPES := [
+	{"prof": "cust_youth", "h": 0.97, "buy": 0.7, "browse": 1.0},
+	{"prof": "cust_exec", "h": 1.04, "buy": 0.85, "browse": 0.7},
+	{"prof": "cust_family", "h": 1.0, "buy": 0.75, "browse": 1.3},
+	{"prof": "cust_tourist", "h": 1.0, "buy": 0.6, "browse": 1.5},
+	{"prof": "cust_kid", "h": 0.74, "buy": 0.5, "browse": 1.0},
+]
+
 func _spawn_customer(inside: bool) -> void:
 	if _slot_pos.is_empty():
 		return
 	_cust_seq += 1
-	var profs := ["engineer", "designer", "researcher", "programmer"]
-	var w := _person(8000 + _cust_seq, profs[_cust_seq % 4], "Cliente")
+	var ty: Dictionary = CUST_TYPES[_cust_seq % CUST_TYPES.size()]
+	var w := _person(8000 + _cust_seq, str(ty.prof), "Cliente")
+	w.set_height(float(ty.h))
 	var occupied: Array = []
 	for i in _slot_pos.size():
 		if i < _items.size() and _items[i] is Dictionary and not (_items[i] as Dictionary).is_empty():
@@ -410,7 +443,7 @@ func _spawn_customer(inside: bool) -> void:
 	var buy := false
 	if not occupied.is_empty():
 		slot = int(occupied[randi() % occupied.size()])
-		buy = randf() < 0.75
+		buy = randf() < float(ty.buy)
 	var sp: Vector3 = _slot_pos[slot]
 	var browse := Vector3(sp.x, 0.0, 1.25)
 	var start := Vector3(room_w * 0.5 + randf_range(-0.5, 0.5), 0.0, room_d + 1.8)
@@ -418,7 +451,15 @@ func _spawn_customer(inside: bool) -> void:
 		start = Vector3(_lane(randf_range(1.0, room_w - 1.0)), 0.0, _aisle_z())
 	w.place_standing(start, PI)
 	w.go_stand(_route_in(start, browse), 0.0)
-	_cust.append({"w": w, "stage": "in", "t": 0.0, "slot": slot, "buy": buy})
+	_cust.append({"w": w, "stage": "in", "t": 0.0, "slot": slot, "buy": buy, "pace": float(ty.browse), "assisted": false, "q": 0, "qi": -1})
+
+func _enter(cu: Dictionary, stage: String, t: float = 0.0) -> void:
+	cu.stage = stage
+	cu.t = t
+
+func _item_of(cu: Dictionary) -> Dictionary:
+	var i := int(cu.slot)
+	return _items[i] if i < _items.size() and _items[i] is Dictionary else {}
 
 func _customers(dt: float) -> void:
 	if _static_root == null or _slot_pos.is_empty():
@@ -436,20 +477,40 @@ func _customers(dt: float) -> void:
 		match str(cu.stage):
 			"in":
 				if w.mode == "stand":
-					cu.stage = "browse"
-					cu.t = randf_range(2.5, 5.0)
+					_enter(cu, "browse", randf_range(2.5, 4.5) * float(cu.pace))
+					w.react("…", Color("ffffff"), 1.4)
 			"browse":
 				cu.t = float(cu.t) - dt
 				if float(cu.t) <= 0.0:
-					if bool(cu.buy):
-						cu.stage = "to_pay"
-						w.go_stand(_route_to_counter(w.position), 0.0)
+					var cat := str(_item_of(cu).get("cat", ""))
+					if not _table_fronts.is_empty() and (cat == "laptop" or cat == "phone") and randf() < 0.65:
+						var tf: Vector3 = _table_fronts[randi() % _table_fronts.size()]
+						_enter(cu, "to_test")
+						w.go_stand(_route_to(w.position, tf), 0.0)
+					else:
+						_enter(cu, "decide", 1.3)
+						_decide_react(cu)
+			"to_test":
+				if w.mode == "stand":
+					_enter(cu, "test", randf_range(2.0, 3.5) * float(cu.pace))
+					w.react("…", Color("9ad0ff"), 1.4)
+			"test":
+				cu.t = float(cu.t) - dt
+				if float(cu.t) <= 0.0:
+					_enter(cu, "decide", 1.3)
+					_decide_react(cu)
+			"decide":
+				cu.t = float(cu.t) - dt
+				if float(cu.t) <= 0.0:
+					if bool(cu.buy) and _line_size() < 3:
+						_join_seq += 1
+						cu.q = _join_seq
+						cu.qi = -1
+						_enter(cu, "to_line")
 					else:
 						_leave(cu)
 			"to_pay":
-				if w.mode == "stand":
-					cu.stage = "pay"
-					cu.t = 1.8
+				pass
 			"pay":
 				cu.t = float(cu.t) - dt
 				if float(cu.t) <= 0.0:
@@ -458,6 +519,91 @@ func _customers(dt: float) -> void:
 					_leave(cu)
 		keep.append(cu)
 	_cust = keep
+	_update_line()
+	_sellers_tick(dt)
+
+func _decide_react(cu: Dictionary) -> void:
+	var w: OfficeWorker = cu.w
+	if bool(cu.buy):
+		w.react("!", Color("4cd18a"), 1.3)
+	elif float(_item_of(cu).get("price", 0.0)) > 3000.0:
+		w.react("$", Color("ff7a59"), 1.3)
+	else:
+		w.react("?", Color("ffc857"), 1.3)
+
+func _line_size() -> int:
+	var n := 0
+	for cu in _cust:
+		if ["to_line", "line", "pay"].has(str(cu.stage)):
+			n += 1
+	return n
+
+## Fila do caixa: o primeiro paga, os outros esperam um atrás do outro e avançam quando alguém sai.
+func _update_line() -> void:
+	var line: Array = []
+	for cu in _cust:
+		if ["to_line", "line", "pay"].has(str(cu.stage)):
+			line.append(cu)
+	line.sort_custom(func(a, b): return int(a.q) < int(b.q))
+	for idx in line.size():
+		var cu: Dictionary = line[idx]
+		var w: OfficeWorker = cu.w
+		if int(cu.qi) != idx:
+			cu.qi = idx
+			if str(cu.stage) == "line" or str(cu.stage) == "pay":
+				cu.stage = "line"
+				w.go_stand([w.position, _counter_point() + Vector3(0, 0, 0.7 * float(idx))], 0.0)
+			else:
+				w.go_stand(_route_to_counter(w.position, idx), 0.0)
+		elif w.mode == "stand":
+			if str(cu.stage) == "to_line":
+				cu.stage = "line"
+			if idx == 0 and str(cu.stage) == "line":
+				_enter(cu, "pay", 1.8)
+				for sl in _sellers:
+					if int(sl.i) == 0:
+						(sl.w as OfficeWorker).react("$", Color("ffd166"), 1.4)
+
+## Vendedores: o do caixa fica no balcão; os outros vão até o cliente que está olhando ou testando.
+func _sellers_tick(dt: float) -> void:
+	for sl in _sellers:
+		var w: OfficeWorker = sl.w
+		if not is_instance_valid(w):
+			continue
+		var lx := _lane(_cx - 1.6)
+		match str(sl.state):
+			"idle":
+				sl.t = float(sl.t) - dt
+				if float(sl.t) <= 0.0 and int(sl.i) > 0:
+					for cu in _cust:
+						if not bool(cu.assisted) and (str(cu.stage) == "browse" or str(cu.stage) == "test"):
+							var cw: OfficeWorker = cu.w
+							cu.assisted = true
+							sl.target = cu
+							var tp := Vector3(clampf(cw.position.x + 0.75, 0.6, room_w - 0.6), 0.0, cw.position.z + 0.1)
+							w.go_stand([w.position, Vector3(lx, 0.0, w.position.z), Vector3(lx, 0.0, tp.z), tp], 0.0)
+							sl.state = "go"
+							break
+					sl.t = randf_range(1.5, 3.0)
+			"go":
+				if w.mode == "stand":
+					var tg: Variant = sl.target
+					if tg != null and is_instance_valid((tg as Dictionary).w):
+						var d: Vector3 = ((tg as Dictionary).w as OfficeWorker).position - w.position
+						w.yaw_target = atan2(-d.x, -d.z)
+						w.react("!", Color("5aa9ff"), 1.5)
+					sl.state = "assist"
+					sl.t = 3.5
+			"assist":
+				sl.t = float(sl.t) - dt
+				if float(sl.t) <= 0.0:
+					var home: Vector3 = sl.home
+					w.go_stand([w.position, Vector3(lx, 0.0, w.position.z), Vector3(lx, 0.0, home.z), home], PI)
+					sl.state = "back"
+			"back":
+				if w.mode == "stand":
+					sl.state = "idle"
+					sl.t = randf_range(2.5, 5.0)
 
 func _leave(cu: Dictionary) -> void:
 	var w: OfficeWorker = cu.w
