@@ -49,3 +49,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.20.0: sem mudança de SAVE_VERSION nem de designs. Visão técnica é só visual; assets externos entram por tools/empire_asset_forge (catálogo separado do save).
 - 0.21.0: sem mudança de SAVE_VERSION. Lojas ganham chaves opcionais `shelf` (lista de ids de produto por espaço, 0 = vazio) e `auto` (reposição automática). Ausentes = abre abastecido e automático (vendas iguais às de antes quando há espaço para todos os produtos lançados).
 - 0.21.1: sem mudança de SAVE_VERSION (apenas ajuste visual das fachadas).
+- 0.22.0: sem mudança de SAVE_VERSION. Configuração nova em settings.cfg (ui/diag), opcional.

@@ -13,6 +13,7 @@ var sfx_volume: int = 7       # 0-10
 var music_volume: int = 4     # 0-10
 var nav_collapsed: bool = false   # menu lateral só com ícones
 var gfx: String = "bal"           # perfil gráfico: eco | bal | high
+var diag: bool = false            # overlay de diagnóstico de desempenho
 
 func _ready() -> void:
 	var cfg := ConfigFile.new()
@@ -24,6 +25,7 @@ func _ready() -> void:
 		gfx = str(cfg.get_value("ui", "gfx", "bal"))
 		if not ["eco", "bal", "high"].has(gfx):
 			gfx = "bal"
+		diag = bool(cfg.get_value("ui", "diag", false))
 	_migrate_legacy_sandbox()
 
 func save_settings() -> void:
@@ -33,6 +35,7 @@ func save_settings() -> void:
 	cfg.set_value("audio", "music", music_volume)
 	cfg.set_value("ui", "nav_collapsed", nav_collapsed)
 	cfg.set_value("ui", "gfx", gfx)
+	cfg.set_value("ui", "diag", diag)
 	cfg.save(SETTINGS_PATH)
 
 static func path_for(sandbox: bool) -> String:

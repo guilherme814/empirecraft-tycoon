@@ -59,6 +59,15 @@ func _ready() -> void:
 		grow.add_child(gb)
 	gv.add_child(UI.wrap("Econômico poupa bateria (sem efeitos de partículas e sombras de painel). Alto usa mais suavização e brilho.", 21))
 
+	gv.add_child(UI.label("Diagnóstico de desempenho", 24, Palette.MUTED))
+	var dbtn := UI.button("", func(): pass, "normal", 72)
+	dbtn.text = "Ligado" if Saves.diag else "Desligado"
+	dbtn.pressed.connect(func():
+		Diag.set_enabled(not Saves.diag)
+		dbtn.text = "Ligado" if Saves.diag else "Desligado")
+	gv.add_child(dbtn)
+	gv.add_child(UI.wrap("Mostra FPS, memória e resolução real do 3D no canto da tela. Útil para me mandar uma captura do seu aparelho.", 21))
+
 	var audio := UI.card()
 	v.add_child(audio)
 	var av := UI.vbox(14)

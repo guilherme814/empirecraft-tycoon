@@ -373,6 +373,7 @@ func _ready() -> void:
 	test_position_pad()
 	test_exploded_view()
 	await test_store_live()
+	test_diag()
 	print("UI smoke: %s" % ("OK" if failures == 0 else "%d falha(s)" % failures))
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -383,6 +384,20 @@ func _count(n: Node, meshes_only: bool) -> int:
 			k += 1
 		k += _count(ch, meshes_only)
 	return k
+
+func test_diag() -> void:
+	var d: Dictionary = Diag.snapshot()
+	for k in ["fps", "mem_mb", "draw_calls", "janela", "viewport_3d", "gfx", "motor"]:
+		ok(d.has(k), "diagnóstico expõe %s" % k)
+	ok(d.mem_mb > 0.0, "diagnóstico mede memória")
+	var antes: bool = Saves.diag
+	Diag.set_enabled(true)
+	ok(Diag.visible and Saves.diag, "overlay liga")
+	Diag.set_enabled(false)
+	ok(not Diag.visible and not Saves.diag, "overlay desliga")
+	Saves.diag = antes
+	Saves.save_settings()
+
 
 func test_position_pad() -> void:
 	var pad := PositionPad.new()

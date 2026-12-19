@@ -2,8 +2,8 @@ class_name Rules
 extends RefCounted
 ## Constantes de balanceamento. Mexa aqui para ajustar a economia do jogo.
 
-const VERSION := "0.21.1"
-const VERSION_CODE := 32
+const VERSION := "0.22.0"
+const VERSION_CODE := 33
 ## Áreas da árvore de pesquisa (menu lateral da aba Pesquisa).
 const RESEARCH_AREAS := [
 	{"id": "tech", "name": "Tecnologia", "icon": "nav_chip"},
