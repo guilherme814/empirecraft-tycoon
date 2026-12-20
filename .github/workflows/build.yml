@@ -158,18 +158,20 @@ jobs:
           PACKAGE=$(grep -oP 'package/unique_name="\K[^"]+' export_presets.cfg)
           SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
           APK_SIZE=$(stat -c%s build/EmpireCraft.apk)
-          SIGNER_SHA=$($ANDROID_HOME/build-tools/35.0.1/apksigner verify --print-certs build/EmpireCraft.apk | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]')
+          SIGNER_SHA=$($ANDROID_HOME/build-tools/35.0.1/apksigner verify --print-certs build/EmpireCraft.apk | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
           test -n "$SIGNER_SHA" || { echo "::error::Não foi possível identificar o certificado de assinatura do APK."; exit 1; }
           [[ "$SIGNER_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Fingerprint SHA-256 inválido."; exit 1; }
+          APK_NAME="DeviceEmpire-${VERSION}-${CODE}.apk"
+          cp build/EmpireCraft.apk "build/$APK_NAME"
           jq -n --arg v "$VERSION" --argjson c "$CODE" --arg p "$PACKAGE" --arg s "$SHA" --arg cert "$SIGNER_SHA" --arg n "$NOTES" --argjson size "$APK_SIZE" \
-            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
+            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/$APK_NAME" \\
             '{version:$v, code:$c, package_name:$p, apk_url:$u, sha256:$s, signer_sha256:$cert, channel:"stable", min_save:1, apk_size:$size, notes:$n}' > build/version.json
           cat build/version.json
           # Cria a release somente se ainda não existir; nunca apaga o ponteiro de atualização anterior.
           gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --prerelease --title "Device Empire — atualização oficial" --notes "Canal oficial de atualizações do Device Empire."
           # Primeiro envia o APK; o manifesto (ponteiro) é atualizado por último.
-          gh release upload latest-build build/EmpireCraft.apk --clobber
+          gh release upload latest-build "build/$APK_NAME" --clobber
           gh release upload latest-build build/version.json --clobber
           gh release edit latest-build --title "Device Empire v${VERSION}" --notes "Versão ${VERSION} · código Android ${CODE}. APK assinado com certificado persistente do projeto."
       - name: Avisar que a release não foi publicada sem chave persistente
