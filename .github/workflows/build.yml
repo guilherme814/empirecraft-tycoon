@@ -158,7 +158,7 @@ jobs:
           PACKAGE=$(grep -oP 'package/unique_name="\K[^"]+' export_presets.cfg)
           SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
           APK_SIZE=$(stat -c%s build/EmpireCraft.apk)
-          SIGNER_SHA=$(apksigner verify --print-certs build/EmpireCraft.apk | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]')
+          SIGNER_SHA=$($ANDROID_HOME/build-tools/35.0.1/apksigner verify --print-certs build/EmpireCraft.apk | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]')
           NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
           test -n "$SIGNER_SHA" || { echo "::error::Não foi possível identificar o certificado de assinatura do APK."; exit 1; }
           [[ "$SIGNER_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Fingerprint SHA-256 inválido."; exit 1; }
