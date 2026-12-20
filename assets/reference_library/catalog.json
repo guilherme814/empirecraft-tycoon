@@ -80,6 +80,46 @@
       "author": "EmpireCraft Tycoon reference pack",
       "license": "CC0-like project-original (internal project use)",
       "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "software-systems-atlas",
+      "path": "images/software-systems-atlas.svg",
+      "kind": "visual_reference_contact_sheet",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "Original project artwork; project-owned rights",
+      "notes": "Six-panel original concept sheet: desktop OS, mobile OS, IDE, app marketplace, OTA and productivity software."
+    },
+    {
+      "id": "hardware-thermal-atlas",
+      "path": "images/hardware-thermal-atlas.svg",
+      "kind": "visual_reference_contact_sheet",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "Original project artwork; project-owned rights",
+      "notes": "Six-panel original concept sheet: CPU/SoC, cooling, thermal heatmap, benchmark, GPU/motherboard and components."
+    },
+    {
+      "id": "characters-company-atlas",
+      "path": "images/characters-company-atlas.svg",
+      "kind": "visual_reference_contact_sheet",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "Original project artwork; project-owned rights",
+      "notes": "Six-panel stylized character guide: engineering, executive, design, QA and retail roles; not photorealistic."
+    },
+    {
+      "id": "company-market-atlas",
+      "path": "images/company-market-atlas.svg",
+      "kind": "visual_reference_contact_sheet",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "Original project artwork; project-owned rights",
+      "notes": "Six-panel original concept sheet: office, factory, retail, media, competitors and cloud."
     }
   ]
 }
