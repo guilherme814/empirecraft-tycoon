@@ -118,27 +118,7 @@ func _rival_sheet(into: VBoxContainer, r: Dictionary) -> void:
 	var v := UI.vbox(6)
 	box.add_child(v)
 	v.add_child(UI.wrap(str(r.get("desc", STRAT.get(str(r.strategy), ""))), 22, Palette.TEXT))
-	var ai_kind := RivalAI.kind_name(r)
-	if ai_kind != "":
-		v.add_child(UI.kv("Tipo de empresa", ai_kind, Palette.ACCENT, 22))
-	if str(r.get("plan", "")) != "":
-		v.add_child(UI.kv("Estratégia agora", str(r.plan), Palette.TEXT, 22))
 	v.add_child(UI.kv("Segmentos", _seg_names(r), Palette.TEXT, 22))
-	v.add_child(UI.kv("Equipe", "%d especialistas · folha %s/mês" % [int(r.get("staff", 0)), Fmt.money(RivalAI.payroll(r))], Palette.TEXT, 22))
-	var os_txt := "sem sistema próprio"
-	if int(r.get("os_ver", 0)) > 0:
-		os_txt = "próprio, versão %d" % int(r.os_ver)
-		if not (r.get("licensees", []) as Array).is_empty():
-			os_txt += " · licenciado a " + ", ".join(r.licensees)
-	elif str(r.get("os_provider", "")) != "":
-		os_txt = "licenciado de %s" % str(r.os_provider)
-	v.add_child(UI.kv("Sistema operacional", os_txt, Palette.TEXT, 22))
-	if str(r.get("chip_supplier", "")) != "":
-		v.add_child(UI.kv("Processadores", "contrato com %s" % str(r.chip_supplier), Palette.TEXT, 22))
-	var pl: Dictionary = r.get("pipeline", {})
-	if not pl.is_empty():
-		v.add_child(UI.kv("Em desenvolvimento", "%s · faltam %d meses" % [str(GameData.category(str(pl.cat)).get("name", pl.cat)), int(pl.left)], Palette.INFO, 22))
-	v.add_child(UI.kv("Produtos lançados", str(int(r.get("products_made", 0))), Palette.TEXT, 22))
 	v.add_child(UI.kv("Valor de mercado", Fmt.money(float(r.value)), Palette.INFO, 22))
 	v.add_child(UI.kv("Caixa", Fmt.money(float(r.cash)), Palette.TEXT, 22))
 	v.add_child(UI.kv("Tecnologia", "x%s" % Fmt.dec(float(r.tech), 2), Palette.TEXT, 22))
@@ -162,11 +142,6 @@ func _rival_sheet(into: VBoxContainer, r: Dictionary) -> void:
 			v.add_child(UI.wrap("Você está %s na qualidade e %s no preço." % [
 				("%d pontos à frente" % int(d)) if d >= 0.0 else ("%d pontos atrás" % int(-d)),
 				"mais barato" if mine.price < float(star.price) else "mais caro"], 22, Palette.GOOD if d >= 0.0 else Palette.BAD))
-	var dec: Array = r.get("log", [])
-	if not dec.is_empty():
-		v.add_child(UI.label("Últimas decisões", 22, Palette.MUTED))
-		for i in range(dec.size() - 1, maxi(-1, dec.size() - 5), -1):
-			v.add_child(UI.wrap("%s · %s" % [Fmt.date(int(dec[i].day)), str(dec[i].text)], 21, Palette.TEXT))
 	var hist: Array = r.get("launches", [])
 	if hist.is_empty():
 		v.add_child(UI.wrap("Nenhum lançamento registrado ainda.", 22, Palette.MUTED))

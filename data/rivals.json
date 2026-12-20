@@ -13,8 +13,7 @@
    "q_mult": 1.12,
    "tech": 1.18,
    "value": 60000000.0,
-   "desc": "Premium: preço alto, qualidade e fidelidade de marca.",
-   "kind": "integrated"
+   "desc": "Premium: preço alto, qualidade e fidelidade de marca."
   },
   {
    "name": "Samsung",
@@ -29,8 +28,7 @@
    "q_mult": 1.0,
    "tech": 1.1,
    "value": 45000000.0,
-   "desc": "Volume: linha ampla em todas as faixas de preço.",
-   "kind": "integrated"
+   "desc": "Volume: linha ampla em todas as faixas de preço."
   },
   {
    "name": "Google",
@@ -44,8 +42,7 @@
    "q_mult": 1.1,
    "tech": 1.1,
    "value": 40000000.0,
-   "desc": "Software e IA à frente; lança menos, mas com inovação.",
-   "kind": "software"
+   "desc": "Software e IA à frente; lança menos, mas com inovação."
   },
   {
    "name": "Microsoft",
@@ -59,8 +56,7 @@
    "q_mult": 1.05,
    "tech": 1.12,
    "value": 55000000.0,
-   "desc": "Foco em produtividade e jogos; preço firme.",
-   "kind": "software"
+   "desc": "Foco em produtividade e jogos; preço firme."
   },
   {
    "name": "Xiaomi",
@@ -75,8 +71,7 @@
    "q_mult": 0.93,
    "tech": 1.0,
    "value": 14000000.0,
-   "desc": "Custo-benefício agressivo: preço baixo e muitos lançamentos.",
-   "kind": "popular"
+   "desc": "Custo-benefício agressivo: preço baixo e muitos lançamentos."
   },
   {
    "name": "Huawei",
@@ -90,8 +85,7 @@
    "q_mult": 1.05,
    "tech": 1.08,
    "value": 16000000.0,
-   "desc": "Engenharia forte (câmera, bateria) e preços médios.",
-   "kind": "integrated"
+   "desc": "Engenharia forte (câmera, bateria) e preços médios."
   },
   {
    "name": "Sony",
@@ -105,8 +99,7 @@
    "q_mult": 1.08,
    "tech": 1.1,
    "value": 18000000.0,
-   "desc": "Entretenimento e áudio/vídeo de alto nível.",
-   "kind": "premium"
+   "desc": "Entretenimento e áudio/vídeo de alto nível."
   },
   {
    "name": "Intel",
@@ -119,8 +112,7 @@
    "q_mult": 1.04,
    "tech": 1.15,
    "value": 20000000.0,
-   "desc": "Plataformas de notebook para todo o mercado.",
-   "kind": "hardware"
+   "desc": "Plataformas de notebook para todo o mercado."
   },
   {
    "name": "NVIDIA",
@@ -134,8 +126,7 @@
    "q_mult": 1.15,
    "tech": 1.2,
    "value": 35000000.0,
-   "desc": "Desempenho gráfico líder, preço premium.",
-   "kind": "hardware"
+   "desc": "Desempenho gráfico líder, preço premium."
   },
   {
    "name": "Nintendo",
@@ -148,8 +139,7 @@
    "q_mult": 0.98,
    "tech": 1.0,
    "value": 12000000.0,
-   "desc": "Consoles acessíveis e criativos, ciclos longos.",
-   "kind": "premium"
+   "desc": "Consoles acessíveis e criativos, ciclos longos."
   },
   {
    "name": "Nothing",
@@ -163,8 +153,7 @@
    "q_mult": 1.07,
    "tech": 1.05,
    "value": 9000000.0,
-   "desc": "Design transparente e ousado; lança pouco, mas chama atenção.",
-   "kind": "premium"
+   "desc": "Design transparente e ousado; lança pouco, mas chama atenção."
   },
   {
    "name": "OnePlus",
@@ -178,8 +167,7 @@
    "q_mult": 0.98,
    "tech": 1.02,
    "value": 11000000.0,
-   "desc": "Desempenho rápido por um preço menor que os grandes.",
-   "kind": "popular"
+   "desc": "Desempenho rápido por um preço menor que os grandes."
   },
   {
    "name": "Lenovo",
@@ -192,8 +180,7 @@
    "q_mult": 0.97,
    "tech": 1.0,
    "value": 22000000.0,
-   "desc": "Notebooks para todos os bolsos, de escritório a gamer.",
-   "kind": "popular"
+   "desc": "Notebooks para todos os bolsos, de escritório a gamer."
   },
   {
    "name": "Valve",
@@ -207,60 +194,7 @@
    "q_mult": 1.08,
    "tech": 1.1,
    "value": 15000000.0,
-   "desc": "Portáteis de jogos e plataforma própria; poucos lançamentos, muito fiéis.",
-   "kind": "software"
+   "desc": "Portáteis de jogos e plataforma própria; poucos lançamentos, muito fiéis."
   }
- ],
- "kinds": {
-  "premium": {
-   "name": "Fabricante premium",
-   "desc": "Design, câmeras e prestígio: poucos lançamentos, margens altas.",
-   "rd": 0.25,
-   "q": 1.1,
-   "price": 1.3,
-   "dev_months": 5,
-   "cadence": 10,
-   "cost": 1.3
-  },
-  "hardware": {
-   "name": "Fabricante de hardware",
-   "desc": "Processadores e componentes que vende a outras empresas.",
-   "rd": 0.4,
-   "q": 1.05,
-   "price": 1.1,
-   "dev_months": 6,
-   "cadence": 12,
-   "cost": 1.1
-  },
-  "software": {
-   "name": "Software e sistema operacional",
-   "desc": "Cria sistemas e serviços e licencia para fabricantes, cobrando royalties.",
-   "rd": 0.35,
-   "q": 1.04,
-   "price": 1.1,
-   "dev_months": 5,
-   "cadence": 13,
-   "cost": 1.0
-  },
-  "popular": {
-   "name": "Fabricante popular",
-   "desc": "Aparelhos acessíveis em grande volume e margem menor.",
-   "rd": 0.12,
-   "q": 0.96,
-   "price": 0.78,
-   "dev_months": 3,
-   "cadence": 7,
-   "cost": 0.8
-  },
-  "integrated": {
-   "name": "Empresa integrada",
-   "desc": "Controla chip, sistema e aparelho para montar um ecossistema próprio.",
-   "rd": 0.3,
-   "q": 1.06,
-   "price": 1.12,
-   "dev_months": 5,
-   "cadence": 9,
-   "cost": 1.2
-  }
- }
+ ]
 }

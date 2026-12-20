@@ -41,7 +41,6 @@ func _initialize() -> void:
 	test_os_look_and_notifs()
 	test_os_layers()
 	test_no_caps()
-	test_rival_ai()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -467,14 +466,22 @@ func test_updater_and_backups() -> void:
 	check(not Updater.is_newer("0.4.1", "0.4.1"), "mesma versão não é nova")
 	check(not Updater.is_newer("0.3.9", "0.4.0"), "versão menor não é nova")
 	check(not Updater.is_newer("lixo", "0.4.0"), "versão inválida é ignorada")
+	check(Updater.compare_versions("1.10.0", "1.9.9") > 0, "comparação semântica não confunde 1.10 com 1.9")
+	check(Updater.parse_version("1.x").is_empty(), "versão com segmento inválido é rejeitada")
+	check(Updater.is_newer_build(40, 39), "versionCode superior permite atualização Android")
+	check(not Updater.is_newer_build(39, 39) and not Updater.is_newer_build(38, 39), "versionCode igual ou inferior não oferece atualização")
 	var sha := Updater.sha256_hex("abc".to_utf8_buffer())
 	check(sha == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 correto")
 	check(Updater.verify("abc".to_utf8_buffer(), sha.to_upper()), "verifica hash")
 	check(not Updater.verify("abd".to_utf8_buffer(), sha), "arquivo alterado é rejeitado")
-	var good := JSON.stringify({"version": "0.5.0", "apk_url": "https://x.y/a.apk", "sha256": sha, "notes": "n"})
+	var good := JSON.stringify({"version": "0.5.0", "code": 40, "package_name": Updater.PACKAGE_NAME, "apk_url": Updater.APK_PREFIX + "EmpireCraft.apk", "sha256": sha, "signer_sha256": sha, "channel": "stable", "min_save": 1, "notes": "n"})
 	check(not Updater.parse_manifest(good).is_empty(), "manifesto válido")
 	check(Updater.parse_manifest(good.replace("https://", "http://")).is_empty(), "manifesto sem https é rejeitado")
+	check(Updater.parse_manifest(good.replace(Updater.PACKAGE_NAME, "com.outro.app")).is_empty(), "pacote diferente é rejeitado")
+	check(Updater.parse_manifest(good.replace(Updater.APK_PREFIX, "https://outro-site.example/")).is_empty(), "APK fora da release oficial é rejeitado")
 	check(Updater.parse_manifest(good.replace(sha, "zz")).is_empty(), "manifesto com hash inválido é rejeitado")
+	check(Updater.parse_manifest(good.replace("stable", "nightly")).is_empty(), "canal desconhecido é rejeitado")
+	check(Updater.parse_manifest(good + " ").is_empty() == false, "espaço final não invalida JSON")
 	check(Updater.parse_manifest("não é json").is_empty(), "manifesto ilegível é rejeitado")
 
 func test_office_layout() -> void:
@@ -656,74 +663,6 @@ func test_os_layers() -> void:
 	check(is_equal_approx(float(eff.laptop.bonus), 0.006 * 4.0), "notebook ganha o bônus cheio do Kernel")
 	check(float(eff.watch.bonus) < float(eff.laptop.bonus), "relógio valoriza menos o Kernel")
 	check(is_equal_approx(float(c.os_mult("own", "laptop")), float(c.os_info("own").q) + float(eff.laptop.bonus)), "efeito mostrado bate com o multiplicador real")
-
-func _sim_market(seed_v: int, years: int) -> Market:
-	var r := RandomNumberGenerator.new()
-	r.seed = seed_v
-	var m := Market.new(r)
-	m.seed_competitors(0)
-	for day in range(1, years * 360 + 1):
-		m.tick(day)
-	return m
-
-func test_rival_ai() -> void:
-	var m := _sim_market(5, 8)
-	var made := 0
-	var providers := 0
-	var neg := 0
-	var kinds := {}
-	for r in m.rivals:
-		made += int(r.products_made)
-		kinds[str(r.kind)] = true
-		if str(r.os_provider) != "":
-			providers += 1
-		if float(r.cash) < 0.0 or int(r.staff) < 3:
-			neg += 1
-	check(made >= 30 and made <= 400, "rivais lançam produtos por decisão própria em 8 anos (%d)" % made)
-	check(kinds.size() == 5, "existem os 5 tipos de empresa")
-	check(neg == 0, "caixa nunca negativo e equipe mínima respeitada")
-	check(providers >= 1, "rivais licenciam sistemas entre si (%d)" % providers)
-	check(m.comp_products.size() < 150, "produtos rivais antigos saem do mercado (%d)" % m.comp_products.size())
-	var named := m.comp_products.filter(func(c): return c.has("pname"))
-	check(not named.is_empty(), "produtos das rivais têm nome")
-	check(not m.news.is_empty(), "decisões das rivais viram notícias")
-	# determinismo: mesma semente, mesmo resultado
-	var m2 := _sim_market(5, 8)
-	var made2 := 0
-	var cash2 := 0.0
-	var cash1 := 0.0
-	for r in m2.rivals:
-		made2 += int(r.products_made)
-		cash2 += float(r.cash)
-	for r in m.rivals:
-		cash1 += float(r.cash)
-	check(made2 == made and is_equal_approx(cash1, cash2), "simulação das rivais é determinística")
-	# salvamento: projeto, equipe e histórico de decisões persistem
-	var m3 := Market.new(RandomNumberGenerator.new())
-	m3.load_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
-	var same := true
-	for i in m.rivals.size():
-		if int(m3.rivals[i].staff) != int(m.rivals[i].staff) or (m3.rivals[i].log as Array).size() != (m.rivals[i].log as Array).size():
-			same = false
-	check(same, "estado das rivais é salvo e carregado")
-	# save antigo (sem campos novos) abre e funciona
-	var old: Dictionary = m.to_dict().duplicate(true)
-	for r in old.rivals:
-		for k in ["kind", "staff", "pipeline", "since_launch", "os_ver", "log", "plan", "os_provider"]:
-			r.erase(k)
-	var m4 := Market.new(RandomNumberGenerator.new())
-	m4.load_dict(old)
-	for day in range(1, 400):
-		m4.tick(day)
-	check(str(m4.rivals[0].kind) != "" and int(m4.rivals[0].staff) >= 3, "save antigo ganha os campos novos das rivais")
-	# fornecedor único de sistema: quem já usa sistema de outra marca não aceita o seu
-	var c := Company.new()
-	c.market = m
-	c.own_os = {"version": 3}
-	for r in m.rivals:
-		if str(r.os_provider) != "" and str(r.os_provider) != "Você":
-			check(OSLicense.blocker(c, str(r.name)).begins_with("Já usa o sistema de"), "marca com sistema de terceiros não licencia o seu")
-			break
 
 func test_no_caps() -> void:
 	# lojas: sem teto de quantidade; a partir da 4ª loja no país cada nova loja rende menos
