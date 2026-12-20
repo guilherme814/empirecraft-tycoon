@@ -22,3 +22,6 @@ Sem esses secrets, o workflow gera apenas um APK de teste como artefato e **não
 - Godot 4.8.
 - Codespaces/Linux: `bash scripts/setup-dev.sh` e depois `bash scripts/check.sh`.
 - Termux: edite o código e dê push; o GitHub Actions testa e gera o APK.
+
+## Assinatura permanente
+Consulte [docs/ANDROID_SIGNING.md](ANDROID_SIGNING.md) para criar e guardar a keystore e configurar os três Secrets necessários à publicação de atualizações compatíveis.
