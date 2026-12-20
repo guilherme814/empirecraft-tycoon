@@ -82,15 +82,15 @@ func _ready() -> void:
 	v.add_child(up)
 	var uv := UI.vbox(12)
 	up.add_child(uv)
-	uv.add_child(UI.label("Versão instalada: %s" % Rules.VERSION, 28))
-	_upd_label = UI.wrap("Verifique se há uma versão nova. Seus saves são copiados antes de qualquer migração.", 22)
+	uv.add_child(UI.label("Atualizações do jogo", 30))
+	uv.add_child(UI.wrap("Versão instalada: %s  ·  Código Android: %d" % [Rules.VERSION, Rules.VERSION_CODE], 22))
+	_upd_label = UI.wrap("Verifique a versão oficial. O Android só atualiza sobre a instalação existente quando pacote, assinatura e código da versão são compatíveis.", 22)
 	uv.add_child(_upd_label)
-	_upd_btn = UI.button("Verificar atualização", _check_update, "normal", 84)
+	_upd_btn = UI.button("Verificar atualização", _check_update, "primary", 84)
 	uv.add_child(_upd_btn)
-	_http = HTTPRequest.new()
-	_http.timeout = 12.0
-	add_child(_http)
-	_http.request_completed.connect(_on_manifest)
+	uv.add_child(UI.label("Permissão para instalar", 24, Palette.ACCENT))
+	uv.add_child(UI.wrap("Ao abrir o APK, se o Android bloquear, toque em Configurações no aviso e habilite Permitir desta fonte para o navegador ou gerenciador de arquivos que abriu o APK. Volte ao instalador e confirme.", 21))
+	uv.add_child(UI.wrap("Se aparecer “App não instalado” ou “Conflito de pacote”, não desinstale ainda. Isso pode indicar assinatura diferente ou versionCode incompatível. Envie a mensagem exata para diagnóstico.", 21, Palette.WARNING))
 
 	var about := UI.card()
 	v.add_child(about)
@@ -126,8 +126,8 @@ func _on_manifest(result: int, code: int, _h: PackedStringArray, body: PackedByt
 	if m.is_empty():
 		_upd_label.text = "A resposta de atualização é inválida e foi ignorada."
 		return
-	if not Updater.is_newer(str(m.version), Rules.VERSION):
-		_upd_label.text = "Você já está na versão mais recente (%s)." % Rules.VERSION
+	if not Updater.is_newer(str(m.version), Rules.VERSION) or not Updater.is_newer_build(int(m.code), Rules.VERSION_CODE):
+		_upd_label.text = "Você já está na versão mais recente (%s · código %d)." % [Rules.VERSION, Rules.VERSION_CODE]
 		return
 	_manifest = m
 	_upd_label.text = "Nova versão %s disponível. %s\nO Android pede sua confirmação para instalar; seus saves continuam no aparelho." % [m.version, m.notes]
