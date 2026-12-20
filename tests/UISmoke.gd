@@ -404,6 +404,15 @@ func _ready() -> void:
 	test_exploded_view()
 	await test_store_live()
 	test_diag()
+	# Central de atualização: valida a inicialização do cliente HTTP e o estado seguro inicial.
+	var update_screen: Control = load("res://src/scenes/SettingsScreen.tscn").instantiate()
+	add_child(update_screen)
+	await get_tree().process_frame
+	ok(update_screen._http != null, "central de atualização cria HTTPRequest")
+	ok(update_screen._http.request_completed.is_connected(update_screen._on_manifest), "central conecta a resposta do manifesto")
+	ok(update_screen._upd_download_btn.disabled, "download fica bloqueado até validar uma versão")
+	update_screen.queue_free()
+	await get_tree().process_frame
 	print("UI smoke: %s" % ("OK" if failures == 0 else "%d falha(s)" % failures))
 	get_tree().quit(0 if failures == 0 else 1)
 
