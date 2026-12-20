@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "smartphone-flagship",
+      "path": "images/smartphone-flagship.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "laptop-premium",
+      "path": "images/laptop-premium.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "smartwatch-wearable",
+      "path": "images/smartwatch-wearable.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "semiconductor-chip",
+      "path": "images/semiconductor-chip.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "retail-store-isometric",
+      "path": "images/retail-store-isometric.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "electronics-factory",
+      "path": "images/electronics-factory.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "rd-office-isometric",
+      "path": "images/rd-office-isometric.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    },
+    {
+      "id": "ecosystem-dashboard",
+      "path": "images/ecosystem-dashboard.svg",
+      "kind": "visual_reference",
+      "format": "svg",
+      "source_type": "original",
+      "author": "EmpireCraft Tycoon reference pack",
+      "license": "CC0-like project-original (internal project use)",
+      "notes": "Original vector concept illustration; not a production 3D mesh."
+    }
+  ]
+}
