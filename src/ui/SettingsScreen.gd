@@ -185,7 +185,7 @@ func _on_manifest(result: int, response_code: int, _headers: PackedStringArray, 
 	_upd_notes_label.text = "CANAL: %s\nCÓDIGO: %d\nPACOTE: %s\nTAMANHO: %s\n\nNOVIDADES\n%s\n\nAssinatura oficial (SHA-256): %s" % [
 		str(m.channel).to_upper(), int(m.code), str(m.package_name),
 		_format_apk_size(int(m.apk_size)) if int(m.apk_size) > 0 else "Informado na página de versões",
-		str(m.notes), str(m.signer_sha256).substr(0, 24) + "…"]
+		str(m.notes), str(m.sha256), str(m.signer_sha256).substr(0, 24) + "…"]
 	_upd_download_btn.disabled = false
 	_upd_download_btn.text = "Baixar v%s" % str(m.version)
 
