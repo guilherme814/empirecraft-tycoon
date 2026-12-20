@@ -65,7 +65,7 @@ static func parse_manifest(text: String) -> Dictionary:
 		return {}
 	if url.contains("..") or url.contains("?") or url.contains("#"):
 		return {}
-	if not is_hex_digest(sha) or not is_hex_digest(signer):
+	if not is_hex_digest(sha) or (not signer.is_empty() and not is_hex_digest(signer)):
 		return {}
 	if notes.length() > MAX_NOTES_LENGTH or not ["stable", "beta"].has(channel):
 		return {}
