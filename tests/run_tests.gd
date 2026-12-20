@@ -40,6 +40,9 @@ func _initialize() -> void:
 	test_sandbox()
 	test_os_look_and_notifs()
 	test_os_layers()
+	test_no_caps()
+	test_os_license()
+	test_chip_revision_license()
 	test_founding()
 	test_decisions()
 	test_look()
@@ -653,6 +656,107 @@ func test_os_layers() -> void:
 	check(float(eff.watch.bonus) < float(eff.laptop.bonus), "relógio valoriza menos o Kernel")
 	check(is_equal_approx(float(c.os_mult("own", "laptop")), float(c.os_info("own").q) + float(eff.laptop.bonus)), "efeito mostrado bate com o multiplicador real")
 
+func test_no_caps() -> void:
+	# lojas: sem teto de quantidade; a partir da 4ª loja no país cada nova loja rende menos
+	var c := staffed(77)
+	c.money = 5.0e8
+	c.reputation = 100.0
+	var spec := Stores.default_spec("br")
+	var opened := 0
+	for i in 20:
+		if Stores.open(c, spec.duplicate()).ok:
+			opened += 1
+	check(opened == 20 and c.stores.size() == 20, "abre 20 lojas sem teto (%d)" % opened)
+	var sat3 := Stores.saturation(c, "br", false)
+	check(sat3 < 0.35, "rede grande dilui a venda de cada loja do país (%.2f)" % sat3)
+	var c2 := staffed(78)
+	c2.money = 5.0e8
+	for i in 3:
+		Stores.open(c2, spec.duplicate())
+	check(is_equal_approx(Stores.saturation(c2, "br", false), 1.0), "até 3 lojas por país nada muda (saves antigos)")
+	# SO: versões depois da v6 continuam saindo, com custo e qualidade crescentes
+	var c3 := staffed(79)
+	c3.money = 1.0e12
+	c3.research_levels["res_os"] = 1
+	c3.own_os = {"version": 6}
+	check(c3.os_dev_blocker() == "" or c3.os_dev_blocker() == "Contrate programadores", "sem versão máxima do SO")
+	check(c3.os_dev_money_for(9) > c3.os_dev_money_for(6) and c3.os_dev_money_for(6) > c3.os_dev_money_for(5), "versões novas custam mais")
+	check(c3.os_version_q(12) > c3.os_version_q(6) and c3.os_version_q(12) - c3.os_version_q(6) < 0.1, "qualidade segue subindo, devagar")
+	c3.own_os["version"] = 12
+	check(c3.os_axis_cap() == 16, "teto de foco por eixo acompanha a versão")
+
+func test_os_license() -> void:
+	var c := Company.new()
+	c.market = Market.new(c.rng)
+	c.market.seed_rivals()
+	c.research_levels["res_os"] = 1
+	c.own_os = {"version": 1, "name": "TesteOS"}
+	var rn := str(c.market.rivals[0].name)
+	check(OSLicense.blocker(c, rn) != "", "licenciar exige v2")
+	c.own_os["version"] = 3
+	var q0 := float(c.os_info("own").q)
+	var m0 := c.money
+	check(OSLicense.sign(c, rn).ok and OSLicense.count(c) == 1, "licencia o sistema a uma marca")
+	check(OSLicense.sign(c, rn).ok == false, "não licencia duas vezes a mesma marca")
+	check(float(c.os_info("own").q) < q0, "licenciar tira exclusividade (qualidade menor)")
+	var inc := OSLicense.monthly_income(c)
+	check(inc > 0.0, "licença rende royalties (%.0f)" % inc)
+	OSLicense.monthly(c)
+	check(c.money > m0 and float(c.ledger.get("royalties", 0.0)) > 0.0, "royalties entram no caixa e no DRE")
+	var n := 0
+	for r in c.market.rivals:
+		if OSLicense.sign(c, str(r.name)).ok:
+			n += 1
+	check(OSLicense.count(c) == c.market.rivals.size(), "licencia para todas as marcas, sem limite")
+	var c2 := Company.from_dict(c.to_dict())
+	check(OSLicense.count(c2) == OSLicense.count(c), "licenças são salvas")
+	check(OSLicense.cancel(c, rn).ok and not OSLicense.is_licensed(c, rn), "encerra a licença")
+
+func test_chip_revision_license() -> void:
+	var c := staffed(81)
+	c.money = 1.0e9
+	c.research_levels["res_chips"] = 3
+	var d := Chips.default_design(c)
+	d["name"] = "Rev X"
+	d["cores"] = 48
+	d["cache"] = 128
+	d["npu"] = 6
+	check(Chips.blocker(c, d) == "", "projeto com 48 núcleos, 128 MB e 6 NPUs é aceito")
+	Chips.start(c, d)
+	for i in 4000:
+		Chips.tick(c)
+		if c.chip_dev == null:
+			break
+	check(c.chips.size() == 1, "chip grande fica pronto")
+	var ch: Dictionary = c.chips[0]
+	var i0 := float(Chips.stats(ch).index)
+	var t0 := float(Chips.stats(ch).tdp)
+	var b0 := float(ch.bug)
+	check(Chips.revise(c, int(ch.id)).ok, "inicia revisão do chip")
+	for i in 4000:
+		Chips.tick(c)
+		if c.chip_dev == null:
+			break
+	check(int(ch.rev) == 1 and float(Chips.stats(ch).index) > i0 and float(Chips.stats(ch).tdp) < t0 and float(ch.bug) < b0, "revisão: mais rápido, mais frio, menos bugs")
+	var gain1 := float(Chips.stats(ch).index) - i0
+	Chips.revise(c, int(ch.id))
+	for i in 4000:
+		Chips.tick(c)
+		if c.chip_dev == null:
+			break
+	check(int(ch.rev) == 2, "revisões não têm limite")
+	check(float(Chips.stats(ch).index) - i0 > gain1 and float(ch.tune) < 0.05 * 2.0, "cada revisão rende menos")
+	c.market = Market.new(c.rng)
+	c.market.seed_rivals()
+	var rn := str(c.market.rivals[0].name)
+	var q0 := Chips.quality_mult(c, ch, "phone", {"thermal": 25})
+	check(Chips.license_to(c, int(ch.id), rn, true).ok, "licencia o chip")
+	check(Chips.quality_mult(c, ch, "phone", {"thermal": 25}) < q0, "licença do chip tira exclusividade")
+	var m0 := c.money
+	Chips.monthly(c)
+	check(c.money > m0, "royalties do chip entram no caixa")
+	check(Chips.license_to(c, int(ch.id), rn, false).ok and Chips.licensees(ch).is_empty(), "encerra a licença do chip")
+
 func test_rival_reactions() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 11
@@ -1150,11 +1254,15 @@ func test_updates_teardown() -> void:
 	check(Updates.apply(c, p.id, "perf").ok == false, "cooldown entre atualizações")
 	c.day += Updates.COOLDOWN_DAYS + 1
 	check(Updates.apply(c, p.id, "major").ok, "grande versão com Software Avançado")
-	check(p.update_q > 0.08 and p.refresh_days >= 80, "bônus e rejuvenescimento acumulam")
+	check(p.update_q > 0.07 and p.refresh_days >= 80, "bônus e rejuvenescimento acumulam")
 	for i in 6:
 		c.day += Updates.COOLDOWN_DAYS + 1
 		Updates.apply(c, p.id, "major")
-	check(p.update_q <= Updates.MAX_BONUS + 0.0001, "bônus tem teto")
+	var q_before := p.update_q
+	c.day += Updates.COOLDOWN_DAYS + 1
+	Updates.apply(c, p.id, "major")
+	check(p.update_q > q_before, "atualizações nunca deixam de render")
+	check(Updates.gain(c, p, "major") < 0.06 * Updates.OWN_OS_GAIN * 0.8, "cada atualização rende menos que a anterior")
 	# demanda: mesmo produto, mais velho, vende melhor se foi atualizado
 	var fresh := _released(c)
 	fresh.release_day = p.release_day

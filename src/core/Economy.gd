@@ -10,7 +10,7 @@ static func _g(led: Dictionary, k: String) -> float:
 
 ## DRE a partir de um ledger mensal (receitas +, despesas −) e dos movimentos fora do resultado.
 static func dre(led: Dictionary, cash_items: Dictionary) -> Dictionary:
-	var revenue := _g(led, "sales") + _g(led, "subsidiaries")
+	var revenue := _g(led, "sales") + _g(led, "subsidiaries") + _g(led, "royalties")
 	var cogs := -_g(led, "cogs")
 	var marketing := -_g(led, "marketing")
 	var payroll := -_g(led, "payroll")
@@ -19,7 +19,7 @@ static func dre(led: Dictionary, cash_items: Dictionary) -> Dictionary:
 	for k in OPEX_OTHER:
 		other += -_g(led, k)
 	# qualquer categoria desconhecida cai em "outras", para o DRE sempre fechar com o ledger
-	var known := ["sales", "cogs", "marketing", "payroll", "rent", "interest", "taxes", "subsidiaries", "integration"] + OPEX_OTHER
+	var known := ["sales", "cogs", "marketing", "payroll", "rent", "interest", "taxes", "subsidiaries", "royalties", "integration"] + OPEX_OTHER
 	for k in led:
 		if not known.has(k):
 			other += -float(led[k])

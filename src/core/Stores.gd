@@ -177,10 +177,6 @@ static func blocker(c: Company, s: Dictionary) -> String:
 		return "%s exige reputação %d" % [ct.name, int(ct.rep)]
 	if c.reputation < float(size.rep):
 		return "%s exige reputação %d" % [size.name, int(size.rep)]
-	if count_in(c, str(s.country)) >= int(GameData.stores().max_per_country):
-		return "Máx. %d lojas por país" % int(GameData.stores().max_per_country)
-	if c.stores.size() >= int(GameData.stores().max_total):
-		return "Limite de %d lojas" % int(GameData.stores().max_total)
 	return ""
 
 static func _clean(c: Company, spec: Dictionary) -> Dictionary:
@@ -259,10 +255,19 @@ static func forecast(c: Company, s: Dictionary) -> float:
 		total += _local(c, str(cat_id), s) * float(st.get("share", 0.0)) * f
 	return total
 
+## Lojas além das 3 primeiras de um país dividem a mesma clientela: cada nova loja rende menos
+## (a rede continua crescendo, mas o aluguel e a equipe passam a pesar mais que a venda extra).
+const SAT_FREE := 3
+const SAT_RATE := 0.2
+
+static func saturation(c: Company, country: String, is_new: bool) -> float:
+	var n := count_in(c, country) + (1 if is_new else 0)
+	return 1.0 / (1.0 + SAT_RATE * float(maxi(n - SAT_FREE, 0)))
+
 static func _local(c: Company, cat_id: String, s: Dictionary) -> float:
 	var size := GameData.store_opt("sizes", str(s.size))
 	var ct := GameData.country(str(s.country))
-	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0)))
+	return c.market.market_size(cat_id, c.day) * float(ct.w) * float(size.reach) * (0.6 + 0.8 * experience(s)) * (1.0 + 0.4 * float(c.buzz.get(str(s.country), 0.0))) * saturation(c, str(s.country), not s.has("id"))
 
 static func daily(c: Company) -> void:
 	for s in c.stores:

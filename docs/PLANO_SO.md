@@ -10,6 +10,6 @@ o visual do SO nas telas dos aparelhos das lojas. Cada parte termina com testes,
 | 2 | Central de SO e OTA: versões lançadas, patches de segurança, suporte a gerações antigas, fidelidade (clientes que voltam) | Sim: novo estado no save, migração, bot_balance |
 | 3 | Laboratório de falhas do SO: bugs/patch, ligação com recall e reputação | Sim |
 | 4 | Visual do SO nas telas 3D das lojas (celular, relógio, console) e prévia por categoria no Estúdio | Não |
-| 5 | Licenciar o SO para outras marcas (royalties) | Sim |
+| **5 (feita, 0.28.0)** | Licenciar o SO para outras marcas (royalties) e versões do SO sem teto | Sim: sem migração (campos opcionais) |
 
 Regras: texto em português; nada de cópia de marcas; saves antigos abrem sem mudança (Parte 1 não altera o save).

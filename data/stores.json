@@ -118,6 +118,5 @@
  ],
  "staff_wage": 900,
  "redecor_fee": 6000,
- "max_total": 12,
- "max_per_country": 3
+ "free_per_country": 3
 }

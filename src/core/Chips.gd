@@ -5,19 +5,24 @@ extends RefCounted
 ## O chip escolhido altera qualidade, custo, calor e risco de bugs do produto.
 
 const CLOCK_MIN := 0.8
-const CLOCK_MAX := 3.6
-const MAX_CORES := 16
-const MAX_CACHE := 32
-const MAX_NPU := 3
-const MAX_GPU := 12
+const CLOCK_MAX := 4.4
+const MAX_CORES := 64
+const MAX_CACHE := 256
+const MAX_NPU := 8
+const MAX_GPU := 48
 const GPU_TR := 520        # milhões de transistores por unidade de GPU
 const MEM_TR := 220.0        # controlador de memória (por canal)
 const RT_TR := 400.0         # unidades de ray tracing
 const MEM_PIN_COST := 0.8  # pinos/PCB por canal
 const SALVAGE := 0.55      # fração dos dies defeituosos aproveitáveis com 1 núcleo desligado
-const MAX_ECORES := 16
-const MAX_MEM := 8
+const MAX_ECORES := 64
+const MAX_MEM := 16
 const ISP_TR := 300
+## Licenciar o chip a outras marcas rende royalties, mas tira exclusividade (qualidade do seu produto).
+const LICENSE_DILUTION := 0.01
+const LICENSE_RATE := 0.015
+const REVISE_COST := 0.3
+const REVISE_WORK := 0.4
 ## Arquitetura: eficiência (menos calor), equilibrada ou desempenho (mais rápida e quente).
 const ARCHS := {
 	"eff": {"name": "Eficiência", "perf": 0.9, "power": 0.72, "bug": 0.0},
@@ -98,7 +103,8 @@ static func stats(d: Dictionary) -> Dictionary:
 	var cache_f := 1.0 + 0.04 * log(float(cache)) / log(2.0)
 	var p_perf := pow(float(eff_cores), 0.72) * clock * float(n.perf)
 	var e_perf := pow(float(maxi(ecores, 0)), 0.72) * clock * 0.6 * float(n.perf) * 0.45 if ecores > 0 else 0.0
-	var perf := (p_perf + e_perf) * cache_f * (1.0 + 0.12 * float(npu)) * float(ar.perf)
+	var tune := float(d.get("tune", 0.0))   # revisões do projeto: mais desempenho e menos calor
+	var perf := (p_perf + e_perf) * cache_f * (1.0 + 0.12 * float(npu)) * float(ar.perf) * (1.0 + tune)
 	# parede de memória: sem canais/cache suficientes, mais núcleos e clock não viram desempenho
 	var bw := float(mem) * float(g.get("mem_bw", 4.2)) * (1.0 + 0.08 * log(float(cache)) / log(2.0))
 	var need := (float(eff_cores) + 0.4 * float(ecores)) * clock * 0.9
@@ -122,6 +128,7 @@ static func stats(d: Dictionary) -> Dictionary:
 		gfx *= sqrt(g_ratio)
 	if rt:
 		gfx *= 1.12
+	tdp /= 1.0 + 0.5 * tune
 	var bug := 0.03 + 0.05 * maxf(0.0, clock - 2.6) + 0.002 * maxf(0.0, area - 120.0) + 0.01 * float(npu) \
 		+ 0.004 * float(gpu) + (0.01 if isp else 0.0) + float(ar.bug) + 0.003 * float(ecores) + 0.004 * float(mem) + (0.01 if rt else 0.0)
 	bug *= [1.0, 0.6, 0.35][valid]
@@ -158,7 +165,7 @@ static func quality_mult(c: Company, chip: Dictionary, cat_id: String, specs: Di
 	var idx := minf(2.6, base_idx * (0.55 + 0.45 * throttle(c, chip, cat_id, specs)))
 	var m := 0.88 + 0.12 * idx
 	var w: float = float(GameData.chips().cat_perf_weight.get(cat_id, 0.1))
-	return 1.0 + (m - 1.0) * (0.5 + 2.0 * w)
+	return (1.0 + (m - 1.0) * (0.5 + 2.0 * w)) * (1.0 - LICENSE_DILUTION * float(licensees(chip).size()))
 
 ## Custo do chip no produto, no lugar do SoC genérico (22% do custo base da categoria).
 static func cost_delta(chip: Dictionary, cat_id: String) -> float:
@@ -213,6 +220,9 @@ static func tick(c: Company) -> void:
 		work += (0.5 + float(e.pace) / 100.0) * (0.7 + 0.3 * e.morale / 100.0)
 	c.chip_dev.work = float(c.chip_dev.work) + work * 0.8 * (1.0 + c.effect("dev_speed"))
 	if float(c.chip_dev.work) >= float(c.chip_dev.req):
+		if c.chip_dev.has("revise"):
+			_finish_revision(c)
+			return
 		var d: Dictionary = c.chip_dev.design
 		var st := stats(d)
 		var chip := d.duplicate()
@@ -222,6 +232,92 @@ static func tick(c: Company) -> void:
 		c.chips.append(chip)
 		c.chip_dev = null
 		c.add_log("Chip %s pronto: %d núcleos, %.1f GHz, rendimento %d%%" % [d.name, int(d.cores), float(d.clock), int(float(st.yield) * 100.0)], "good", "release")
+
+static func licensees(chip: Dictionary) -> Array:
+	return chip.get("licensed", [])
+
+static func revision_cost(chip: Dictionary) -> float:
+	return roundf(dev_cost(chip) * REVISE_COST * (1.0 + 0.1 * float(int(chip.get("rev", 0)))))
+
+static func revision_blocker(c: Company, id: int) -> String:
+	if get_chip(c, id).is_empty():
+		return "Chip não encontrado"
+	if c.chip_dev != null:
+		return "Outro chip em desenvolvimento"
+	if c.staff_of("engineer").is_empty():
+		return "Contrate engenheiros"
+	if c.money < revision_cost(get_chip(c, id)):
+		return "Caixa insuficiente"
+	return ""
+
+## Nova revisão do mesmo chip (não há limite de revisões): +desempenho, -calor, -bugs. Cada uma rende menos.
+static func revise(c: Company, id: int) -> Dictionary:
+	var why := revision_blocker(c, id)
+	if why != "":
+		return c._fail(why)
+	var ch := get_chip(c, id)
+	c._expense(revision_cost(ch), "dev")
+	c.chip_dev = {"design": ch.duplicate(), "work": 0.0, "req": roundf(dev_work(ch) * REVISE_WORK), "revise": id}
+	c.add_log("Iniciou a revisão do chip %s" % str(ch.name), "info", "success")
+	return c._ok()
+
+static func _finish_revision(c: Company) -> void:
+	var id := int(c.chip_dev.revise)
+	c.chip_dev = null
+	var ch := get_chip(c, id)
+	if ch.is_empty():
+		return
+	var rev := int(ch.get("rev", 0)) + 1
+	ch["rev"] = rev
+	ch["tune"] = float(ch.get("tune", 0.0)) + 0.05 * pow(0.9, float(rev - 1))
+	ch["bug"] = float(ch.bug) * 0.75
+	c.add_log("Revisão %d do chip %s pronta: mais rápido, mais frio e com menos bugs" % [rev, str(ch.name)], "good", "release")
+
+static func license_blocker(c: Company, id: int, rival_name: String) -> String:
+	var ch := get_chip(c, id)
+	if ch.is_empty():
+		return "Chip não encontrado"
+	if licensees(ch).has(rival_name):
+		return "Já licenciado"
+	if Acquisitions.owns(c, rival_name):
+		return "É sua subsidiária"
+	if c.market.rival_index(rival_name) < 0:
+		return "Marca não encontrada"
+	return ""
+
+static func license_to(c: Company, id: int, rival_name: String, on: bool) -> Dictionary:
+	var ch := get_chip(c, id)
+	if ch.is_empty():
+		return c._fail("Chip não encontrado")
+	var l: Array = ch.get("licensed", [])
+	if on:
+		var why := license_blocker(c, id, rival_name)
+		if why != "":
+			return c._fail(why)
+		l.append(rival_name)
+		c.add_log("%s passou a usar o chip %s sob licença" % [rival_name, str(ch.name)], "good", "success")
+	else:
+		l.erase(rival_name)
+	ch["licensed"] = l
+	return c._ok()
+
+static func license_income(c: Company, chip: Dictionary, rival_name: String) -> float:
+	var i := c.market.rival_index(rival_name)
+	if i < 0:
+		return 0.0
+	return float(c.market.rivals[i].rev_year) / 12.0 * LICENSE_RATE * clampf(float(stats(chip).index), 0.5, 3.0)
+
+static func monthly(c: Company) -> void:
+	var t := 0.0
+	for ch in c.chips:
+		var l: Array = ch.get("licensed", [])
+		for n in l.duplicate():
+			if Acquisitions.owns(c, str(n)):
+				l.erase(n)
+				continue
+			t += license_income(c, ch, str(n))
+	if t > 0.0:
+		c._income(t, "royalties")
 
 static func delete_chip(c: Company, id: int) -> Dictionary:
 	for p in c.products:

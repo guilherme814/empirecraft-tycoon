@@ -896,6 +896,8 @@ func _month_end() -> void:
 	_deals_month()
 	Stores.monthly(self)
 	Acquisitions.monthly(self)
+	OSLicense.monthly(self)
+	Chips.monthly(self)
 	if loan > 0.0:
 		_expense(loan * LOAN_RATE, "interest")
 	var pre_tax := income_month - expense_month
@@ -1184,19 +1186,38 @@ func os_ecosystem() -> float:
 	for p in products:
 		if p.os_id == "own":
 			base += float(p.units_total)
-	return base + float(own_os.get("buzz", 0.0)) * float(GameData.os_data().own.eco_base) * 0.25
+	return base + float(own_os.get("buzz", 0.0)) * float(GameData.os_data().own.eco_base) * 0.25 + OSLicense.ecosystem(self)
 
 func os_info(id: String) -> Dictionary:
 	if id == "own":
 		var d: Dictionary = GameData.os_data().own
 		var v := int(own_os.get("version", 0))
 		var eco := minf(0.12, 0.05 * log(1.0 + os_ecosystem() / float(d.eco_base)) / log(10.0)) * (1.0 + 0.15 * float(os_axis_totals().eco))
-		return {"id": "own", "name": own_os.get("name", d.name), "q": float(d.base_q) + float(d.q_per_version) * float(maxi(v - 1, 0)) + eco,
+		return {"id": "own", "name": own_os.get("name", d.name), "q": os_version_q(v) + eco - OSLicense.dilution(self),
 			"royalty": 0.0, "version": v, "eco": eco}
 	for o in GameData.os_data().licensed:
 		if o.id == id:
 			return o
 	return {}
+
+## Qualidade pela versão: sobe 0,05 por versão até a v6 e depois segue subindo, cada vez mais devagar.
+func os_version_q(v: int) -> float:
+	var d: Dictionary = GameData.os_data().own
+	var lin := mini(maxi(v - 1, 0), int(d.lin_versions))
+	var extra := maxi(v - 1 - int(d.lin_versions), 0)
+	return float(d.base_q) + float(d.q_per_version) * float(lin) + float(d.q_late) * pow(float(extra), 0.7)
+
+## Custo e trabalho da versão v (índice 0 = v1): a tabela cobre as primeiras; depois cresce 30% por versão.
+func os_dev_money_for(v: int) -> float:
+	var t: Array = GameData.os_data().own.dev_money
+	return float(t[v]) if v < t.size() else float(t[-1]) * pow(1.3, float(v - t.size() + 1))
+
+func os_dev_work_for(v: int) -> float:
+	var t: Array = GameData.os_data().own.dev_work
+	return float(t[v]) if v < t.size() else float(t[-1]) * pow(1.15, float(v - t.size() + 1))
+
+func os_axis_cap() -> int:
+	return 10 + maxi(int(own_os.get("version", 0)) - 6, 0)
 
 func os_available(id: String) -> bool:
 	if id == "own":
@@ -1338,7 +1359,7 @@ func set_os_focus(axis: String, delta: int) -> Dictionary:
 		return _fail("Comece o desenvolvimento do sistema primeiro")
 	var f := os_focus()
 	var nv: int = int(f[axis]) + delta
-	if nv < 0 or nv > 10:
+	if nv < 0 or nv > os_axis_cap():
 		return _fail("")
 	if delta > 0 and os_focus_used() + delta > os_focus_budget():
 		return _fail("Sem pontos de foco livres")
@@ -1397,8 +1418,7 @@ func set_os(prod_id: int, id: String) -> Dictionary:
 
 func os_dev_cost() -> float:
 	var d: Dictionary = GameData.os_data().own
-	var v := int(own_os.get("version", 0))
-	return float(d.dev_money[mini(v, d.dev_money.size() - 1)])
+	return os_dev_money_for(int(own_os.get("version", 0)))
 
 func os_dev_blocker() -> String:
 	var d: Dictionary = GameData.os_data().own
@@ -1406,8 +1426,6 @@ func os_dev_blocker() -> String:
 		return "Pesquise Sistema Operacional Próprio"
 	if own_os.get("dev", null) != null:
 		return "Em desenvolvimento"
-	if int(own_os.get("version", 0)) >= int(d.max_version):
-		return "Versão máxima"
 	if staff_of("programmer").is_empty():
 		return "Contrate programadores"
 	return ""
@@ -1427,7 +1445,7 @@ func start_os_dev(os_name: String = "") -> Dictionary:
 	if not own_os.has("focus"):
 		own_os["focus"] = {"perf": 2, "visual": 2, "eco": 2, "secure": 2}
 	own_os["version"] = v
-	own_os["dev"] = {"work": 0.0, "req": float(d.dev_work[mini(v, d.dev_work.size() - 1)])}
+	own_os["dev"] = {"work": 0.0, "req": os_dev_work_for(v)}
 	add_log("Começou o desenvolvimento do %s v%d" % [own_os.get("name", d.name), v + 1], "info", "success")
 	return _ok()
 

@@ -48,6 +48,12 @@ func _ready() -> void:
 	screen._show_page("system")
 	Game.changed.emit()
 	await _shot("system_arch")
+	c.own_os["version"] = 4
+	c.own_os["licensees"] = [str(c.market.rivals[0].name)]
+	screen._pages["system"]._tab = 2
+	screen._pages["system"]._last_sig = "\u0001"
+	Game.changed.emit()
+	await _shot("system_lic")
 	screen._open_notifs()
 	await _shot("notifs")
 	screen._close_overlay()

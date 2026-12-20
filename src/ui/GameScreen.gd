@@ -729,8 +729,8 @@ func _show_update(p: Product) -> void:
 	_overlay = _modal("Atualizar %s" % p.pname)
 	var v: VBoxContainer = _overlay.get_meta("box")
 	var own := p.os_id == "own"
-	v.add_child(UI.wrap("Qualidade por atualizações: +%d%% (limite %d%%) · %d atualização(ões)%s" % [
-		int(round(p.update_q * 100.0)), int(Updates.MAX_BONUS * 100.0), p.updates,
+	v.add_child(UI.wrap("Qualidade por atualizações: +%.1f%% · %d atualização(ões) · próximas rendem %d%% do ganho cheio%s" % [
+		p.update_q * 100.0, p.updates, int(round(Updates.diminish(p) * 100.0)),
 		"  ·  sistema próprio: mais barato e mais eficaz" if own else ""], 24, Palette.TEXT))
 	for t in Updates.TIERS:
 		var id := str(t.id)

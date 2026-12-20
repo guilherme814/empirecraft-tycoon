@@ -27,7 +27,6 @@
   "req": "res_os",
   "base_q": 0.9,
   "q_per_version": 0.05,
-  "max_version": 6,
   "dev_money": [
    60000,
    90000,
@@ -44,7 +43,9 @@
    900,
    1100
   ],
-  "eco_base": 4000
+  "eco_base": 4000,
+  "lin_versions": 5,
+  "q_late": 0.015
  },
  "features": [
   {
@@ -127,6 +128,78 @@
    "cost": 40000,
    "res": 3,
    "desc": "Assistente inteligente integrado."
+  },
+  {
+   "id": "compiler",
+   "name": "Compilador otimizado",
+   "axis": "perf",
+   "pts": 2,
+   "cost": 24000,
+   "res": 2,
+   "desc": "Apps mais rápidos com menos energia."
+  },
+  {
+   "id": "kernel_rt",
+   "name": "Núcleo em tempo real",
+   "axis": "perf",
+   "pts": 3,
+   "cost": 30000,
+   "res": 2,
+   "desc": "Respostas imediatas para jogos e produtividade."
+  },
+  {
+   "id": "animations",
+   "name": "Animações fluidas",
+   "axis": "visual",
+   "pts": 2,
+   "cost": 18000,
+   "res": 1,
+   "desc": "Transições suaves em todo o sistema."
+  },
+  {
+   "id": "design_sys",
+   "name": "Sistema de design",
+   "axis": "visual",
+   "pts": 3,
+   "cost": 32000,
+   "res": 2,
+   "desc": "Visual coerente e reconhecível em qualquer aparelho."
+  },
+  {
+   "id": "secure_boot",
+   "name": "Boot seguro",
+   "axis": "secure",
+   "pts": 2,
+   "cost": 20000,
+   "res": 1,
+   "desc": "Só código assinado inicia o aparelho."
+  },
+  {
+   "id": "privacy",
+   "name": "Painel de privacidade",
+   "axis": "secure",
+   "pts": 3,
+   "cost": 30000,
+   "res": 2,
+   "desc": "O usuário controla câmera, localização e dados."
+  },
+  {
+   "id": "devkit",
+   "name": "Kit de desenvolvedores",
+   "axis": "eco",
+   "pts": 2,
+   "cost": 18000,
+   "res": 1,
+   "desc": "Ferramentas que atraem mais apps para a loja."
+  },
+  {
+   "id": "payments",
+   "name": "Carteira e pagamentos",
+   "axis": "eco",
+   "pts": 3,
+   "cost": 36000,
+   "res": 3,
+   "desc": "Pagamentos integrados e serviços recorrentes."
   }
  ],
  "look": {
@@ -342,5 +415,12 @@
   "laptop": "Notebook",
   "watch": "Smartwatch",
   "console": "Console"
+ },
+ "licensing": {
+  "base_rate": 0.03,
+  "rate_per_version": 0.004,
+  "dilution": 0.015,
+  "eco_per_licensee": 0.4,
+  "min_version": 2
  }
 }

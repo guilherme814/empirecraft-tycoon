@@ -9,8 +9,8 @@ var _os_bar: ProgressBar
 var _os_label: Label
 var _os_name: String = "NovaOS"
 var _tab: int = 0
-const TABS := ["Arquitetura", "Aparência"]
-const TAB_ICONS := ["nav_chip", "designer"]
+const TABS := ["Arquitetura", "Aparência", "Licenças"]
+const TAB_ICONS := ["nav_chip", "designer", "nav_market"]
 
 func build() -> void:
 	_body = UI.hbox(16)
@@ -35,7 +35,7 @@ func signature() -> String:
 	if not c.log_entries.is_empty():
 		last = int(c.log_entries[-1].get("n", 0))
 	return "%d|%s|%d|%s|%s|%d|%d|%d" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")),
-		1 if dev != null else 0, str(c.os_look()) + "|t%d" % _tab, c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last]
+		1 if dev != null else 0, str(c.os_look()) + "|t%d" % _tab + str(c.own_os.get("licensees", [])), c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last]
 
 func rebuild() -> void:
 	UI.clear(_left)
@@ -47,8 +47,10 @@ func rebuild() -> void:
 	_build_tabs(_right)
 	if _tab == 0:
 		_build_arch(_right)
-	else:
+	elif _tab == 1:
 		_build_look(_right)
+	else:
+		_build_license(_right)
 
 func _build_preview(parent: Control) -> void:
 	var c := company
@@ -134,6 +136,39 @@ func _build_look(parent: Control) -> void:
 		sw.add_child(b2)
 
 # ── Estúdio de SO ──
+## Aba Licenças: vender o sistema para outras marcas em troca de royalties mensais.
+func _build_license(parent: Control) -> void:
+	var c := company
+	var card := UI.blueprint(16)
+	parent.add_child(card)
+	var v := UI.vbox(10)
+	card.add_child(v)
+	v.add_child(UI.label("Licenciar o sistema", 30, Color("bfe0ff")))
+	v.add_child(UI.wrap("Marcas concorrentes pagam royalties por mês e ajudam o ecossistema de apps a crescer. Em troca, o sistema perde exclusividade: cada licenciada tira %.1f%% da qualidade nos seus aparelhos. Não há limite de licenciadas." % (float(GameData.os_data().licensing.dilution) * 100.0), 22, Color("9fc0e8")))
+	v.add_child(UI.kv("Licenciadas", str(OSLicense.count(c)), Palette.ACCENT, 28))
+	v.add_child(UI.kv("Royalties por mês", Fmt.money(OSLicense.monthly_income(c)), Palette.GOOD, 28))
+	v.add_child(UI.kv("Taxa sobre a receita da marca", "%.1f%%" % (OSLicense.rate(c) * 100.0), Palette.TEXT, 26))
+	v.add_child(UI.kv("Perda de exclusividade", "−%.1f%% de qualidade" % (OSLicense.dilution(c) * 100.0), Palette.BAD if OSLicense.count(c) > 0 else Palette.MUTED, 26))
+	for n in OSLicense.candidates(c):
+		var nm := str(n)
+		var lic := OSLicense.is_licensed(c, nm)
+		var why := OSLicense.blocker(c, nm)
+		var row := UI.hbox(10)
+		v.add_child(row)
+		var tv := UI.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tv)
+		tv.add_child(UI.label(nm, 26))
+		tv.add_child(UI.label("%s / mês" % Fmt.money(OSLicense.income_of(c, nm)), 21, Palette.GOOD if lic else Palette.MUTED))
+		var b := UI.button("Encerrar" if lic else "Licenciar", func(): act(OSLicense.cancel(c, nm) if lic else OSLicense.sign(c, nm)), "danger" if lic else "primary", 66, 220)
+		b.disabled = why != "" and not lic
+		row.add_child(b)
+	if OSLicense.candidates(c).is_empty():
+		v.add_child(UI.label("Nenhuma marca disponível.", 22, Palette.MUTED))
+	var ver := int(c.own_os.get("version", 0))
+	if ver < int(GameData.os_data().licensing.min_version):
+		v.add_child(UI.label("Lance a v%d do seu sistema para licenciar." % int(GameData.os_data().licensing.min_version), 22, Palette.BAD))
+
 func _build_tabs(parent: Control) -> void:
 	var row := UI.hbox(8)
 	parent.add_child(row)
@@ -230,7 +265,7 @@ func _layer_card(L: Dictionary, focus: int, live_ok: bool) -> Control:
 	var ax := str(L.axis)
 	v.add_child(UI.stepper("Foco", str(focus),
 		func(): act(c.set_os_focus(ax, -1)), func(): act(c.set_os_focus(ax, 1)),
-		focus > 0, focus < 10 and c.os_focus_used() < c.os_focus_budget(), 150))
+		focus > 0, focus < c.os_axis_cap() and c.os_focus_used() < c.os_focus_budget(), 150))
 	v.add_child(UI.label("Módulos  (%d / %d espaços no sistema)" % [(c.own_os.get("features", []) as Array).size(), c.os_feature_slots()], 22, Palette.MUTED))
 	var fg := GridContainer.new()
 	fg.columns = 2

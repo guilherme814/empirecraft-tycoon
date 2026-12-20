@@ -55,3 +55,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.25.0: sem mudança de SAVE_VERSION (apenas visual e comportamento das lojas).
 - 0.26.0: sem mudança de SAVE_VERSION (apenas visual da vista técnica).
 - 0.27.0: sem mudança de SAVE_VERSION (apenas a interface do Estúdio de SO; as camadas reusam foco e recursos já salvos).
+- 0.28.0: sem mudança de SAVE_VERSION. Campos novos opcionais e lidos com valor padrão: own_os.licensees, chip.rev/tune/licensed. data/stores.json: max_total e max_per_country removidos (free_per_country = 3).

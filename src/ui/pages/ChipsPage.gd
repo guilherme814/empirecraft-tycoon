@@ -34,7 +34,7 @@ func _touch() -> void:
 
 func signature() -> String:
 	var c := company
-	return "%s|%d|%d|%d|%d" % [str(_d), c.research_level("res_chips"), c.chips.size(), 1 if c.chip_dev != null else 0, int(c.money / 5000.0) + int(c.reputation / 5.0) * 100000]
+	return "%s|%d|%d|%d|%d" % [str(_d) + str(c.chips.map(func(x): return [x.get("rev", 0), x.get("licensed", [])])), c.research_level("res_chips"), c.chips.size(), 1 if c.chip_dev != null else 0, int(c.money / 5000.0) + int(c.reputation / 5.0) * 100000]
 
 func rebuild() -> void:
 	var c := company
@@ -226,7 +226,25 @@ func _right_side() -> void:
 		bv.add_child(UI.label("%s · %d núcleos · %.1f GHz · %d MB · NPU %d · GPU %d%s · %d núcleos efic. · %d canais · %s" % [str(Chips.node(str(ch.node)).name), int(ch.cores), float(ch.clock), int(ch.cache), int(ch.npu), int(ch.get("gpu", 0)), " · ISP" if bool(ch.get("isp", false)) else "", int(ch.get("ecores", 0)), int(ch.get("mem", 4)), str(Chips.ARCHS.get(str(ch.get("arch", "bal")), Chips.ARCHS.bal).name)], 22, Palette.MUTED))
 		bv.add_child(UI.label("custo %s · rendimento %d%% · %.1f W · desempenho %.2f×" % [Fmt.money(float(st.unit_cost)), int(float(st.yield) * 100.0), float(st.tdp), float(st.index)], 22, Palette.TEXT))
 		bv.add_child(UI.label("Desempenho sustentado: " + thr, 20, Palette.MUTED))
-		bv.add_child(UI.label("Bug no tape-out: %d%%" % int(float(ch.bug) * 100.0), 20, Palette.WARN if float(ch.bug) > 0.12 else Palette.MUTED))
+		bv.add_child(UI.label("Bug no tape-out: %d%%  ·  revisão %d" % [int(float(ch.bug) * 100.0), int(ch.get("rev", 0))], 20, Palette.WARN if float(ch.bug) > 0.12 else Palette.MUTED))
+		var rwhy := Chips.revision_blocker(c, int(ch.id))
+		var rb := UI.button("Nova revisão  —  %s" % Fmt.money(Chips.revision_cost(ch)), func(): act(Chips.revise(c, int(ch.id))), "info", 60)
+		rb.disabled = rwhy != ""
+		rb.tooltip_text = rwhy
+		bv.add_child(rb)
+		bv.add_child(UI.label("Licenciar para outras marcas (royalties por mês; −%d%% de qualidade nos seus produtos por licenciada):" % int(Chips.LICENSE_DILUTION * 100.0), 20, Palette.MUTED))
+		var lf := HFlowContainer.new()
+		lf.add_theme_constant_override("h_separation", 8)
+		lf.add_theme_constant_override("v_separation", 8)
+		bv.add_child(lf)
+		for rv in c.market.rivals:
+			var rn := str(rv.name)
+			if Acquisitions.owns(c, rn):
+				continue
+			var lic: bool = Chips.licensees(ch).has(rn)
+			var lb := UI.button("%s%s  +%s" % ["✓ " if lic else "", rn, Fmt.money(Chips.license_income(c, ch, rn))], func(): act(Chips.license_to(c, int(ch.id), rn, not lic)), "primary" if lic else "normal", 54)
+			lb.add_theme_font_size_override("font_size", 20)
+			lf.add_child(lb)
 	lv.add_child(UI.wrap("Chips grandes têm rendimento menor e custo explosivo; clock alto esquenta e estrangula em aparelhos pequenos. Equilibre!", 21))
 
 func live() -> void:

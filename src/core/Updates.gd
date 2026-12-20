@@ -5,7 +5,8 @@ extends RefCounted
 ## barato e rende mais; a otimização para o chip recupera o desempenho perdido por estrangulamento.
 
 const COOLDOWN_DAYS := 45
-const MAX_BONUS := 0.18
+## Cada atualização rende menos que a anterior (retorno decrescente), mas nunca deixa de ser possível.
+const DIMINISH := 0.15
 const OWN_OS_COST := 0.7
 const OWN_OS_GAIN := 1.3
 
@@ -40,7 +41,10 @@ static func chip_gain(c: Company, p: Product) -> float:
 
 static func gain(c: Company, p: Product, id: String) -> float:
 	var g := chip_gain(c, p) if id == "chip" else float(tier(id).gain)
-	return g * (OWN_OS_GAIN if p.os_id == "own" else 1.0)
+	return g * (OWN_OS_GAIN if p.os_id == "own" else 1.0) * diminish(p)
+
+static func diminish(p: Product) -> float:
+	return 1.0 / (1.0 + float(p.update_q) / DIMINISH)
 
 ## Motivo pelo qual a atualização não pode sair agora ("" = pode).
 static func blocker(c: Company, p: Product, id: String) -> String:
@@ -56,14 +60,9 @@ static func blocker(c: Company, p: Product, id: String) -> String:
 		"fix":
 			if Lab.open_flaws(p).filter(func(f): return bool(f.found)).is_empty():
 				return "Nenhum defeito conhecido"
-		"perf":
-			if p.update_q >= MAX_BONUS - 0.0001:
-				return "Qualidade já no limite"
 		"major":
 			if c.research_level("res_software") < 1:
 				return "Pesquise Software Avançado"
-			if p.update_q >= MAX_BONUS - 0.0001:
-				return "Qualidade já no limite"
 		"chip":
 			if p.update_log.has("chip"):
 				return "Já otimizado"
@@ -86,7 +85,7 @@ static func apply(c: Company, pid: int, id: String) -> Dictionary:
 				f["fixed"] = true
 		p.rating = minf(5.0, p.rating + 0.15)
 	else:
-		p.update_q = minf(MAX_BONUS, p.update_q + gain(c, p, id))
+		p.update_q += gain(c, p, id)
 	p.refresh_days = mini(240, p.refresh_days + int(t.refresh))
 	p.last_update = c.day
 	p.updates += 1
