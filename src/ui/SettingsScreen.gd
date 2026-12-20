@@ -7,6 +7,10 @@ var _upd_label: Label
 var _http: HTTPRequest
 var _manifest: Dictionary = {}
 var _upd_btn: Button
+var _upd_download_btn: Button
+var _upd_status_label: Label
+var _upd_notes_label: Label
+var _upd_progress: ProgressBar
 const PRIVACY_URL := "https://github.com/guilherme814/empirecraft-tycoon/blob/main/docs/PRIVACY.md"
 
 func _ready() -> void:
@@ -80,17 +84,41 @@ func _ready() -> void:
 
 	var up := UI.card()
 	v.add_child(up)
-	var uv := UI.vbox(12)
+	var uv := UI.vbox(14)
 	up.add_child(uv)
-	uv.add_child(UI.label("Atualizações do jogo", 30))
-	uv.add_child(UI.wrap("Versão instalada: %s  ·  Código Android: %d" % [Rules.VERSION, Rules.VERSION_CODE], 22))
-	_upd_label = UI.wrap("Verifique a versão oficial. O Android só atualiza sobre a instalação existente quando pacote, assinatura e código da versão são compatíveis.", 22)
-	uv.add_child(_upd_label)
-	_upd_btn = UI.button("Verificar atualização", _check_update, "primary", 84)
-	uv.add_child(_upd_btn)
-	uv.add_child(UI.label("Permissão para instalar", 24, Palette.ACCENT))
-	uv.add_child(UI.wrap("Ao abrir o APK, se o Android bloquear, toque em Configurações no aviso e habilite Permitir desta fonte para o navegador ou gerenciador de arquivos que abriu o APK. Volte ao instalador e confirme.", 21))
-	uv.add_child(UI.wrap("Se aparecer “App não instalado” ou “Conflito de pacote”, não desinstale ainda. Isso pode indicar assinatura diferente ou versionCode incompatível. Envie a mensagem exata para diagnóstico.", 21, Palette.WARNING))
+	var update_head := UI.hbox(12)
+	uv.add_child(update_head)
+	update_head.add_child(UI.icon("download-cloud", 42, Palette.ACCENT))
+	var update_title := UI.vbox(2)
+	update_head.add_child(update_title)
+	update_title.add_child(UI.label("CENTRAL DE ATUALIZAÇÕES", 27, Palette.ACCENT))
+	update_title.add_child(UI.wrap("Canal oficial · Device Empire", 21))
+	uv.add_child(UI.label("Sua instalação", 24))
+	uv.add_child(UI.kv("Versão instalada", "v%s" % Rules.VERSION, Palette.ACCENT, 23))
+	uv.add_child(UI.kv("Código Android", str(Rules.VERSION_CODE), Palette.MUTED, 23))
+	_upd_status_label = UI.wrap("Pronto para verificar. A consulta é opcional e o jogo continua funcionando offline.", 22, Palette.MUTED)
+	uv.add_child(_upd_status_label)
+	_upd_progress = UI.bar(0.0, Palette.ACCENT, 10)
+	_upd_progress.visible = false
+	uv.add_child(_upd_progress)
+	_upd_notes_label = UI.wrap("As notas da versão e os requisitos de compatibilidade aparecerão aqui após a verificação.", 21)
+	uv.add_child(_upd_notes_label)
+	var update_actions := UI.vbox(9)
+	uv.add_child(update_actions)
+	_upd_btn = UI.button("Verificar atualizações", _check_update, "primary", 82)
+	update_actions.add_child(_upd_btn)
+	_upd_download_btn = UI.button("Baixar atualização", _open_update_download, "normal", 78)
+	_upd_download_btn.disabled = true
+	update_actions.add_child(_upd_download_btn)
+	update_actions.add_child(UI.button("Abrir página oficial de versões", func(): OS.shell_open(Updater.RELEASE_URL), "normal", 72))
+	uv.add_child(UI.label("Instalação segura no Android", 24, Palette.ACCENT))
+	uv.add_child(UI.wrap("Depois de baixar, abra o APK. Se o Android bloquear, escolha Configurações no aviso e permita instalações desta fonte para o navegador ou gerenciador de arquivos. Volte ao instalador e confirme.", 21))
+	uv.add_child(UI.wrap("O Android só aceita atualização quando o identificador do pacote e a assinatura são os mesmos e o código da nova versão é maior. Não desinstale para contornar um conflito: isso pode apagar os saves.", 21, Palette.WARNING))
+	_http = HTTPRequest.new()
+	_http.timeout = 25.0
+	_http.max_redirects = 5
+	add_child(_http)
+	_http.request_completed.connect(_on_manifest)
 
 	var about := UI.card()
 	v.add_child(about)
@@ -111,30 +139,66 @@ func _ready() -> void:
 	_update()
 
 func _check_update() -> void:
-	_upd_label.text = "Procurando…"
+	if _http == null or _http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	_manifest = {}
+	_upd_download_btn.disabled = true
 	_upd_btn.disabled = true
-	if _http.request(Updater.MANIFEST_URL) != OK:
-		_upd_label.text = "Sem conexão. Você pode continuar jogando offline."
-		_upd_btn.disabled = false
+	_upd_btn.text = "Verificando…"
+	_upd_status_label.text = "Conectando ao servidor oficial e validando o manifesto…"
+	_upd_notes_label.text = "Nenhum arquivo será instalado durante esta verificação."
+	_upd_progress.visible = true
+	_upd_progress.value = 0.35
+	var err := _http.request(Updater.MANIFEST_URL, ["Cache-Control: no-cache"])
+	if err != OK:
+		_set_update_error("Não foi possível iniciar a consulta (código %d)." % err)
 
-func _on_manifest(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+func _on_manifest(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	_upd_btn.disabled = false
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_upd_label.text = "Não foi possível verificar agora (sem conexão ou servidor indisponível)."
+	_upd_btn.text = "Verificar novamente"
+	_upd_progress.visible = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_set_update_error("Servidor indisponível ou sem conexão. Você pode continuar jogando normalmente.")
+		return
+	if body.size() > 16384:
+		_set_update_error("O manifesto excedeu o limite de segurança e foi recusado.")
 		return
 	var m := Updater.parse_manifest(body.get_string_from_utf8())
 	if m.is_empty():
-		_upd_label.text = "A resposta de atualização é inválida e foi ignorada."
+		_set_update_error("Manifesto inválido. Nenhum download foi iniciado.")
 		return
-	if not Updater.is_newer(str(m.version), Rules.VERSION) or not Updater.is_newer_build(int(m.code), Rules.VERSION_CODE):
-		_upd_label.text = "Você já está na versão mais recente (%s · código %d)." % [Rules.VERSION, Rules.VERSION_CODE]
+	if not Updater.is_newer(str(m.version), Rules.VERSION):
+		if int(m.code) <= Rules.VERSION_CODE:
+			_upd_status_label.text = "Seu jogo já está atualizado."
+		else:
+			_set_update_error("O código da versão remota não corresponde à sequência de versões. A atualização foi bloqueada.")
+		_upd_notes_label.text = "Instalado: v%s (%d) · Canal: %s" % [Rules.VERSION, Rules.VERSION_CODE, str(m.channel).to_upper()]
+		return
+	if not Updater.is_newer_build(int(m.code), Rules.VERSION_CODE):
+		_set_update_error("A versão informada não possui um código Android superior. Por segurança, não será oferecida.")
 		return
 	_manifest = m
-	_upd_label.text = "Nova versão %s disponível. %s\nO Android pede sua confirmação para instalar; seus saves continuam no aparelho." % [m.version, m.notes]
-	_upd_btn.text = "Baixar versão %s" % m.version
-	for c in _upd_btn.pressed.get_connections():
-		_upd_btn.pressed.disconnect(c.callable)
-	_upd_btn.pressed.connect(func(): OS.shell_open(str(_manifest.apk_url)))
+	_upd_status_label.text = "Nova versão disponível · v%s" % str(m.version)
+	_upd_notes_label.text = "CANAL: %s\nCÓDIGO: %d\nPACOTE: %s\nTAMANHO: %s\n\nNOVIDADES\n%s\n\nAssinatura oficial (SHA-256): %s" % [
+		str(m.channel).to_upper(), int(m.code), str(m.package_name),
+		Fmt.bytes(int(m.apk_size)) if int(m.apk_size) > 0 else "Informado na página de versões",
+		str(m.notes), str(m.signer_sha256).substr(0, 24) + "…"]
+	_upd_download_btn.disabled = false
+	_upd_download_btn.text = "Baixar v%s" % str(m.version)
+
+func _open_update_download() -> void:
+	if _manifest.is_empty():
+		return
+	OS.shell_open(str(_manifest.apk_url))
+	_upd_status_label.text = "Download encaminhado ao navegador. Após concluir, abra o APK e confirme a instalação no Android."
+
+func _set_update_error(message: String) -> void:
+	_upd_status_label.text = message
+	_upd_notes_label.text = "Nenhuma alteração foi feita no aplicativo ou nos seus arquivos salvos."
+	_upd_progress.visible = false
+	_upd_btn.disabled = false
+	_upd_btn.text = "Tentar novamente"
+	_upd_download_btn.disabled = true
 
 func _change(delta: int) -> void:
 	Saves.autosave_days = clampi(Saves.autosave_days + delta, 0, 360)
