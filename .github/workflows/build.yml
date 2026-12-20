@@ -165,7 +165,7 @@ jobs:
           APK_NAME="DeviceEmpire-${VERSION}-${CODE}.apk"
           cp build/EmpireCraft.apk "build/$APK_NAME"
           jq -n --arg v "$VERSION" --argjson c "$CODE" --arg p "$PACKAGE" --arg s "$SHA" --arg cert "$SIGNER_SHA" --arg n "$NOTES" --argjson size "$APK_SIZE" \
-            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/$APK_NAME" \\
+            --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/$APK_NAME" \
             '{version:$v, code:$c, package_name:$p, apk_url:$u, sha256:$s, signer_sha256:$cert, channel:"stable", min_save:1, apk_size:$size, notes:$n}' > build/version.json
           cat build/version.json
           # Cria a release somente se ainda não existir; nunca apaga o ponteiro de atualização anterior.
