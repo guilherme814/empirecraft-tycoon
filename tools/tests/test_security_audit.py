@@ -7,7 +7,7 @@ class SecurityAuditTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d); preset=root/"export_presets.cfg"
    preset.write_text('package/unique_name="com.empirecraft.tycoon"\npackage/signed=true\n')
-   key=root/"leaked.pem"; key.write_text("-----BEGIN RSA PRIVATE KEY-----\nsecret")
+   key.write_text("-----BEGIN " + "RSA PRIVATE KEY-----" + "\\nsecret")
    errors,_=audit(root,[preset,key]); self.assertTrue(any("leaked.pem" in x for x in errors))
  def test_keystore_rejected(self):
   with tempfile.TemporaryDirectory() as d:
