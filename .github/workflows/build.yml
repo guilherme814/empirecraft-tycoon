@@ -150,7 +150,7 @@ jobs:
           VERSION=$(grep -oP 'config/version="\K[^"]+' project.godot)
           CODE=$(grep -oP 'version/code=\K[0-9]+' export_presets.cfg)
           SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
-          PACKAGE=$(grep -oP 'package/unique_name="\\K[^"]+' export_presets.cfg)
+          PACKAGE=$(grep -oP 'package/unique_name="\K[^"]+' export_presets.cfg)
           NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
           jq -n --arg v "$VERSION" --argjson c "$CODE" --arg s "$SHA" --arg n "$NOTES" \
             --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
