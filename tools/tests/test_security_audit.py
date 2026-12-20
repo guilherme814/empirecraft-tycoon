@@ -1,5 +1,6 @@
-import tempfile, unittest
+import tempfile, unittest, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from security_audit import audit
 class SecurityAuditTests(unittest.TestCase):
  def test_private_key_rejected(self):
