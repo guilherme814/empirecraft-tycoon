@@ -148,7 +148,7 @@ func _check_update() -> void:
 	_upd_status_label.text = "Conectando ao servidor oficial e validando o manifesto…"
 	_upd_notes_label.text = "Nenhum arquivo será instalado durante esta verificação."
 	_upd_progress.visible = true
-	_upd_progress.value = 0.35
+	_upd_progress.value = 0.0
 	var err := _http.request(Updater.MANIFEST_URL, ["Cache-Control: no-cache"])
 	if err != OK:
 		_set_update_error("Não foi possível iniciar a consulta (código %d)." % err)
