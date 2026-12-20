@@ -113,7 +113,12 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
           } >> "$GITHUB_ENV"
 
-      - name: Keystore de lançamento (opcional, só se os Secrets existirem)
+      - name: Validar configuração da assinatura permanente
+        if: env.KS_B64 != '' || env.KS_ALIAS != '' || env.KS_PASS != ''
+        run: |
+          test -n "$KS_B64" && test -n "$KS_ALIAS" && test -n "$KS_PASS" || { echo "::error::Configure os três Secrets de assinatura; configuração parcial não é aceita."; exit 1; }
+
+      - name: Keystore de lançamento (obrigatória para publicar)
         if: env.KS_B64 != ''
         run: |
           echo "$KS_B64" | base64 -d > "$HOME/release.keystore"
@@ -122,6 +127,7 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KS_ALIAS"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_PASS"
           } >> "$GITHUB_ENV"
+          keytool -list -keystore "$HOME/release.keystore" -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null
 
       - name: Importar projeto
         run: |
@@ -141,27 +147,31 @@ jobs:
           name: EmpireCraft-apk
           path: build/EmpireCraft.apk
 
-      - name: Publicar na página de Releases (somente com assinatura persistente)
+      - name: Publicar atualização assinada sem apagar a release anterior
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # manifesto de atualização: versão, SHA-256 do APK e notas (lido pelo jogo em Configurações)
+          set -euo pipefail
           VERSION=$(grep -oP 'config/version="\K[^"]+' project.godot)
           CODE=$(grep -oP 'version/code=\K[0-9]+' export_presets.cfg)
-          SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
           PACKAGE=$(grep -oP 'package/unique_name="\K[^"]+' export_presets.cfg)
+          SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
+          APK_SIZE=$(stat -c%s build/EmpireCraft.apk)
+          SIGNER_SHA=$(apksigner verify --print-certs build/EmpireCraft.apk | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]')
           NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
-          jq -n --arg v "$VERSION" --argjson c "$CODE" --arg s "$SHA" --arg n "$NOTES" \
+          test -n "$SIGNER_SHA" || { echo "::error::Não foi possível identificar o certificado de assinatura do APK."; exit 1; }
+          [[ "$SIGNER_SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Fingerprint SHA-256 inválido."; exit 1; }
+          jq -n --arg v "$VERSION" --argjson c "$CODE" --arg p "$PACKAGE" --arg s "$SHA" --arg cert "$SIGNER_SHA" --arg n "$NOTES" --argjson size "$APK_SIZE" \
             --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
-            --arg p "$PACKAGE" \
-            '{version:$v, code:$c, package_name:$p, apk_url:$u, sha256:$s, min_save:1, notes:$n}' > build/version.json
+            '{version:$v, code:$c, package_name:$p, apk_url:$u, sha256:$s, signer_sha256:$cert, channel:"stable", min_save:1, apk_size:$size, notes:$n}' > build/version.json
           cat build/version.json
-          gh release delete latest-build --cleanup-tag -y || true
-          gh release create latest-build build/EmpireCraft.apk build/version.json \
-            --prerelease --title "Build mais recente" \
-            --notes "APK assinado com a chave persistente do projeto a partir do commit ${GITHUB_SHA::7}."
-
+          # Cria a release somente se ainda não existir; nunca apaga o ponteiro de atualização anterior.
+          gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --prerelease --title "Device Empire — atualização oficial" --notes "Canal oficial de atualizações do Device Empire."
+          # Primeiro envia o APK; o manifesto (ponteiro) é atualizado por último.
+          gh release upload latest-build build/EmpireCraft.apk --clobber
+          gh release upload latest-build build/version.json --clobber
+          gh release edit latest-build --title "Device Empire v${VERSION}" --notes "Versão ${VERSION} · código Android ${CODE}. APK assinado com certificado persistente do projeto."
       - name: Avisar que a release não foi publicada sem chave persistente
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 == ''
         run: echo "::warning::APK de teste gerado, mas não publicado. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_ALIAS e ANDROID_KEYSTORE_PASSWORD para assinar atualizações com a mesma chave."
