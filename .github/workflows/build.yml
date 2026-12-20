@@ -137,14 +137,14 @@ jobs:
       - name: Exportar APK
         run: |
           mkdir -p build
-          if [ -n "$KS_B64" ]; then MODE=--export-release; else MODE=--export-debug; fi
+          if [ -n "$KS_B64" ]; then MODE=--export-release; echo "APK_CHANNEL=release" >> "$GITHUB_ENV"; else MODE=--export-debug; echo "APK_CHANNEL=TEST-ONLY-DO-NOT-INSTALL-OVER-EXISTING" >> "$GITHUB_ENV"; fi
           "$GODOT_BIN" --headless $MODE "Android" build/EmpireCraft.apk 2>&1 | tee export.log
           test -s build/EmpireCraft.apk || { echo "::error::APK não foi gerado"; exit 1; }
           ls -la build
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EmpireCraft-apk
+          name: DeviceEmpire-${{ env.APK_CHANNEL }}
           path: build/EmpireCraft.apk
 
       - name: Publicar atualização assinada sem apagar a release anterior
