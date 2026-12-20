@@ -234,5 +234,113 @@
     "name": "Faixa"
    }
   ]
+ },
+ "layers": [
+  {
+   "id": "kernel",
+   "axis": "perf",
+   "name": "Kernel",
+   "icon": "nav_chip",
+   "desc": "O núcleo: agenda tarefas, gerencia memória e energia. Define o fôlego de notebooks e consoles.",
+   "tiers": [
+    [
+     0,
+     "Núcleo básico"
+    ],
+    [
+     3,
+     "Kernel híbrido"
+    ],
+    [
+     6,
+     "Microkernel"
+    ],
+    [
+     9,
+     "Tempo real"
+    ]
+   ]
+  },
+  {
+   "id": "interface",
+   "axis": "visual",
+   "name": "Interface",
+   "icon": "designer",
+   "desc": "Telas, animações e personalização. É o que o cliente vê primeiro em celulares e relógios.",
+   "tiers": [
+    [
+     0,
+     "Visual simples"
+    ],
+    [
+     3,
+     "Design fluido"
+    ],
+    [
+     6,
+     "Design premium"
+    ],
+    [
+     9,
+     "Experiência autoral"
+    ]
+   ]
+  },
+  {
+   "id": "security",
+   "axis": "secure",
+   "name": "Segurança",
+   "icon": "lock",
+   "desc": "Isolamento de apps, biometria e atualizações. Protege a marca de falhas e recalls.",
+   "tiers": [
+    [
+     0,
+     "Proteção básica"
+    ],
+    [
+     3,
+     "Apps isolados"
+    ],
+    [
+     6,
+     "Criptografia total"
+    ],
+    [
+     9,
+     "Confiança zero"
+    ]
+   ]
+  },
+  {
+   "id": "store",
+   "axis": "eco",
+   "name": "Loja de apps",
+   "icon": "app",
+   "desc": "Desenvolvedores, serviços e nuvem. Faz o ecossistema crescer com cada aparelho vendido.",
+   "tiers": [
+    [
+     0,
+     "Apps essenciais"
+    ],
+    [
+     3,
+     "Loja ativa"
+    ],
+    [
+     6,
+     "Ecossistema forte"
+    ],
+    [
+     9,
+     "Plataforma global"
+    ]
+   ]
+  }
+ ],
+ "cat_names": {
+  "phone": "Smartphone",
+  "laptop": "Notebook",
+  "watch": "Smartwatch",
+  "console": "Console"
  }
 }

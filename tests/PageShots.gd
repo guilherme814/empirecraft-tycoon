@@ -44,6 +44,10 @@ func _ready() -> void:
 	screen._show_page("system")
 	Game.changed.emit()
 	await _shot("system_b")
+	c.own_os = {"version": 2, "name": "Lumen OS", "focus": {"perf": 4, "visual": 3, "eco": 1, "secure": 2}, "features": ["dark", "sandbox"], "owned": ["dark", "sandbox"]}
+	screen._show_page("system")
+	Game.changed.emit()
+	await _shot("system_arch")
 	screen._open_notifs()
 	await _shot("notifs")
 	screen._close_overlay()

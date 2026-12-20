@@ -8,6 +8,9 @@ var _right: VBoxContainer
 var _os_bar: ProgressBar
 var _os_label: Label
 var _os_name: String = "NovaOS"
+var _tab: int = 0
+const TABS := ["Arquitetura", "Aparência"]
+const TAB_ICONS := ["nav_chip", "designer"]
 
 func build() -> void:
 	_body = UI.hbox(16)
@@ -32,7 +35,7 @@ func signature() -> String:
 	if not c.log_entries.is_empty():
 		last = int(c.log_entries[-1].get("n", 0))
 	return "%d|%s|%d|%s|%s|%d|%d|%d" % [int(c.own_os.get("version", 0)), str(c.own_os.get("focus", {})) + str(c.own_os.get("features", [])) + str(c.research_level("res_software")),
-		1 if dev != null else 0, str(c.os_look()), c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last]
+		1 if dev != null else 0, str(c.os_look()) + "|t%d" % _tab, c.os_accent(), c.research_level("res_os"), int(c.money / 20000.0), last]
 
 func rebuild() -> void:
 	UI.clear(_left)
@@ -40,8 +43,12 @@ func rebuild() -> void:
 	_os_bar = null
 	_os_label = null
 	_build_preview(_left)
-	_build_look(_right)
-	_build_os(_right)
+	_build_hero(_right)
+	_build_tabs(_right)
+	if _tab == 0:
+		_build_arch(_right)
+	else:
+		_build_look(_right)
 
 func _build_preview(parent: Control) -> void:
 	var c := company
@@ -88,9 +95,7 @@ func _build_look(parent: Control) -> void:
 	parent.add_child(card)
 	var v := UI.vbox(10)
 	card.add_child(v)
-	v.add_child(UI.label("Personalizar o sistema", 34, Color("bfe0ff")))
-	if c.research_level("res_os") < 1:
-		v.add_child(UI.wrap("Você já pode experimentar a aparência. Pesquise \"Sistema Operacional Próprio\" para usá-la nos seus aparelhos.", 22, Color("9fc0e8")))
+	v.add_child(UI.label("Aparência do sistema", 30, Color("bfe0ff")))
 	_look_row(v, "Tema", "theme", L.themes)
 	v.add_child(UI.label("Papel de parede", 24, Palette.MUTED))
 	var wg := GridContainer.new()
@@ -128,40 +133,43 @@ func _build_look(parent: Control) -> void:
 		b2.pressed.connect(func(): Sfx.play("click"); c.set_os_accent(hexs); _last_sig = "\u0001"; Game.changed.emit())
 		sw.add_child(b2)
 
-# ── Sistema operacional próprio ──
-func _build_os(parent: Control) -> void:
+# ── Estúdio de SO ──
+func _build_tabs(parent: Control) -> void:
+	var row := UI.hbox(8)
+	parent.add_child(row)
+	for i in TABS.size():
+		var b := UI.button(TABS[i], func(): Sfx.play("nav"); _tab = i; _last_sig = "\u0001"; Game.changed.emit(),
+			"info" if i == _tab else "normal", 70, 0, TAB_ICONS[i])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+
+## Cabeçalho: nome, versão, qualidade e desenvolvimento da próxima versão.
+func _build_hero(parent: Control) -> void:
 	var c := company
 	var d: Dictionary = GameData.os_data().own
 	var card := UI.blueprint(18)
 	parent.add_child(card)
 	var v := UI.vbox(10)
 	card.add_child(v)
-	v.add_child(UI.label("Seu sistema operacional", 34, Color("bfe0ff")))
-	if c.research_level(str(d.req)) < 1:
-		v.add_child(UI.wrap("Pesquise \"Sistema Operacional Próprio\" para criar o seu. Ele elimina royalties e cresce com o número de aparelhos vendidos.", 24, Color("9fc0e8")))
-		return
 	var ver := int(c.own_os.get("version", 0))
 	var dev: Variant = c.own_os.get("dev", null)
+	v.add_child(UI.label("ESTÚDIO DE SISTEMA OPERACIONAL", 34, Color("bfe0ff")))
+	if c.research_level(str(d.req)) < 1:
+		v.add_child(UI.wrap("Pesquise \"Sistema Operacional Próprio\" para criar o seu. Ele elimina royalties e cresce com o número de aparelhos vendidos. Enquanto isso você já pode experimentar a aparência.", 23, Color("9fc0e8")))
+		return
 	if ver == 0 and dev == null:
+		v.add_child(UI.label("Nome do sistema", 24, Palette.MUTED))
 		var le := LineEdit.new()
 		le.text = _os_name
 		le.custom_minimum_size = Vector2(0, 70)
 		le.add_theme_font_size_override("font_size", 28)
 		le.text_changed.connect(func(t: String): _os_name = t.strip_edges())
-		v.add_child(UI.label("Nome do sistema", 24, Palette.MUTED))
 		v.add_child(le)
 	else:
 		var oi := c.os_info("own")
-		v.add_child(UI.kv("Sistema", ("%s v%d" % [oi.name, ver]) if ver > 0 else ("%s (v1 em desenvolvimento)" % oi.name), Palette.ACCENT, 28))
-		v.add_child(UI.kv("Qualidade (base)", "×%.2f" % float(oi.q)))
-		v.add_child(UI.kv("Bônus de ecossistema", "+%d%%  (%s aparelhos)" % [int(float(oi.eco) * 100.0), Fmt.thousands(int(c.os_ecosystem()))]))
-		v.add_child(UI.label("Foco de desenvolvimento  (%d / %d pontos)" % [c.os_focus_used(), c.os_focus_budget()], 24, Palette.MUTED))
-		var f := c.os_focus()
-		for ax in Company.OS_AXES:
-			var val: int = int(f[ax])
-			v.add_child(UI.stepper(str(Company.OS_AXIS_NAMES[ax]), str(val),
-				func(): act(c.set_os_focus(ax, -1)), func(): act(c.set_os_focus(ax, 1)),
-				val > 0, val < 10 and c.os_focus_used() < c.os_focus_budget(), 330))
+		v.add_child(UI.kv("Sistema", ("%s v%d" % [oi.name, ver]) if ver > 0 else ("%s (v1 em desenvolvimento)" % oi.name), Palette.ACCENT, 30))
+		v.add_child(UI.kv("Qualidade base", "×%.2f" % float(oi.q)))
+		v.add_child(UI.kv("Ecossistema", "+%d%%  ·  %s aparelhos" % [int(float(oi.eco) * 100.0), Fmt.thousands(int(c.os_ecosystem()))]))
 	if dev != null:
 		_os_bar = UI.bar(float(dev.work) / float(dev.req), Palette.ACCENT, 18)
 		v.add_child(_os_bar)
@@ -175,29 +183,97 @@ func _build_os(parent: Control) -> void:
 		v.add_child(btn)
 		if why != "":
 			v.add_child(UI.label(why, 24, Palette.BAD))
-	if ver >= 1:
-		v.add_child(UI.label("Recursos de software  (%d / %d espaços)" % [(c.own_os.get("features", []) as Array).size(), c.os_feature_slots()], 24, Palette.MUTED))
-		var fg := GridContainer.new()
-		fg.columns = 2
-		fg.add_theme_constant_override("h_separation", 8)
-		fg.add_theme_constant_override("v_separation", 8)
-		v.add_child(fg)
-		for ft in GameData.os_data().features:
-			var on: bool = (c.own_os.get("features", []) as Array).has(str(ft.id))
-			var owned: bool = (c.own_os.get("owned", []) as Array).has(str(ft.id))
-			var why := c.os_feature_blocker(str(ft.id))
-			var label := "%s%s  +%d %s" % ["✓ " if on else "", str(ft.name), int(ft.pts), str(Company.OS_AXIS_NAMES[str(ft.axis)]).substr(0, 4)]
-			if not on and not owned:
-				label += "  " + Fmt.money(float(ft.cost))
-			var fb := UI.button(label, func(): act(c.toggle_os_feature(str(ft.id))), "primary" if on else "normal", 66, 0, "lock" if why != "" and not on and not why.begins_with("Custa") and not why.begins_with("Sem espaço") else "")
-			fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			fb.clip_text = true
-			fb.disabled = why != "" and not on
-			fb.add_theme_font_size_override("font_size", 23)
-			fb.tooltip_text = str(ft.desc)
-			fg.add_child(fb)
-		v.add_child(UI.wrap("Cada recurso ativo soma pontos ao foco do sistema (bônus de qualidade por categoria). Ative até %d por vez; os já comprados podem ser trocados de graça." % c.os_feature_slots(), 20, Color("9fc0e8")))
-	v.add_child(UI.wrap("Cada versão aumenta a qualidade. O foco define em quais aparelhos o sistema brilha: Visual (celulares/relógios), Desempenho (notebooks/consoles).", 21, Color("9fc0e8")))
+
+## Aba Arquitetura: 4 camadas com módulos e o efeito real nos aparelhos.
+func _build_arch(parent: Control) -> void:
+	var c := company
+	var ver := int(c.own_os.get("version", 0))
+	var dev: Variant = c.own_os.get("dev", null)
+	if c.research_level("res_os") < 1:
+		return
+	var head := UI.hbox(8)
+	parent.add_child(head)
+	head.add_child(UI.label("Camadas do sistema", 30, Color("bfe0ff")))
+	head.add_child(UI.spacer())
+	head.add_child(UI.label("Foco %d / %d" % [c.os_focus_used(), c.os_focus_budget()], 26, Palette.ACCENT))
+	if ver < 1 and dev == null:
+		parent.add_child(UI.wrap("Dê um nome e comece a v1: depois dela você distribui pontos de foco entre as camadas e ativa módulos.", 22, Color("9fc0e8")))
+	var f := c.os_focus()
+	for L in c.os_layers():
+		parent.add_child(_layer_card(L, int(f[str(L.axis)]), ver >= 1))
+	_build_effects(parent)
+
+func _layer_card(L: Dictionary, focus: int, live_ok: bool) -> Control:
+	var c := company
+	var card := UI.blueprint(16)
+	var v := UI.vbox(8)
+	card.add_child(v)
+	var top := UI.hbox(10)
+	v.add_child(top)
+	var ic := TextureRect.new()
+	ic.texture = Icons.tex(str(L.icon))
+	ic.custom_minimum_size = Vector2(46, 46)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(ic)
+	var tt := UI.vbox(0)
+	tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tt)
+	tt.add_child(UI.label(str(L.name), 30))
+	tt.add_child(UI.label(str(L.tier), 23, Palette.ACCENT))
+	top.add_child(UI.label("%d pts" % int(L.pts), 28, Palette.TEXT))
+	var nxt := int(L.next_at)
+	var frac := 1.0 if nxt < 0 else float(int(L.pts) - int(L.tier_at)) / float(maxi(nxt - int(L.tier_at), 1))
+	v.add_child(UI.bar(frac, Palette.ACCENT, 12))
+	v.add_child(UI.label("Próximo nível em %d pts" % nxt if nxt >= 0 else "Nível máximo da camada", 20, Palette.MUTED))
+	v.add_child(UI.wrap(str(L.desc), 21, Color("9fc0e8")))
+	var ax := str(L.axis)
+	v.add_child(UI.stepper("Foco", str(focus),
+		func(): act(c.set_os_focus(ax, -1)), func(): act(c.set_os_focus(ax, 1)),
+		focus > 0, focus < 10 and c.os_focus_used() < c.os_focus_budget(), 150))
+	v.add_child(UI.label("Módulos  (%d / %d espaços no sistema)" % [(c.own_os.get("features", []) as Array).size(), c.os_feature_slots()], 22, Palette.MUTED))
+	var fg := GridContainer.new()
+	fg.columns = 2
+	fg.add_theme_constant_override("h_separation", 8)
+	fg.add_theme_constant_override("v_separation", 8)
+	v.add_child(fg)
+	for ft in L.modules:
+		var on: bool = (c.own_os.get("features", []) as Array).has(str(ft.id))
+		var owned: bool = (c.own_os.get("owned", []) as Array).has(str(ft.id))
+		var why := c.os_feature_blocker(str(ft.id))
+		var label := "%s%s  +%d" % ["✓ " if on else "", str(ft.name), int(ft.pts)]
+		if not on and not owned:
+			label += "  " + Fmt.money(float(ft.cost))
+		var lock := why != "" and not on and not why.begins_with("Custa") and not why.begins_with("Sem espaço")
+		var fb := UI.button(label, func(): act(c.toggle_os_feature(str(ft.id))), "primary" if on else "normal", 66, 0, "lock" if lock else "")
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.clip_text = true
+		fb.disabled = (why != "" and not on) or not live_ok
+		fb.add_theme_font_size_override("font_size", 22)
+		fb.tooltip_text = "%s\n%s" % [str(ft.desc), why]
+		fg.add_child(fb)
+	return card
+
+## Efeito nos aparelhos: bônus de qualidade que o sistema dá a cada categoria.
+func _build_effects(parent: Control) -> void:
+	var c := company
+	var card := UI.blueprint(16)
+	parent.add_child(card)
+	var v := UI.vbox(8)
+	card.add_child(v)
+	v.add_child(UI.label("Efeito nos aparelhos", 30, Color("bfe0ff")))
+	v.add_child(UI.wrap("Bônus de qualidade que as camadas dão a cada categoria. Celulares e relógios valorizam a Interface; notebooks e consoles, o Kernel.", 21, Color("9fc0e8")))
+	for e in c.os_category_effects():
+		var row := UI.hbox(10)
+		v.add_child(row)
+		var nm := UI.label(str(e.name), 24)
+		nm.custom_minimum_size = Vector2(190, 0)
+		row.add_child(nm)
+		row.add_child(UI.bar(minf(float(e.bonus) / 0.12, 1.0), Palette.ACCENT, 14))
+		var tx := UI.label("+%.1f%%" % (float(e.bonus) * 100.0), 24, Palette.GOOD if float(e.bonus) > 0.0 else Palette.MUTED)
+		tx.custom_minimum_size = Vector2(110, 0)
+		tx.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(tx)
 
 
 func live() -> void:

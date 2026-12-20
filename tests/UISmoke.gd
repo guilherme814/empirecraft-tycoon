@@ -127,6 +127,36 @@ func _ready() -> void:
 	mk.act(Marketing.start(c, rel[0].id, "web", ["na", "eu"], 1000.0, 10))
 	await get_tree().process_frame
 	ok(c.campaigns.size() == 1, "campanha ativa")
+	# Estúdio de SO: as 4 camadas e o efeito nos aparelhos aparecem na aba Arquitetura
+	c.research_levels["res_os"] = 1
+	c.own_os = {"version": 1, "name": "TesteOS", "focus": {"perf": 3, "visual": 2, "eco": 1, "secure": 1}, "features": [], "owned": []}
+	screen._show_page("system")
+	var sysp: Control = screen._pages["system"]
+	sysp._tab = 0
+	sysp._last_sig = "\u0001"
+	Game.changed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var layer_names := []
+	var found_fx := false
+	var stack: Array = [sysp]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Label:
+			var t := (n as Label).text
+			if t in ["Kernel", "Interface", "Segurança", "Loja de apps"]:
+				layer_names.append(t)
+			if t == "Efeito nos aparelhos":
+				found_fx = true
+		stack.append_array(n.get_children())
+	ok(layer_names.size() == 4, "Estúdio de SO mostra as 4 camadas (%s)" % str(layer_names))
+	ok(found_fx, "Estúdio de SO mostra o efeito nos aparelhos")
+	sysp._tab = 1
+	sysp._last_sig = "\u0001"
+	Game.changed.emit()
+	await get_tree().process_frame
+	ok(sysp != null, "aba Aparência abre")
+	c.own_os = {}
 	screen._show_page("chips")
 	await get_tree().process_frame
 	var cp: Control = screen._pages["chips"]

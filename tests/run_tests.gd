@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_logo_symbols()
 	test_sandbox()
 	test_os_look_and_notifs()
+	test_os_layers()
 	test_founding()
 	test_decisions()
 	test_look()
@@ -628,6 +629,29 @@ func test_os_look_and_notifs() -> void:
 	check(c.unread_count() == 0, "marcar como lidas")
 	c.clear_notifs()
 	check(c.log_entries.is_empty(), "limpar notificações")
+
+func test_os_layers() -> void:
+	var c := Company.new()
+	var ls := c.os_layers()
+	check(ls.size() == 4, "o sistema tem 4 camadas")
+	var axes := []
+	for L in ls:
+		axes.append(str(L.axis))
+		check(str(L.tier) != "" and not (L.modules as Array).is_empty(), "camada %s tem nível e módulos" % L.id)
+	axes.sort()
+	check(axes == ["eco", "perf", "secure", "visual"], "cada camada cobre um eixo do foco")
+	c.own_os = {"version": 1, "focus": {"perf": 4, "visual": 0, "eco": 0, "secure": 0}}
+	var kern: Dictionary = {}
+	for L in c.os_layers():
+		if L.id == "kernel":
+			kern = L
+	check(int(kern.pts) == 4 and str(kern.tier) == "Kernel híbrido" and int(kern.next_at) == 6, "foco 4 = Kernel híbrido, próximo nível em 6")
+	var eff: Dictionary = {}
+	for e in c.os_category_effects():
+		eff[str(e.id)] = e
+	check(is_equal_approx(float(eff.laptop.bonus), 0.006 * 4.0), "notebook ganha o bônus cheio do Kernel")
+	check(float(eff.watch.bonus) < float(eff.laptop.bonus), "relógio valoriza menos o Kernel")
+	check(is_equal_approx(float(c.os_mult("own", "laptop")), float(c.os_info("own").q) + float(eff.laptop.bonus)), "efeito mostrado bate com o multiplicador real")
 
 func test_rival_reactions() -> void:
 	var r := RandomNumberGenerator.new()

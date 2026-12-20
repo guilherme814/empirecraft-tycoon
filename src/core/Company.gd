@@ -1285,6 +1285,46 @@ func toggle_os_feature(id: String) -> Dictionary:
 	own_os["owned"] = owned
 	return _ok()
 
+## Camadas do sistema (Kernel, Interface, Segurança, Loja de apps) para o Estúdio de SO.
+## Só leitura: cada camada reúne o foco do eixo e os pontos dos recursos ativos daquele eixo.
+func os_layers() -> Array:
+	var tot := os_axis_totals()
+	var out: Array = []
+	for L in GameData.os_data().get("layers", []):
+		var pts := int(tot.get(str(L.axis), 0))
+		var tier_name := ""
+		var tier_at := 0
+		var next_at := -1
+		for t in L.tiers:
+			if pts >= int(t[0]):
+				tier_name = str(t[1])
+				tier_at = int(t[0])
+			elif next_at < 0:
+				next_at = int(t[0])
+		var mods: Array = []
+		for ft in GameData.os_data().get("features", []):
+			if str(ft.axis) == str(L.axis):
+				mods.append(ft)
+		out.append({"id": L.id, "axis": L.axis, "name": L.name, "icon": L.icon, "desc": L.desc, "pts": pts,
+			"tier": tier_name, "tier_at": tier_at, "next_at": next_at, "modules": mods})
+	return out
+
+## Efeito do sistema próprio na qualidade de cada categoria: bônus total e contribuição por camada.
+func os_category_effects() -> Array:
+	var tot := os_axis_totals()
+	var out: Array = []
+	for cat in ["phone", "laptop", "watch", "console"]:
+		var rel: Dictionary = OS_RELEVANCE.get(cat, {})
+		var parts := {}
+		var bonus := 0.0
+		for ax in rel:
+			var v := 0.006 * float(tot.get(ax, 0)) * float(rel[ax])
+			parts[ax] = v
+			bonus += v
+		out.append({"id": cat, "name": str(GameData.os_data().get("cat_names", {}).get(cat, cat)), "bonus": bonus, "parts": parts,
+			"mult": os_mult("own", cat) if os_available("own") else 0.0})
+	return out
+
 func os_focus_relevance(cat_id: String) -> float:
 	var f := os_axis_totals()
 	var rel: Dictionary = OS_RELEVANCE.get(cat_id, {})
