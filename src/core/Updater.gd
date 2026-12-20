@@ -43,12 +43,7 @@ static func is_newer_build(remote_code: int, local_code: int) -> bool:
 	return remote_code > 0 and remote_code > local_code
 
 static func is_hex_digest(value: String, expected_length: int = 64) -> bool:
-	if value.length() != expected_length:
-		return false
-	for ch in value.to_lower():
-		if not "0123456789abcdef".contains(ch):
-			return false
-	return true
+	return value.length() == expected_length and value.is_valid_hex_number(false)
 
 static func parse_manifest(text: String) -> Dictionary:
 	if text.length() > 16384:
