@@ -68,6 +68,9 @@ static func research_item(id: String) -> Dictionary:
 static func rivals() -> Array:
 	return _load("rivals").list
 
+static func rivals_kinds() -> Dictionary:
+	return _load("rivals").get("kinds", {})
+
 static func designs() -> Dictionary:
 	return _load("designs")
 

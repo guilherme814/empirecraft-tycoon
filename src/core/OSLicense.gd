@@ -62,6 +62,9 @@ static func blocker(c: Company, rival_name: String) -> String:
 		return "Marca não encontrada"
 	if Acquisitions.owns(c, rival_name):
 		return "É sua subsidiária"
+	var prov := str(_rival(c, rival_name).get("os_provider", ""))
+	if prov != "" and prov != "Você":
+		return "Já usa o sistema de %s" % prov
 	return ""
 
 static func sign(c: Company, rival_name: String) -> Dictionary:
@@ -71,6 +74,7 @@ static func sign(c: Company, rival_name: String) -> Dictionary:
 	var l: Array = licensees(c)
 	l.append(rival_name)
 	c.own_os["licensees"] = l
+	_rival(c, rival_name)["os_provider"] = "Você"
 	c.add_log("%s passou a usar o %s sob licença" % [rival_name, c.own_os.get("name", "seu sistema")], "good", "success")
 	return c._ok()
 
@@ -80,6 +84,10 @@ static func cancel(c: Company, rival_name: String) -> Dictionary:
 		return c._fail("Marca não licenciada")
 	l.erase(rival_name)
 	c.own_os["licensees"] = l
+	var rv: Variant = _rival(c, rival_name)
+	if rv != null:
+		rv["os_provider"] = ""
+		rv["os_bonus"] = 0.0
 	c.add_log("Licença do sistema encerrada para %s" % rival_name, "info")
 	return c._ok()
 
@@ -88,6 +96,12 @@ static func monthly(c: Company) -> void:
 	for n in l.duplicate():
 		if Acquisitions.owns(c, str(n)):
 			l.erase(n)
+	for n in l:
+		var rv: Variant = _rival(c, str(n))
+		if rv != null:
+			# a marca paga o royalty com o próprio caixa e ganha qualidade com o seu sistema
+			rv["cash"] = maxf(0.0, float(rv.cash) - income_of(c, str(n)))
+			rv["os_bonus"] = 0.012 * float(int(c.own_os.get("version", 0)))
 	var inc := monthly_income(c)
 	if inc > 0.0:
 		c._income(inc, "royalties")

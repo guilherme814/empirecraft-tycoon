@@ -41,6 +41,7 @@ func _initialize() -> void:
 	test_os_look_and_notifs()
 	test_os_layers()
 	test_no_caps()
+	test_rival_ai()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -655,6 +656,74 @@ func test_os_layers() -> void:
 	check(is_equal_approx(float(eff.laptop.bonus), 0.006 * 4.0), "notebook ganha o bônus cheio do Kernel")
 	check(float(eff.watch.bonus) < float(eff.laptop.bonus), "relógio valoriza menos o Kernel")
 	check(is_equal_approx(float(c.os_mult("own", "laptop")), float(c.os_info("own").q) + float(eff.laptop.bonus)), "efeito mostrado bate com o multiplicador real")
+
+func _sim_market(seed_v: int, years: int) -> Market:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	var m := Market.new(r)
+	m.seed_competitors(0)
+	for day in range(1, years * 360 + 1):
+		m.tick(day)
+	return m
+
+func test_rival_ai() -> void:
+	var m := _sim_market(5, 8)
+	var made := 0
+	var providers := 0
+	var neg := 0
+	var kinds := {}
+	for r in m.rivals:
+		made += int(r.products_made)
+		kinds[str(r.kind)] = true
+		if str(r.os_provider) != "":
+			providers += 1
+		if float(r.cash) < 0.0 or int(r.staff) < 3:
+			neg += 1
+	check(made >= 30 and made <= 400, "rivais lançam produtos por decisão própria em 8 anos (%d)" % made)
+	check(kinds.size() == 5, "existem os 5 tipos de empresa")
+	check(neg == 0, "caixa nunca negativo e equipe mínima respeitada")
+	check(providers >= 1, "rivais licenciam sistemas entre si (%d)" % providers)
+	check(m.comp_products.size() < 150, "produtos rivais antigos saem do mercado (%d)" % m.comp_products.size())
+	var named := m.comp_products.filter(func(c): return c.has("pname"))
+	check(not named.is_empty(), "produtos das rivais têm nome")
+	check(not m.news.is_empty(), "decisões das rivais viram notícias")
+	# determinismo: mesma semente, mesmo resultado
+	var m2 := _sim_market(5, 8)
+	var made2 := 0
+	var cash2 := 0.0
+	var cash1 := 0.0
+	for r in m2.rivals:
+		made2 += int(r.products_made)
+		cash2 += float(r.cash)
+	for r in m.rivals:
+		cash1 += float(r.cash)
+	check(made2 == made and is_equal_approx(cash1, cash2), "simulação das rivais é determinística")
+	# salvamento: projeto, equipe e histórico de decisões persistem
+	var m3 := Market.new(RandomNumberGenerator.new())
+	m3.load_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
+	var same := true
+	for i in m.rivals.size():
+		if int(m3.rivals[i].staff) != int(m.rivals[i].staff) or (m3.rivals[i].log as Array).size() != (m.rivals[i].log as Array).size():
+			same = false
+	check(same, "estado das rivais é salvo e carregado")
+	# save antigo (sem campos novos) abre e funciona
+	var old: Dictionary = m.to_dict().duplicate(true)
+	for r in old.rivals:
+		for k in ["kind", "staff", "pipeline", "since_launch", "os_ver", "log", "plan", "os_provider"]:
+			r.erase(k)
+	var m4 := Market.new(RandomNumberGenerator.new())
+	m4.load_dict(old)
+	for day in range(1, 400):
+		m4.tick(day)
+	check(str(m4.rivals[0].kind) != "" and int(m4.rivals[0].staff) >= 3, "save antigo ganha os campos novos das rivais")
+	# fornecedor único de sistema: quem já usa sistema de outra marca não aceita o seu
+	var c := Company.new()
+	c.market = m
+	c.own_os = {"version": 3}
+	for r in m.rivals:
+		if str(r.os_provider) != "" and str(r.os_provider) != "Você":
+			check(OSLicense.blocker(c, str(r.name)).begins_with("Já usa o sistema de"), "marca com sistema de terceiros não licencia o seu")
+			break
 
 func test_no_caps() -> void:
 	# lojas: sem teto de quantidade; a partir da 4ª loja no país cada nova loja rende menos

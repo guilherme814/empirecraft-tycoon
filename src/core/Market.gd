@@ -97,7 +97,8 @@ func add_trend(cat_id: String, mult: float, days: int, day: int) -> void:
 func launch_competitor(cat_id: String, day: int) -> Dictionary:
 	var ri := _pick_rival(cat_id)
 	var r: Dictionary = rivals[ri]
-	var q := expectation(day) * rng.randf_range(0.8, 1.3) * float(r.tech) * float(r.get("q_mult", 1.0))
+	_ensure_rival(r)
+	var q := expectation(day) * rng.randf_range(0.8, 1.3) * float(r.tech) * float(r.get("q_mult", 1.0)) * (1.0 + RivalAI.partner_bonus(r))
 	var cat: Dictionary = GameData.category(cat_id)
 	var price := float(cat.fair_price) * (0.5 + q / 100.0) * rng.randf_range(0.9, 1.1) * float(r.get("price_mult", 1.0))
 	var c := {"id": _next_id, "company": r.name, "rival": ri, "cat": cat_id, "quality": q, "price": price, "born": day}
@@ -130,7 +131,7 @@ func seed_rivals() -> void:
 
 func _make_rival(d: Dictionary) -> Dictionary:
 	var value: float = float(d.get("value", rng.randf_range(4.0e6, 11.0e6))) * rng.randf_range(0.9, 1.1)
-	return {"name": d.name, "aggr": float(d.aggr), "focus": d.focus, "strategy": d.get("strategy", ""),
+	return {"name": d.name, "kind": str(d.get("kind", "popular")), "aggr": float(d.aggr), "focus": d.focus, "strategy": d.get("strategy", ""),
 		"price_mult": float(d.get("price_mult", 1.0)), "q_mult": float(d.get("q_mult", 1.0)), "desc": d.get("desc", ""),
 		"tech": float(d.get("tech", 1.0)), "cash": value * 0.25,
 		"value": value, "rev_year": value / 6.0, "rev_month": 0.0, "shock": 0.0,
@@ -147,6 +148,26 @@ func _ensure_rival(r: Dictionary) -> void:
 		r["rivalry"] = 0.0
 	if not r.has("war_until"):
 		r["war_until"] = 0
+	if not r.has("kind"):
+		var kd := "popular"
+		for d in GameData.rivals():
+			if str(d.name) == str(r.name):
+				kd = str(d.get("kind", "popular"))
+		r["kind"] = kd
+	if not r.has("staff"):
+		r["staff"] = 3 + int(float(r.value) / 5.0e6)
+		r["pipeline"] = {}
+		r["since_launch"] = rng.randi_range(0, int(RivalAI.kind_of(r).get("cadence", 8)))
+		r["os_ver"] = 1 if str(r.kind) in ["software", "integrated"] else 0
+		r["os_months"] = rng.randi_range(0, 8)
+		r["os_provider"] = ""
+		r["os_bonus"] = 0.0
+		r["licensees"] = []
+		r["chip_supplier"] = ""
+		r["products_made"] = 0
+		r["rd_total"] = 0.0
+		r["plan"] = ""
+		r["log"] = []
 
 ## Rivais novos do catálogo entram em saves antigos (sempre no fim: os índices não mudam).
 func sync_rivals() -> void:
@@ -203,7 +224,7 @@ func month_end() -> void:
 		var rev := float(r.rev_month)
 		r["rev_last"] = rev
 		r.rev_year = lerpf(float(r.rev_year), rev * 12.0, 0.25)
-		var profit := rev * 0.2 * float(r.tech) - 20000.0
+		var profit := rev * 0.32 * float(r.tech) - 10000.0
 		r.cash = maxf(0.0, float(r.cash) + profit)
 		var target := float(r.cash) + 10.0 * maxf(0.0, profit * 12.0) + 2.0 * float(r.rev_year)
 		r.value = lerpf(float(r.value), target, 0.2)
@@ -213,6 +234,7 @@ func month_end() -> void:
 		r.rivalry = float(r.rivalry) * 0.9
 		if rng.randf() < 0.08:
 			r.shock = rng.randf_range(-0.2, 0.18)
+	RivalAI.monthly(self, _today)
 	for i in rivals.size():
 		if rng.randf() < 0.05 and not bool(rivals[i].get("owned", false)):
 			_rival_event(i, _today)
@@ -326,7 +348,7 @@ func tick(day: int) -> void:
 		if day >= int(t.until):
 			trends.erase(t)
 	for cat in GameData.categories():
-		if rng.randf() < 1.0 / 140.0:
+		if rng.randf() < 1.0 / 420.0:
 			launch_competitor(cat.id, day)
 	for c in comp_products.duplicate():
 		var cat: Dictionary = GameData.category(c.cat)

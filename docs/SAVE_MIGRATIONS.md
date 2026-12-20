@@ -56,3 +56,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.26.0: sem mudança de SAVE_VERSION (apenas visual da vista técnica).
 - 0.27.0: sem mudança de SAVE_VERSION (apenas a interface do Estúdio de SO; as camadas reusam foco e recursos já salvos).
 - 0.28.0: sem mudança de SAVE_VERSION. Campos novos opcionais e lidos com valor padrão: own_os.licensees, chip.rev/tune/licensed. data/stores.json: max_total e max_per_country removidos (free_per_country = 3).
+- 0.29.0: sem mudança de SAVE_VERSION. Rivais ganham campos opcionais (kind, staff, pipeline, os_ver, os_provider, chip_supplier, log, plan...), preenchidos por Market._ensure_rival em saves antigos. Produtos rivais ganham o campo opcional pname.
