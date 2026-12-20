@@ -88,7 +88,7 @@ func _ready() -> void:
 	up.add_child(uv)
 	var update_head := UI.hbox(12)
 	uv.add_child(update_head)
-	update_head.add_child(UI.icon("download-cloud", 42, Palette.ACCENT))
+	update_head.add_child(UI.icon("nav_system", 42, Palette.ACCENT))
 	var update_title := UI.vbox(2)
 	update_head.add_child(update_title)
 	update_title.add_child(UI.label("CENTRAL DE ATUALIZAÇÕES", 27, Palette.ACCENT))
@@ -181,7 +181,7 @@ func _on_manifest(result: int, response_code: int, _headers: PackedStringArray, 
 	_upd_status_label.text = "Nova versão disponível · v%s" % str(m.version)
 	_upd_notes_label.text = "CANAL: %s\nCÓDIGO: %d\nPACOTE: %s\nTAMANHO: %s\n\nNOVIDADES\n%s\n\nAssinatura oficial (SHA-256): %s" % [
 		str(m.channel).to_upper(), int(m.code), str(m.package_name),
-		Fmt.bytes(int(m.apk_size)) if int(m.apk_size) > 0 else "Informado na página de versões",
+		_format_apk_size(int(m.apk_size)) if int(m.apk_size) > 0 else "Informado na página de versões",
 		str(m.notes), str(m.signer_sha256).substr(0, 24) + "…"]
 	_upd_download_btn.disabled = false
 	_upd_download_btn.text = "Baixar v%s" % str(m.version)
@@ -199,6 +199,11 @@ func _set_update_error(message: String) -> void:
 	_upd_btn.disabled = false
 	_upd_btn.text = "Tentar novamente"
 	_upd_download_btn.disabled = true
+
+func _format_apk_size(size_bytes: int) -> String:
+	if size_bytes >= 1073741824:
+		return "%.2f GB" % (float(size_bytes) / 1073741824.0)
+	return "%.1f MB" % (float(size_bytes) / 1048576.0)
 
 func _change(delta: int) -> void:
 	Saves.autosave_days = clampi(Saves.autosave_days + delta, 0, 360)
