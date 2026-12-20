@@ -1,13 +1,12 @@
 class_name Updater
 extends RefCounted
-## Atualização do jogo: compara versões e valida o manifesto publicado na Release do GitHub.
-## O Android exige confirmação do jogador para instalar, e o APK novo precisa ter o mesmo pacote
-## e a mesma assinatura do instalado (o sistema recusa se não tiver). Aqui só decidimos "há versão nova?".
+## Verificação segura de atualizações Android.
 
 const MANIFEST_URL := "https://github.com/guilherme814/empirecraft-tycoon/releases/download/latest-build/version.json"
 const RELEASE_URL := "https://github.com/guilherme814/empirecraft-tycoon/releases/tag/latest-build"
+const PACKAGE_NAME := "com.empirecraft.tycoon"
+const APK_PREFIX := "https://github.com/guilherme814/empirecraft-tycoon/releases/download/latest-build/"
 
-## "0.4.2" -> [0, 4, 2]; inválido -> []
 static func parse_version(v: String) -> Array:
 	var out: Array = []
 	for part in v.strip_edges().trim_prefix("v").split("."):
@@ -28,19 +27,25 @@ static func is_newer(remote: String, local: String) -> bool:
 			return int(a[i]) > int(b[i])
 	return false
 
-## Valida o manifesto: precisa de versão legível, URL https e SHA-256 de 64 hex. Devolve {} se inválido.
+static func is_newer_build(remote_code: int, local_code: int) -> bool:
+	return remote_code > 0 and remote_code > local_code
+
 static func parse_manifest(text: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(text)
 	if not (d is Dictionary):
 		return {}
 	var ver := str(d.get("version", ""))
+	var code := int(d.get("code", 0))
 	var url := str(d.get("apk_url", ""))
 	var sha := str(d.get("sha256", "")).to_lower()
-	if parse_version(ver).is_empty() or not url.begins_with("https://"):
+	var package_name := str(d.get("package_name", ""))
+	if parse_version(ver).is_empty() or code <= 0:
+		return {}
+	if package_name != PACKAGE_NAME or not url.begins_with(APK_PREFIX) or not url.ends_with(".apk"):
 		return {}
 	if sha.length() != 64 or not sha.is_valid_hex_number(false):
 		return {}
-	return {"version": ver, "code": int(d.get("code", 0)), "apk_url": url, "sha256": sha,
+	return {"version": ver, "code": code, "package_name": package_name, "apk_url": url, "sha256": sha,
 		"min_save": int(d.get("min_save", 1)), "notes": str(d.get("notes", ""))}
 
 static func sha256_hex(bytes: PackedByteArray) -> String:
@@ -51,4 +56,3 @@ static func sha256_hex(bytes: PackedByteArray) -> String:
 
 static func verify(bytes: PackedByteArray, expected_hex: String) -> bool:
 	return sha256_hex(bytes) == expected_hex.to_lower()
-
