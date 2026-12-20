@@ -177,6 +177,9 @@ func _on_manifest(result: int, response_code: int, _headers: PackedStringArray, 
 	if not Updater.is_newer_build(int(m.code), Rules.VERSION_CODE):
 		_set_update_error("A versão informada não possui um código Android superior. Por segurança, não será oferecida.")
 		return
+	if not Updater.is_hex_digest(str(m.signer_sha256)):
+		_set_update_error("Esta publicação não informa o certificado de assinatura. A atualização foi bloqueada por segurança.")
+		return
 	_manifest = m
 	_upd_status_label.text = "Nova versão disponível · v%s" % str(m.version)
 	_upd_notes_label.text = "CANAL: %s\nCÓDIGO: %d\nPACOTE: %s\nTAMANHO: %s\n\nNOVIDADES\n%s\n\nAssinatura oficial (SHA-256): %s" % [
