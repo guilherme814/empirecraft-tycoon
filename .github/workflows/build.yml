@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Auditoria estática de segurança do repositório
+        run: |
+          python3 -m unittest discover -s tools/tests -p 'test_security_audit.py' -v
+          python3 tools/security_audit.py
+
       - name: Asset Forge (testes e validação do catálogo de assets)
         run: |
           python3 -m unittest discover -s tools/empire_asset_forge/tests
