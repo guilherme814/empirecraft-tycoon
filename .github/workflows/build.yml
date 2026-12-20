@@ -141,8 +141,8 @@ jobs:
           name: EmpireCraft-apk
           path: build/EmpireCraft.apk
 
-      - name: Publicar na página de Releases (baixe pelo celular)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Publicar na página de Releases (somente com assinatura persistente)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -150,6 +150,7 @@ jobs:
           VERSION=$(grep -oP 'config/version="\K[^"]+' project.godot)
           CODE=$(grep -oP 'version/code=\K[0-9]+' export_presets.cfg)
           SHA=$(sha256sum build/EmpireCraft.apk | cut -d' ' -f1)
+          PACKAGE=$(grep -oP 'package/unique_name="\\K[^"]+' export_presets.cfg)
           NOTES=$(head -n1 docs/RELEASE_NOTES.txt)
           jq -n --arg v "$VERSION" --argjson c "$CODE" --arg s "$SHA" --arg n "$NOTES" \
             --arg u "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-build/EmpireCraft.apk" \
@@ -158,4 +159,8 @@ jobs:
           gh release delete latest-build --cleanup-tag -y || true
           gh release create latest-build build/EmpireCraft.apk build/version.json \
             --prerelease --title "Build mais recente" \
-            --notes "APK de debug gerado automaticamente a partir do commit ${GITHUB_SHA::7}."
+            --notes "APK assinado com a chave persistente do projeto a partir do commit ${GITHUB_SHA::7}."
+
+      - name: Avisar que a release não foi publicada sem chave persistente
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.KS_B64 == ''
+        run: echo "::warning::APK de teste gerado, mas não publicado. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_ALIAS e ANDROID_KEYSTORE_PASSWORD para assinar atualizações com a mesma chave."
