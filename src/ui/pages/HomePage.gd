@@ -166,10 +166,7 @@ func _set_panels(hidden: bool) -> void:
 # ---- dados ----------------------------------------------------------------
 
 func _daily_revenue() -> float:
-	var c := company
-	if c.last_income > 0.0:
-		return c.last_income / 30.0
-	return c.income_month / float((c.day % 30) + 1)
+	return Objectives.daily_revenue(company)
 
 func _best_seller() -> Product:
 	var best: Product = null
@@ -305,7 +302,7 @@ func _fill_project(c: Company) -> void:
 		if company.rush_project(cur):
 			Sfx.play("good")
 		_last_sig = "\u0001"
-		refresh(), "info", 64, 0)
+		refresh(), "normal", 56, 0)
 	rb.disabled = why != ""
 	_proj_body.add_child(rb)
 	if why != "":

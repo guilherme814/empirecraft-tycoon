@@ -1,8 +1,8 @@
 shader_type canvas_item;
 // Fundo "planta técnica": grade sutil + vinheta. Barato (sem texturas), bom para celular.
 
-uniform vec4 base_color : source_color = vec4(0.07, 0.078, 0.10, 1.0);
-uniform vec4 line_color : source_color = vec4(0.36, 0.42, 0.55, 1.0);
+uniform vec4 base_color : source_color = vec4(0.043, 0.078, 0.15, 1.0);
+uniform vec4 line_color : source_color = vec4(0.30, 0.46, 0.72, 1.0);
 uniform float cell = 64.0;
 uniform float line_strength = 0.10;
 uniform vec2 rect_size = vec2(1920.0, 1080.0);

@@ -2,24 +2,25 @@ extends Control
 ## Tela principal: barra superior (caixa, data, velocidade), navegação lateral e páginas.
 
 const PAGE_DEFS := [
-	{"id": "home", "group": "Empresa", "title": "Escritório", "icon": "nav_office", "script": "res://src/ui/pages/HomePage.gd"},
-	{"id": "dash", "group": "Empresa", "title": "Resumo", "icon": "nav_dash", "script": "res://src/ui/pages/DashboardPage.gd"},
-	{"id": "team", "group": "Empresa", "title": "Equipe", "icon": "nav_team", "script": "res://src/ui/pages/TeamPage.gd"},
-	{"id": "office", "group": "Empresa", "title": "Decoração", "icon": "nav_office", "script": "res://src/ui/pages/OfficePage.gd"},
-	{"id": "stores", "group": "Empresa", "title": "Lojas", "icon": "nav_store", "script": "res://src/ui/pages/StoresPage.gd"},
-	{"id": "products", "group": "Produtos", "title": "Produtos", "icon": "nav_products", "script": "res://src/ui/pages/ProductsPage.gd"},
-	{"id": "lab", "group": "Produtos", "title": "Testes", "icon": "nav_test", "script": "res://src/ui/pages/LabPage.gd"},
-	{"id": "marketing", "group": "Produtos", "title": "Marketing", "icon": "nav_marketing", "script": "res://src/ui/pages/MarketingPage.gd"},
-	{"id": "research", "group": "Produtos", "title": "Pesquisa", "icon": "nav_research", "script": "res://src/ui/pages/ResearchPage.gd"},
-	{"id": "chips", "group": "Produtos", "title": "Hardware", "icon": "nav_chip", "script": "res://src/ui/pages/ChipsPage.gd"},
-	{"id": "system", "group": "Produtos", "title": "Sistema", "icon": "nav_system", "script": "res://src/ui/pages/SystemPage.gd"},
-	{"id": "ops", "group": "Negócios", "title": "Operações", "icon": "nav_ops", "script": "res://src/ui/pages/OperationsPage.gd"},
-	{"id": "finance", "group": "Negócios", "title": "Finanças", "icon": "nav_finance", "script": "res://src/ui/pages/FinancePage.gd"},
-	{"id": "stocks", "group": "Negócios", "title": "Bolsa", "icon": "nav_stocks", "script": "res://src/ui/pages/StocksPage.gd"},
-	{"id": "acq", "group": "Negócios", "title": "Aquisições", "icon": "nav_ops", "script": "res://src/ui/pages/AcquisitionsPage.gd"},
-	{"id": "media", "group": "Negócios", "title": "Mídia", "icon": "nav_media", "script": "res://src/ui/pages/MediaPage.gd"},
-	{"id": "market", "group": "Negócios", "title": "Mercado", "icon": "nav_market", "script": "res://src/ui/pages/MarketPage.gd"},
-	{"id": "feedback", "group": "Negócios", "title": "Feedback", "icon": "nav_feedback", "script": "res://src/ui/pages/FeedbackPage.gd"},
+	{"id": "home", "group": "Principal", "title": "Escritório", "icon": "nav_office", "script": "res://src/ui/pages/HomePage.gd"},
+	{"id": "products", "group": "Principal", "title": "Desenvolver", "icon": "nav_products", "script": "res://src/ui/pages/ProductsPage.gd"},
+	{"id": "stores", "group": "Principal", "title": "Minhas lojas", "icon": "nav_store", "script": "res://src/ui/pages/StoresPage.gd"},
+	{"id": "research", "group": "Principal", "title": "Pesquisa e P&D", "icon": "nav_research", "script": "res://src/ui/pages/ResearchPage.gd"},
+	{"id": "finance", "group": "Principal", "title": "Finanças", "icon": "nav_finance", "script": "res://src/ui/pages/FinancePage.gd"},
+	{"id": "marketing", "group": "Principal", "title": "Marketing", "icon": "nav_marketing", "script": "res://src/ui/pages/MarketingPage.gd"},
+	{"id": "team", "group": "Principal", "title": "Equipe / RH", "icon": "nav_team", "script": "res://src/ui/pages/TeamPage.gd"},
+	{"id": "ops", "group": "Principal", "title": "Fábrica / Prod.", "icon": "nav_ops", "script": "res://src/ui/pages/OperationsPage.gd"},
+	{"id": "goals", "group": "Principal", "title": "Conquistas", "icon": "trophy", "script": "res://src/ui/pages/GoalsPage.gd"},
+	{"id": "dash", "group": "Mais", "title": "Resumo", "icon": "nav_dash", "script": "res://src/ui/pages/DashboardPage.gd"},
+	{"id": "office", "group": "Mais", "title": "Decoração", "icon": "nav_office", "script": "res://src/ui/pages/OfficePage.gd"},
+	{"id": "lab", "group": "Mais", "title": "Testes", "icon": "nav_test", "script": "res://src/ui/pages/LabPage.gd"},
+	{"id": "chips", "group": "Mais", "title": "Hardware", "icon": "nav_chip", "script": "res://src/ui/pages/ChipsPage.gd"},
+	{"id": "system", "group": "Mais", "title": "Sistema", "icon": "nav_system", "script": "res://src/ui/pages/SystemPage.gd"},
+	{"id": "stocks", "group": "Mais", "title": "Bolsa", "icon": "nav_stocks", "script": "res://src/ui/pages/StocksPage.gd"},
+	{"id": "acq", "group": "Mais", "title": "Aquisições", "icon": "nav_ops", "script": "res://src/ui/pages/AcquisitionsPage.gd"},
+	{"id": "media", "group": "Mais", "title": "Mídia", "icon": "nav_media", "script": "res://src/ui/pages/MediaPage.gd"},
+	{"id": "market", "group": "Mais", "title": "Mercado", "icon": "nav_market", "script": "res://src/ui/pages/MarketPage.gd"},
+	{"id": "feedback", "group": "Mais", "title": "Feedback", "icon": "nav_feedback", "script": "res://src/ui/pages/FeedbackPage.gd"},
 ]
 const SPEED_ICONS := ["pause", "speed1", "speed2", "speed3", "speed4"]
 
@@ -56,6 +57,19 @@ var _stage_l: Label
 var _last_stage: int = -1
 var _last_money: float = -1.0
 var _title_i: TextureRect
+var _stars_l: Label
+var _reptitle_l: Label
+var _rank_l: Label
+var _level_l: Label
+var _money_sub: Label
+var _cust_l: Label
+var _cust_sub: Label
+var _stores_l: Label
+var _office_l: Label
+var _cust_chip: Control
+var _stores_box: Control
+var _top_bar: PanelContainer
+var _subs: Dictionary = {}
 
 func _ready() -> void:
 	theme = Palette.make_theme()
@@ -113,41 +127,107 @@ func _exit_tree() -> void:
 
 # ───────────── construção ─────────────
 
+func _glass(color: Color = Color(0.06, 0.1, 0.18, 0.9), pad: int = 10) -> PanelContainer:
+	var p := GlassPanel.new()
+	var sb := Palette.box(color, 16, pad)
+	sb.border_color = Color(0.45, 0.62, 0.95, 0.28)
+	sb.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+## Bloco de status do topo: ícone, valor grande e legenda pequena embaixo.
+func _stat(icon_name: String, color: Color, value: Label, sub: Label = null, action: Callable = Callable()) -> Control:
+	var g := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	var h := UI.hbox(10)
+	g.add_child(h)
+	var sic := UI.icon(icon_name, 36, color)
+	sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(sic)
+	var v := UI.vbox(0)
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(value)
+	if sub != null:
+		v.add_child(sub)
+	h.add_child(v)
+	if action.is_valid():
+		h.add_child(UI.button("+", action, "normal", 48, 52))
+	return g
+
 func _build_top_bar() -> Control:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", Palette.box(Palette.PANEL, 0, 14))
-	var h := UI.hbox(26)
+	_top_bar = bar
+	bar.add_theme_stylebox_override("panel", Palette.box(Color(0.03, 0.06, 0.12, 0.96), 0, 10))
+	var h := UI.hbox(14)
 	bar.add_child(h)
-	_logo_v = LogoView.new().setup(Game.company.logo, 56.0)
+
+	# perfil da empresa (esquerda)
+	var prof := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	var ph := UI.hbox(14)
+	prof.add_child(ph)
+	_logo_v = LogoView.new().setup(Game.company.logo, 64.0)
 	_logo_v.mouse_filter = Control.MOUSE_FILTER_STOP
 	_logo_v.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
 			Sfx.play("nav")
 			_show_page("home"))
-	h.add_child(_logo_v)
-	_name_l = UI.label(Game.company.company_name, 30, Palette.ACCENT)
-	h.add_child(_name_l)
-	_stage_l = UI.label("", 22, Palette.INFO)
-	h.add_child(_stage_l)
-	_money_l = UI.label("", 32, Palette.GOOD)
-	h.add_child(_chip("coin", Palette.GOOD, _money_l))
-	_date_l = UI.label("", 28)
-	h.add_child(_chip("calendar", Palette.MUTED, _date_l))
-	_rep_l = UI.label("", 26, Palette.INFO)
-	h.add_child(_chip("star", Palette.INFO, _rep_l))
-	_rp_l = UI.label("", 26, Palette.MUTED)
-	h.add_child(_chip("flask", Palette.MUTED, _rp_l))
+	ph.add_child(_logo_v)
+	var pv := UI.vbox(0)
+	_level_l = UI.label("", 19, Palette.INFO)
+	pv.add_child(_level_l)
+	var nrow := UI.hbox(10)
+	_name_l = UI.label(Game.company.company_name, 30, Palette.TEXT)
+	nrow.add_child(_name_l)
+	_stars_l = UI.label("", 24, Palette.WARN)
+	nrow.add_child(_stars_l)
+	pv.add_child(nrow)
+	_reptitle_l = UI.label("", 20, Palette.GOOD)
+	pv.add_child(_reptitle_l)
+	ph.add_child(pv)
+	_rank_l = UI.label("", 20, Palette.MUTED)
+	_rank_l.size_flags_vertical = Control.SIZE_SHRINK_END
+	ph.add_child(_rank_l)
+	h.add_child(prof)
+	_stage_l = Label.new()   # (estágio agora aparece em _level_l)
+
+	# recursos (centro)
+	_rp_l = UI.label("", 28, Palette.TEXT)
+	h.add_child(_stat("flask", Palette.INFO, _rp_l, null, func(): _show_page("research")))
+	_money_l = UI.label("", 28, Palette.GOOD)
+	_money_sub = UI.label("", 18, Palette.GOOD)
+	h.add_child(_stat("coin", Palette.GOOD, _money_l, _money_sub))
+	_cust_l = UI.label("", 28, Palette.TEXT)
+	_cust_sub = UI.label("", 18, Palette.GOOD)
+	_cust_chip = _stat("users", Palette.INFO, _cust_l, _cust_sub)
+	h.add_child(_cust_chip)
+	_rep_l = Label.new()   # (reputação agora aparece no perfil)
+
 	h.add_child(UI.spacer())
-	_title_i = UI.icon("nav_dash", 36, Palette.ACCENT)
-	h.add_child(_title_i)
-	_title_l = UI.label("", 32, Palette.TEXT)
-	h.add_child(_title_l)
-	h.add_child(UI.spacer())
+	_title_i = TextureRect.new()
+	_title_l = Label.new()
+
+	# data e velocidade
+	_date_l = UI.label("", 26)
+	var dg := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	dg.add_child(_chip("calendar", Palette.MUTED, _date_l))
+	h.add_child(dg)
 	for i in SPEED_ICONS.size():
-		var b := UI.button("", func(): Clock.set_speed(i), "normal", 68, 84, SPEED_ICONS[i], "nav")
+		var b := UI.button("", func(): Clock.set_speed(i), "normal", 64, 72, SPEED_ICONS[i], "nav")
 		_speed_btns.append(b)
 		h.add_child(b)
-	_bell = UI.button("", _open_notifs, "normal", 68, 84, "bell", "nav")
+
+	# lojas e escritório
+	_stores_l = UI.label("", 22, Palette.TEXT)
+	_office_l = UI.label("", 22, Palette.TEXT)
+	var sg := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	var sv := UI.vbox(0)
+	sv.add_child(_chip("nav_store", Palette.MUTED, _stores_l))
+	sv.add_child(_chip("nav_office", Palette.MUTED, _office_l))
+	sg.add_child(sv)
+	_stores_box = sg
+	h.add_child(sg)
+
+	# atalhos: notificações, conquistas, configurações
+	_bell = UI.button("", _open_notifs, "normal", 64, 72, "bell", "nav")
 	_bell_badge = Label.new()
 	_bell_badge.add_theme_font_size_override("font_size", 18)
 	_bell_badge.add_theme_color_override("font_color", Color.WHITE)
@@ -155,22 +235,33 @@ func _build_top_bar() -> Control:
 	bbs.content_margin_left = 8
 	bbs.content_margin_right = 8
 	_bell_badge.add_theme_stylebox_override("normal", bbs)
-	_bell_badge.position = Vector2(46, 2)
+	_bell_badge.position = Vector2(42, 0)
 	_bell_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bell_badge.visible = false
 	_bell.add_child(_bell_badge)
 	h.add_child(_bell)
-	h.add_child(UI.button("", _open_menu, "normal", 68, 84, "menu", "nav"))
+	h.add_child(UI.button("", func(): _show_page("goals"), "normal", 64, 72, "trophy", "nav"))
+	h.add_child(UI.button("", _open_menu, "normal", 64, 72, "gear", "nav"))
+	bar.resized.connect(_fit_top)
 	return bar
+
+## Barra superior responsiva: em telas estreitas some o que é secundário.
+func _fit_top() -> void:
+	var w := _top_bar.size.x
+	_stores_box.visible = w >= 2150.0
+	_cust_chip.visible = w >= 1850.0
+	_rank_l.visible = w >= 1500.0
 
 func _chip(icon_name: String, color: Color, value: Label) -> Control:
 	var c := UI.hbox(8)
-	c.add_child(UI.icon(icon_name, 32, color))
+	var cic := UI.icon(icon_name, 28, color)
+	cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.add_child(cic)
 	c.add_child(value)
 	return c
 
 ## Menu lateral agrupado (Empresa / Produtos / Negócios). Pode recolher para só ícones.
-const RAIL_W := 252
+const RAIL_W := 312
 const RAIL_W_SMALL := 100
 var _rail: PanelContainer
 var _rail_heads: Array = []
@@ -182,7 +273,13 @@ func _rail_width() -> int:
 func _build_nav() -> Control:
 	_rail = PanelContainer.new()
 	_rail.custom_minimum_size = Vector2(_rail_width(), 0)
-	_rail.add_theme_stylebox_override("panel", Palette.box(Palette.PANEL_DEEP, 0, 8))
+	var rs := Palette.box(Color(0.05, 0.09, 0.18, 0.80), 26, 10)
+	rs.set_border_width_all(2)
+	rs.border_color = Color(0.45, 0.62, 0.95, 0.28)
+	if Saves.gfx != "eco":
+		rs.shadow_color = Color(0, 0, 0, 0.35)
+		rs.shadow_size = 14
+	_rail.add_theme_stylebox_override("panel", rs)
 	var outer := UI.vbox(0)
 	_rail.add_child(outer)
 	var sc := UI.scroll()
@@ -195,17 +292,17 @@ func _build_nav() -> Control:
 		if str(d.group) != last_group:
 			last_group = str(d.group)
 			var head := Label.new()
-			head.text = last_group.to_upper()
+			head.text = "" if last_group == "Principal" else last_group.to_upper()
 			head.add_theme_font_size_override("font_size", 20)
 			head.add_theme_color_override("font_color", Palette.MUTED)
-			head.custom_minimum_size = Vector2(0, 28)
+			head.custom_minimum_size = Vector2(0, 8 if last_group == "Principal" else 34)
 			head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_rail_heads.append(head)
 			v.add_child(head)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 72 if str(d.group) == "Principal" else 54)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = str(d.title)
 		b.pressed.connect(func(): Sfx.play("nav"); _show_page(d.id))
@@ -217,12 +314,23 @@ func _build_nav() -> Control:
 		var ic := UI.icon(str(d.icon), 38, Palette.TEXT)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(ic)
-		var l := UI.label(str(d.title), 24, Palette.TEXT)
+		var tv := UI.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := UI.label(str(d.title), 25, Palette.TEXT)
 		l.clip_text = true
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(l)
+		tv.add_child(l)
+		var sub := UI.label("", 18, Palette.MUTED)
+		sub.clip_text = true
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub.visible = str(d.group) == "Principal"
+		tv.add_child(sub)
+		_subs[d.id] = sub
+		row.add_child(tv)
 		b.add_child(row)
 		var badge := Label.new()
 		badge.add_theme_font_size_override("font_size", 18)
@@ -241,7 +349,13 @@ func _build_nav() -> Control:
 	_rail_toggle = UI.button("", _toggle_rail, "normal", 48, 0, "", "nav")
 	outer.add_child(_rail_toggle)
 	_apply_rail()
-	return _rail
+	var wrap := MarginContainer.new()
+	wrap.add_theme_constant_override("margin_left", 12)
+	wrap.add_theme_constant_override("margin_top", 10)
+	wrap.add_theme_constant_override("margin_right", 6)
+	wrap.add_theme_constant_override("margin_bottom", 10)
+	wrap.add_child(_rail)
+	return wrap
 
 func _toggle_rail() -> void:
 	Saves.nav_collapsed = not Saves.nav_collapsed
@@ -255,7 +369,7 @@ func _apply_rail() -> void:
 	_rail.size = Vector2(_rail_width(), _rail.size.y)
 	for d in PAGE_DEFS:
 		var b: Button = _nav[d.id]
-		((b.get_child(0) as HBoxContainer).get_child(1) as Label).visible = not small
+		((b.get_child(0) as HBoxContainer).get_child(1) as Control).visible = not small
 		var badge: Label = _badges[d.id]
 		badge.position = Vector2(62, 0) if small else Vector2(float(_rail_width()) - 58.0, 12.0)
 	var groups: Array = []
@@ -263,25 +377,27 @@ func _apply_rail() -> void:
 		if not groups.has(str(d.group)):
 			groups.append(str(d.group))
 	for i in _rail_heads.size():
-		(_rail_heads[i] as Label).text = "" if small else str(groups[i]).to_upper()
+		(_rail_heads[i] as Label).text = "" if (small or str(groups[i]) == "Principal") else str(groups[i]).to_upper()
 	_rail_toggle.text = "»" if small else "«  Recolher menu"
 
 func _style_nav(pid: String, selected: bool) -> void:
 	var b: Button = _nav[pid]
 	var flat := Palette.box(Color(0, 0, 0, 0), 14, 0)
-	var act := Palette.box(Palette.ACCENT, 14, 0)
+	var act := Palette.box(Color(0.1, 0.32, 0.27, 0.9), 14, 0)
+	act.border_color = Palette.GOOD
+	act.set_border_width_all(2)
 	if Saves.gfx != "eco":
-		act.shadow_color = Color(Palette.ACCENT.r, Palette.ACCENT.g, Palette.ACCENT.b, 0.40)
+		act.shadow_color = Color(Palette.GOOD.r, Palette.GOOD.g, Palette.GOOD.b, 0.32)
 		act.shadow_size = 10
-		act.border_width_top = 2
-		act.border_color = Palette.ACCENT.lightened(0.3)
 	b.add_theme_stylebox_override("normal", act if selected else flat)
-	b.add_theme_stylebox_override("hover", Palette.box(Palette.ACCENT.lightened(0.1), 14, 0) if selected else Palette.box(Palette.PANEL_ALT, 14, 0))
-	b.add_theme_stylebox_override("pressed", Palette.box(Palette.ACCENT.darkened(0.2), 14, 0))
+	b.add_theme_stylebox_override("hover", act if selected else Palette.box(Color(0.14, 0.2, 0.34, 0.8), 14, 0))
+	b.add_theme_stylebox_override("pressed", Palette.box(Color(0.08, 0.26, 0.22, 0.95), 14, 0))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var row := b.get_child(0) as HBoxContainer
-	(row.get_child(0) as TextureRect).modulate = Palette.ON_COLOR if selected else Palette.TEXT
-	(row.get_child(1) as Label).add_theme_color_override("font_color", Palette.ON_COLOR if selected else Palette.TEXT)
+	(row.get_child(0) as TextureRect).modulate = Palette.GOOD if selected else Palette.TEXT
+	var tv := row.get_child(1) as VBoxContainer
+	(tv.get_child(0) as Label).add_theme_color_override("font_color", Color.WHITE if selected else Palette.TEXT)
+	(tv.get_child(1) as Label).add_theme_color_override("font_color", Palette.GOOD if selected else Palette.MUTED)
 
 func _badge_count(id: String) -> int:
 	var c: Company = Game.company
@@ -302,7 +418,49 @@ func _badge_count(id: String) -> int:
 			n = 1 if c.chip_dev == null and not c.chips.is_empty() and false else 0
 	return n
 
+## Linha pequena embaixo do título de cada aba principal (dado real do jogo).
+func _nav_sub(id: String) -> String:
+	var c: Company = Game.company
+	match id:
+		"home":
+			return "Matriz · %s" % str(Founding.stage(c).name)
+		"products":
+			var dev := 0
+			var ready := 0
+			for p in c.products:
+				if p.state == Product.STATE_DEV:
+					dev += 1
+				elif p.state == Product.STATE_READY:
+					ready += 1
+			if ready > 0:
+				return "%d pronto para lançar" % ready
+			return "%d em desenv." % dev if dev > 0 else "Criar dispositivo"
+		"stores":
+			return "%d aberta%s" % [c.stores.size(), "" if c.stores.size() == 1 else "s"] if not c.stores.is_empty() else "Nenhuma aberta"
+		"research":
+			return "%s pontos" % ("∞" if c.sandbox else str(int(c.research_points)))
+		"finance":
+			var inc := c.income_month
+			if inc <= 0.0:
+				return "Sem receita no mês"
+			var m := (inc - c.expense_month) / inc * 100.0
+			return "Lucro %+d%%" % int(m)
+		"marketing":
+			return "%d campanha%s ativa%s" % [c.campaigns.size(), "" if c.campaigns.size() == 1 else "s", "" if c.campaigns.size() == 1 else "s"] if not c.campaigns.is_empty() else "Sem campanha"
+		"team":
+			return "%d colaborador%s" % [c.staff.size(), "" if c.staff.size() == 1 else "es"]
+		"ops":
+			var st := 0
+			for p in c.released_products():
+				st += (p as Product).stock
+			return "Estoque: %s un." % Objectives.short(float(st))
+		"goals":
+			return "%d/%d cumpridas" % [Objectives.done_count(c), Objectives.all(c).size()]
+	return ""
+
 func _update_badges() -> void:
+	for id in _subs:
+		(_subs[id] as Label).text = _nav_sub(str(id))
 	for id in _badges:
 		var n := _badge_count(id)
 		var l: Label = _badges[id]
@@ -434,8 +592,7 @@ func _refresh_all() -> void:
 	_update_coach()
 	_update_badges()
 	if _logo_v.logo != c.logo:
-		_logo_v.setup(c.logo, 56.0)
-	_name_l.add_theme_color_override("font_color", Color(str(c.logo.c1)))
+		_logo_v.setup(c.logo, 64.0)
 	var unread := c.unread_count()
 	_bell_badge.visible = unread > 0
 	_bell_badge.text = str(mini(unread, 99))
@@ -445,12 +602,24 @@ func _refresh_all() -> void:
 		_count_money(c.money)
 	_money_l.add_theme_color_override("font_color", Palette.GOOD if c.money >= 0.0 else Palette.BAD)
 	_date_l.text = Fmt.date(c.day)
-	_rep_l.text = "Rep. %d" % int(c.reputation)
-	_rp_l.text = "PP ∞" if c.sandbox else "PP %d" % int(c.research_points)
+	_rp_l.text = "∞" if c.sandbox else str(int(c.research_points))
+	var cu := Objectives.customers(c)
+	_cust_l.text = Objectives.short(float(cu.total))
+	_cust_sub.text = "+%s/semana" % Objectives.short(float(cu.weekly))
+	_money_sub.text = "+%s/dia" % Fmt.money(Objectives.daily_revenue(c))
+	_stars_l.text = "★".repeat(clampi(int(round(c.reputation / 20.0)), 0, 5))
+	_reptitle_l.text = "REPUTAÇÃO: " + Objectives.rep_title(c.reputation).to_upper()
+	_rank_l.text = "Rank #%d" % Objectives.rank(c)
+	_stores_l.text = "%d loja%s" % [c.stores.size(), "" if c.stores.size() == 1 else "s"]
+	var top_lv := 1
+	for k in c.office_level:
+		top_lv = maxi(top_lv, int(c.office_level[k]))
+	_office_l.text = "Escritório nv. %d" % top_lv
 	if _pages.has(_current):
 		_pages[_current].refresh()
 	var st := Founding.stage(c)
 	_stage_l.text = str(st.name)
+	_level_l.text = "NÍVEL %02d · %s" % [int(st.level) + 1, str(st.name).to_upper()]
 	if _last_stage >= 0 and int(st.level) > _last_stage:
 		Game.notice.emit("Sua empresa agora é uma %s!" % st.name, "good")
 		UIFx.confetti(self, Vector2(size.x * 0.5, 160.0))

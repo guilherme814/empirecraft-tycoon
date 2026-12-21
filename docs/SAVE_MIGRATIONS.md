@@ -59,3 +59,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - 0.29.0: sem mudança de SAVE_VERSION. Rivais ganham campos opcionais (kind, staff, pipeline, os_ver, os_provider, chip_supplier, log, plan...), preenchidos por Market._ensure_rival em saves antigos. Produtos rivais ganham o campo opcional pname.
 - 0.30.0: sem mudança de SAVE_VERSION. Market ganha campos opcionais headlines, perception e media_flags (lidos com valor padrão em saves antigos); produtos rivais antigos sem nome aparecem como "<Marca> (linha atual)".
 - 0.31.0: sem mudança de SAVE_VERSION. Product ganha o campo opcional rushes (chave "rs", padrão 0).
+- v0.32.0: sem mudança no save (HUD, paleta e página Conquistas apenas).

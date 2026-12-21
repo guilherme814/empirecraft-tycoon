@@ -1,13 +1,13 @@
 class_name Palette
 extends RefCounted
-## Identidade visual: escuro, laranja de destaque (mesma assinatura dos seus outros projetos).
+## Identidade visual: azul-marinho com vidro translúcido, destaque verde (HUD v0.32) e laranja de ação.
 
-const BG := Color("12141a")
-const PANEL := Color("1d2029")
-const PANEL_ALT := Color("2a2f3d")
-const PANEL_DEEP := Color("0e1016")
-const TEXT := Color("e9ecf2")
-const MUTED := Color("8d94a6")
+const BG := Color("0b1426")
+const PANEL := Color("16213a")
+const PANEL_ALT := Color("22304f")
+const PANEL_DEEP := Color("0a1224")
+const TEXT := Color("eaf0fb")
+const MUTED := Color("93a3c2")
 const ACCENT := Color("ff9a2e")
 const GOOD := Color("4cd18a")
 const BAD := Color("ff5d6c")

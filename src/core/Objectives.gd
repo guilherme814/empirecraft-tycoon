@@ -63,3 +63,43 @@ static func grade(rep: float) -> String:
 	if rep >= 45.0: return "C"
 	if rep >= 25.0: return "D"
 	return "E"
+
+## Título de reputação mostrado no perfil do HUD.
+static func rep_title(rep: float) -> String:
+	if rep >= 90.0: return "Líder mundial"
+	if rep >= 75.0: return "Referência do setor"
+	if rep >= 60.0: return "Marca respeitada"
+	if rep >= 40.0: return "Em crescimento"
+	if rep >= 20.0: return "Emergente"
+	return "Iniciante"
+
+## Posição da sua empresa entre todas as marcas (por valor da empresa). 1 = a maior.
+static func rank(c: Company) -> int:
+	var mine := c.company_value()
+	var n := 1
+	for r in c.market.rivals:
+		if float(r.get("value", 0.0)) > mine:
+			n += 1
+	return n
+
+## Soma dos clientes que já compraram produtos seus e a média de novos por semana.
+static func customers(c: Company) -> Dictionary:
+	var total := 0
+	var weekly := 0.0
+	for p in c.released_products():
+		total += (p as Product).units_total
+		weekly += ((p as Product).ema_units + (p as Product).store_ema) * 7.0
+	return {"total": total, "weekly": int(round(weekly))}
+
+## Receita média por dia (mês passado; ou o mês atual enquanto não houve fechamento).
+static func daily_revenue(c: Company) -> float:
+	if c.last_income > 0.0:
+		return c.last_income / 30.0
+	return c.income_month / float((c.day % 30) + 1)
+
+## Compacta números grandes: 1.234 -> "1,2 mil", 12.400.000 -> "12,4 mi".
+static func short(n: float) -> String:
+	if n >= 1.0e9: return "%s bi" % Fmt.dec(n / 1.0e9, 1)
+	if n >= 1.0e6: return "%s mi" % Fmt.dec(n / 1.0e6, 1)
+	if n >= 1.0e4: return "%s mil" % Fmt.dec(n / 1.0e3, 1)
+	return Fmt.thousands(int(n))
