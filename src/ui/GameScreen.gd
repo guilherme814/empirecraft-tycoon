@@ -16,6 +16,7 @@ const PAGE_DEFS := [
 	{"id": "finance", "group": "Negócios", "title": "Finanças", "icon": "nav_finance", "script": "res://src/ui/pages/FinancePage.gd"},
 	{"id": "stocks", "group": "Negócios", "title": "Bolsa", "icon": "nav_stocks", "script": "res://src/ui/pages/StocksPage.gd"},
 	{"id": "acq", "group": "Negócios", "title": "Aquisições", "icon": "nav_ops", "script": "res://src/ui/pages/AcquisitionsPage.gd"},
+	{"id": "media", "group": "Negócios", "title": "Mídia", "icon": "nav_media", "script": "res://src/ui/pages/MediaPage.gd"},
 	{"id": "market", "group": "Negócios", "title": "Mercado", "icon": "nav_market", "script": "res://src/ui/pages/MarketPage.gd"},
 	{"id": "feedback", "group": "Negócios", "title": "Feedback", "icon": "nav_feedback", "script": "res://src/ui/pages/FeedbackPage.gd"},
 ]

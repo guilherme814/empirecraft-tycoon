@@ -62,9 +62,16 @@ static func blocker(c: Company, rival_name: String) -> String:
 		return "Marca não encontrada"
 	if Acquisitions.owns(c, rival_name):
 		return "É sua subsidiária"
-	var prov := str(_rival(c, rival_name).get("os_provider", ""))
+	var rv: Dictionary = _rival(c, rival_name)
+	var prov := str(rv.get("os_provider", ""))
 	if prov != "" and prov != "Você":
-		return "Já usa o sistema de %s" % prov
+		# já usa sistema de terceiros: só troca se o seu for igual ou melhor que o do fornecedor atual
+		var pi := c.market.rival_index(prov)
+		var pv := int(c.market.rivals[pi].get("os_ver", 0)) if pi >= 0 else 0
+		if int(c.own_os.get("version", 0)) < pv:
+			return "Usa o sistema de %s (v%d): lance a v%d ou melhor" % [prov, pv, pv]
+	elif prov == "" and int(rv.get("os_ver", 0)) > 0:
+		return "Já tem sistema próprio"
 	return ""
 
 static func sign(c: Company, rival_name: String) -> Dictionary:
@@ -74,8 +81,18 @@ static func sign(c: Company, rival_name: String) -> Dictionary:
 	var l: Array = licensees(c)
 	l.append(rival_name)
 	c.own_os["licensees"] = l
-	_rival(c, rival_name)["os_provider"] = "Você"
-	c.add_log("%s passou a usar o %s sob licença" % [rival_name, c.own_os.get("name", "seu sistema")], "good", "success")
+	var target: Dictionary = _rival(c, rival_name)
+	var old := str(target.get("os_provider", ""))
+	var switched := old != "" and old != "Você"
+	if switched:
+		var oi := c.market.rival_index(old)
+		if oi >= 0:
+			var ol: Array = c.market.rivals[oi].get("licensees", [])
+			ol.erase(rival_name)
+	target["os_provider"] = "Você"
+	var head := "%s troca o sistema de %s pelo de %s" % [rival_name, old, c.company_name] if switched else "%s licencia o sistema de %s" % [rival_name, c.company_name]
+	c.market.publish("negocio", head,
+		"A marca usará o %s nos seus aparelhos e pagará royalties." % c.own_os.get("name", "sistema"), rival_name, "", 1.0, "good", "Impacto: ecossistema do seu sistema cresce; a concorrente ganha qualidade")
 	return c._ok()
 
 static func cancel(c: Company, rival_name: String) -> Dictionary:

@@ -5,6 +5,7 @@ extends Control
 
 var data: Array = []        # [{text, sub, p: Vector2}]
 var alpha: float = 0.0
+var _area: Vector2 = Vector2.ZERO   # tamanho do pai: dentro de um SubViewportContainer a altura própria pode ser 0
 const ACCENT := Color("ff9a2e")
 
 func _ready() -> void:
@@ -15,7 +16,8 @@ func _draw() -> void:
 	if alpha <= 0.01 or data.is_empty():
 		return
 	var font := get_theme_default_font()
-	var cx := size.x * 0.5
+	_area = (get_parent() as Control).size if get_parent() is Control else size
+	var cx := _area.x * 0.5
 	var left: Array = []
 	var right: Array = []
 	for d in data:
@@ -29,10 +31,10 @@ func _column(items: Array, is_left: bool, font: Font) -> void:
 		return
 	items.sort_custom(func(a, b): return (a.p as Vector2).y < (b.p as Vector2).y)
 	var top := 28.0
-	var bottom := size.y - 90.0
+	var bottom := _area.y - 90.0
 	var step := minf(64.0, (bottom - top) / maxf(float(items.size()), 1.0))
 	var used := step * float(items.size())
-	var y0 := clampf(size.y * 0.5 - used * 0.5, top, maxf(top, bottom - used))
+	var y0 := clampf(_area.y * 0.5 - used * 0.5, top, maxf(top, bottom - used))
 	var col := Color(1, 1, 1, alpha)
 	var dim := Color(0.72, 0.78, 0.9, alpha)
 	var acc := Color(ACCENT.r, ACCENT.g, ACCENT.b, alpha)
@@ -52,7 +54,7 @@ func _column(items: Array, is_left: bool, font: Font) -> void:
 			tx = 18.0
 			edge = tx + w + 10.0
 		else:
-			tx = size.x - 18.0 - w
+			tx = _area.x - 18.0 - w
 			edge = tx - 10.0
 		var elbow := Vector2(edge + (28.0 if is_left else -28.0), ly)
 		draw_polyline(PackedVector2Array([Vector2(edge, ly), elbow, p]), line, 1.6, true)

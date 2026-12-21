@@ -160,6 +160,10 @@ static func launch(c: Company, p: Product) -> void:
 	Loyalty.on_launch(c, p)
 	c.add_log("Avaliações de %s: crítica %d, clientes %.1f/5" % [p.pname, int(p.critic), p.rating],
 		"good" if p.critic >= 60.0 else "bad", "event_good" if p.critic >= 60.0 else "event_bad")
+	c.market.publish("lancamento", "%s lança o %s" % [c.company_name, p.pname],
+		"%s por %s. Crítica: %d/100 · clientes: %.1f/5." % [str(GameData.category(p.category).get("name", p.category)), Fmt.money(p.price), int(p.critic), p.rating],
+		"", p.category, 0.0, "good" if p.critic >= 60.0 else "bad",
+		"Impacto: reputação da sua marca %s" % ("sobe" if p.critic >= 65.0 else ("cai" if p.critic < 45.0 else "estável")))
 	c.review_ready.emit(p.id)
 
 ## Mensal: novas avaliações de clientes conforme as vendas.

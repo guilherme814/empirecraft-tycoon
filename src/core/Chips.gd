@@ -295,7 +295,8 @@ static func license_to(c: Company, id: int, rival_name: String, on: bool) -> Dic
 		if why != "":
 			return c._fail(why)
 		l.append(rival_name)
-		c.add_log("%s passou a usar o chip %s sob licença" % [rival_name, str(ch.name)], "good", "success")
+		c.market.publish("negocio", "%s licencia o chip %s de %s" % [rival_name, str(ch.name), c.company_name],
+			"O processador passa a equipar aparelhos da concorrente, que paga royalties por mês.", rival_name, "", 1.0, "good", "Impacto: receita de royalties; seu chip perde exclusividade")
 	else:
 		l.erase(rival_name)
 	ch["licensed"] = l

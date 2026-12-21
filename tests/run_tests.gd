@@ -42,6 +42,8 @@ func _initialize() -> void:
 	test_os_layers()
 	test_no_caps()
 	test_rival_ai()
+	test_media()
+	test_media_fixes()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -657,6 +659,61 @@ func test_os_layers() -> void:
 	check(float(eff.watch.bonus) < float(eff.laptop.bonus), "relógio valoriza menos o Kernel")
 	check(is_equal_approx(float(c.os_mult("own", "laptop")), float(c.os_info("own").q) + float(eff.laptop.bonus)), "efeito mostrado bate com o multiplicador real")
 
+func test_media() -> void:
+	var c := Company.new(31)
+	for prof in ["engineer", "programmer", "researcher"]:
+		c.auto_fill(prof, 1, 0.0)
+	c.money = 5.0e6
+	var p := _ready_product(c)
+	check(c.release(p.id).ok, "lança produto para a mídia")
+	var hs := Media.headlines(c.market, "lancamento")
+	check(not hs.is_empty() and str(hs[0].title).contains(p.pname), "lançamento do jogador vira notícia")
+	check(str(hs[0].impact).begins_with("Impacto"), "notícia do jogador mostra o impacto")
+	check(not Media.top_products(c.market, c, p.category).is_empty(), "ranking de produtos inclui o do jogador")
+	var rk := Media.brand_ranking(c.market, c)
+	check(rk.size() == c.market.rivals.size() + 1, "ranking de marcas inclui todas e o jogador")
+	# percepção pesa pouco e é limitada
+	var m := c.market
+	m.perception["Alfa"] = 80.0
+	m.perception["Beta"] = 20.0
+	var ca := {"cat": "phone", "company": "Alfa", "quality": 70.0, "price": 300.0, "born": 0}
+	var cb := {"cat": "phone", "company": "Beta", "quality": 70.0, "price": 300.0, "born": 0}
+	var ratio := m.comp_attr(ca, 10) / m.comp_attr(cb, 10)
+	check(ratio > 1.2 and ratio < 1.5, "percepção alta vende mais, mas pouco (x%.2f)" % ratio)
+	m.publish("mercado", "teste", "", "Alfa", "", 99.0)
+	check(m.perception_of("Alfa") <= 95.0, "percepção tem limite")
+	m.publish("crise", "teste", "", "Beta", "", -3.0)
+	check(m.perception_of("Beta") < 20.0 and str(m.headlines[-1].impact).contains("Percepção de Beta"), "notícia aplica e mostra o efeito na percepção")
+	# 3 anos de mercado: jornal vivo, tipos válidos, tamanho limitado
+	var c2 := Company.new(32)
+	c2.set_sandbox(true)
+	for day in range(1, 3 * 360 + 1):
+		c2.advance_day()
+	var m2 := c2.market
+	check(m2.headlines.size() >= 8 and m2.headlines.size() <= Media.MAX_HEADLINES, "jornal tem notícias em 3 anos (%d)" % m2.headlines.size())
+	var kinds := {}
+	var bad := 0
+	for h in m2.headlines:
+		kinds[str(h.kind)] = true
+		if not Media.KINDS.has(str(h.kind)) or str(h.title) == "":
+			bad += 1
+	check(bad == 0 and kinds.size() >= 3, "notícias de tipos variados e válidos (%s)" % str(kinds.keys()))
+	var moved := 0
+	for r in m2.rivals:
+		var pv := m2.perception_of(str(r.name))
+		check(pv >= 5.0 and pv <= 95.0, "percepção dentro dos limites")
+		if absf(pv - 50.0) > 0.5:
+			moved += 1
+	check(moved >= 5, "lançamentos e fatos movem a percepção das marcas (%d)" % moved)
+	var c3 := Company.from_dict(JSON.parse_string(JSON.stringify(c2.to_dict())))
+	check(c3.market.headlines.size() == m2.headlines.size() and c3.market.perception.size() == m2.perception.size(), "jornal e percepção são salvos")
+	# save antigo sem jornal abre
+	var old := c2.to_dict().duplicate(true)
+	old.market.erase("headlines")
+	old.market.erase("perception")
+	var c4 := Company.from_dict(old)
+	check(c4.market.headlines.is_empty(), "save antigo abre sem jornal")
+
 func _sim_market(seed_v: int, years: int) -> Market:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
@@ -722,7 +779,9 @@ func test_rival_ai() -> void:
 	c.own_os = {"version": 3}
 	for r in m.rivals:
 		if str(r.os_provider) != "" and str(r.os_provider) != "Você":
-			check(OSLicense.blocker(c, str(r.name)).begins_with("Já usa o sistema de"), "marca com sistema de terceiros não licencia o seu")
+			var pri: int = m.rival_index(str(r.os_provider))
+			m.rivals[pri]["os_ver"] = 9
+			check(OSLicense.blocker(c, str(r.name)).begins_with("Usa o sistema de"), "marca com sistema de terceiros melhor que o seu não troca")
 			break
 
 func test_no_caps() -> void:
@@ -1538,3 +1597,55 @@ func test_asset_catalog() -> void:
 	var mb := MeshBuilder.new()
 	mb.add_baked(AssetCatalog.baked("office_desk_modern"), Transform3D.IDENTITY, {"Madeira": Color.RED})
 	check(mb.vertex_count() > 50, "MeshBuilder junta o modelo externo na malha única")
+
+
+## Achados do teste isolado: nota que satura, produto sem nome, licença a marca com SO próprio.
+func test_media_fixes() -> void:
+	var c := Company.new(77)
+	c.set_sandbox(true)
+	for i in 800:
+		c.advance_day()
+	var phones := Media.top_products(c.market, c, "phone", 50)
+	var sat := 0
+	var named := true
+	for e in phones:
+		if float(e.score) >= 9.79:
+			sat += 1
+		if str(e.name) == str(e.company):
+			named = false
+	check(phones.size() >= 6, "há vários smartphones rankeados")
+	check(sat * 3 <= phones.size(), "nota da crítica não satura em 9,8 para a maioria")
+	check(named, "todo produto rival tem nome próprio (não repete a marca)")
+	var lo := 10.0
+	var hi := 0.0
+	for e in phones:
+		lo = minf(lo, float(e.score))
+		hi = maxf(hi, float(e.score))
+	check(hi - lo > 1.0, "as notas se espalham (há diferença entre produtos)")
+	# licença de SO só para marcas sem sistema próprio (mercado recém-criado)
+	var c2 := Company.new(78)
+	c2.own_os = {"version": 3, "name": "TesteOS"}
+	var own_blocked := 0
+	var free_ok := 0
+	for r in c2.market.rivals:
+		c2.market._ensure_rival(r)
+		var why := OSLicense.blocker(c2, str(r.name))
+		if int(r.os_ver) > 0:
+			check(why != "", "%s tem sistema próprio e não pode licenciar" % r.name)
+			own_blocked += 1
+		elif why == "":
+			free_ok += 1
+	# troca de fornecedor: só se o seu sistema for igual ou melhor
+	var xi := c2.market.rival_index("Xiaomi")
+	var gi := c2.market.rival_index("Google")
+	c2.market.rivals[xi]["os_provider"] = "Google"
+	c2.market.rivals[gi]["licensees"] = ["Xiaomi"]
+	c2.market.rivals[gi]["os_ver"] = 5
+	c2.own_os["version"] = 3
+	check(OSLicense.blocker(c2, "Xiaomi").contains("v5"), "versão menor que a do fornecedor não toma o cliente")
+	c2.own_os["version"] = 5
+	check(OSLicense.blocker(c2, "Xiaomi") == "", "versão igual permite trocar de fornecedor")
+	check(OSLicense.sign(c2, "Xiaomi").ok, "troca de fornecedor assina")
+	check(str(c2.market.rivals[xi].os_provider) == "Você" and not (c2.market.rivals[gi].licensees as Array).has("Xiaomi"), "cliente sai do fornecedor antigo")
+	check(own_blocked >= 3, "há marcas com sistema próprio bloqueadas")
+	check(free_ok >= 3, "há marcas sem sistema que aceitam licença")

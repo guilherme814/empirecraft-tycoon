@@ -91,6 +91,8 @@ static func buy(c: Company, kind: String, id: String) -> Dictionary:
 	c.acquired.append(rec)
 	c.stocks.update_value(c)
 	c.add_log(msg, "good", "acquisition")
+	c.market.publish("negocio", "%s adquire %s" % [c.company_name, str(t.name)],
+		"Negócio de %s muda o equilíbrio do setor." % Fmt.money(price), "", "", 0.0, "good", "Impacto: o grupo cresce e a concorrência perde uma marca" if kind == "rival" else "Impacto: nova tecnologia entra no grupo")
 	return c._ok(msg)
 
 static func _absorb_rival(c: Company, name: String, rec: Dictionary) -> String:

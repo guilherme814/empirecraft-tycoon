@@ -84,7 +84,7 @@ static func _staff(m: Market, r: Dictionary) -> void:
 			_say(m, r, "Contratou mais um engenheiro", "", false)
 	elif float(r.cash) < pay * 2.0 and int(r.staff) > 3:
 		r.staff = int(r.staff) - 1
-		_say(m, r, "%s cortou vagas para segurar o caixa" % r.name, "good")
+		m.publish("crise", "%s corta vagas para segurar o caixa" % r.name, "Caixa apertado leva a empresa a reduzir a equipe de engenharia.", str(r.name), "", -3.0, "good")
 
 static func _research(m: Market, r: Dictionary) -> void:
 	var k := kind_of(r)
@@ -133,7 +133,12 @@ static func _launch(m: Market, r: Dictionary, ri: int, pl: Dictionary, day: int)
 	m.comp_products.append(c)
 	m._record_launch(ri, c)
 	r.since_launch = 0
-	_say(m, r, "%s lançou o %s (%s) por %s" % [r.name, c.pname, str(cat.name).to_lower(), Fmt.money(price)], "info")
+	var sc := Media.score(m, q, price, str(pl.cat), day)
+	c["score"] = sc
+	_say(m, r, "%s lançou o %s" % [r.name, c.pname], "", false)
+	m.publish("lancamento", "%s lança o %s" % [r.name, c.pname],
+		"%s por %s. Nota da crítica: %s/10 (qualidade %d contra %d esperada no mercado)." % [str(cat.name), Fmt.money(price), Fmt.dec(sc, 1), int(q), int(m.expectation(day))],
+		str(r.name), str(pl.cat), Media.score_delta(sc), "info")
 	_react_others(m, ri, str(pl.cat), q, price, day)
 
 ## Concorrentes do mesmo segmento reagem a um lançamento rival.
@@ -150,7 +155,8 @@ static func _react_others(m: Market, src: int, cat_id: String, q: float, price: 
 		match str(o.get("kind", "popular")):
 			"popular":
 				m._cut_prices(j, cat_id, 0.93)
-				_say(m, o, "%s baixou os preços para responder ao novo %s de %s" % [o.name, str(GameData.category(cat_id).name).to_lower(), m.rivals[src].name], "info")
+				m.publish("mercado", "%s baixa preços para responder a %s" % [o.name, m.rivals[src].name],
+					"Corte de 7%% nos preços de %s para segurar a clientela." % str(GameData.category(cat_id).name).to_lower(), "", cat_id, 0.0, "info", "Impacto: preços de %s caem; margens apertam" % str(GameData.category(cat_id).name).to_lower())
 			_:
 				if not (o.pipeline as Dictionary).is_empty() and int(o.pipeline.left) > 1:
 					o.pipeline["left"] = int(o.pipeline.left) - 1
@@ -167,7 +173,8 @@ static func _os(m: Market, r: Dictionary, ri: int) -> void:
 		r.cash = float(r.cash) - 300000.0 * (1.0 + float(r.os_ver) * 0.5)
 		r.os_ver = int(r.os_ver) + 1
 		r.os_months = 0
-		_say(m, r, "%s lançou a versão %d do seu sistema operacional" % [r.name, int(r.os_ver)], "info")
+		m.publish("tecnologia", "%s lança a versão %d do sistema operacional" % [r.name, int(r.os_ver)],
+			"Nova versão traz melhorias de desempenho e segurança. Fabricantes licenciados herdam o ganho.", str(r.name), "", 2.0, "info")
 	if kind != "software" or int(r.os_ver) < 1:
 		return
 	# licencia o sistema a fabricantes que ainda não usam sistema de terceiros
@@ -185,7 +192,8 @@ static func _os(m: Market, r: Dictionary, ri: int) -> void:
 			o["os_provider"] = str(r.name)
 			var l: Array = r.licensees
 			l.append(str(o.name))
-			_say(m, r, "%s licenciou o sistema de %s para a linha de aparelhos" % [o.name, r.name], "info")
+			m.publish("negocio", "%s licencia o sistema de %s" % [o.name, r.name],
+				"A marca passa a usar o sistema operacional de %s e paga royalties por aparelho." % r.name, str(r.name), "", 1.5, "info", "Impacto: ecossistema de %s cresce; %s ganha qualidade" % [r.name, o.name])
 
 static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 	var kind := str(r.get("kind", "popular"))
@@ -217,7 +225,8 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 		if not sups.is_empty():
 			var s: Dictionary = m.rivals[sups[m.rng.randi() % sups.size()]]
 			r["chip_supplier"] = str(s.name)
-			_say(m, r, "%s fechou contrato de fornecimento de processadores com %s" % [r.name, s.name], "info")
+			m.publish("negocio", "%s fecha contrato de processadores com %s" % [r.name, s.name],
+				"Os novos aparelhos de %s usarão chips de %s." % [r.name, s.name], str(s.name), "", 1.5, "info", "Impacto: %s ganha qualidade; %s ganha receita B2B" % [r.name, s.name])
 
 static func _plan(m: Market, r: Dictionary) -> void:
 	var pl: Dictionary = r.pipeline

@@ -13,6 +13,9 @@ var inflation: float = 0.025    # inflação anual esperada
 var supply_chain: float = 1.0   # saúde da cadeia de suprimentos (menor = escassez)
 var fashion: Dictionary = {}    # cor da moda: {color, until}
 var news: Array = []            # notícias dos rivais a publicar: {text, kind}
+var headlines: Array = []       # jornal: {day, kind, title, body, impact, who, cat, tone}
+var perception: Dictionary = {} # percepção pública de cada marca (0–100, neutra em 50)
+var media_flags: Dictionary = {}
 var _next_id: int = 1
 var _today: int = 0
 
@@ -26,6 +29,25 @@ func seed_competitors(day: int) -> void:
 		for i in 2:
 			var c := launch_competitor(cat.id, day)
 			c.quality = expectation(day) * rng.randf_range(0.9, 1.2)
+
+func perception_of(brand: String) -> float:
+	return float(perception.get(brand, 50.0))
+
+## Fator pequeno na atratividade: percepção 80 = +15%, 20 = −15%.
+func perception_factor(brand: String) -> float:
+	return 1.0 + (perception_of(brand) - 50.0) / 200.0
+
+## Publica uma notícia ligada a um fato. Se `who` for uma marca rival e `delta` != 0, a percepção dela muda
+## e o efeito aparece na própria notícia. Também entra no registro do jogo.
+func publish(kind: String, title: String, body: String = "", who: String = "", cat: String = "", delta: float = 0.0, tone: String = "info", impact: String = "") -> void:
+	if who != "" and delta != 0.0:
+		var before := perception_of(who)
+		perception[who] = clampf(before + delta, 5.0, 95.0)
+		impact = "Percepção de %s %s%.1f (agora %d)" % [who, "+" if delta > 0.0 else "−", absf(delta), int(round(perception_of(who)))]
+	headlines.append({"day": _today, "kind": kind, "title": title, "body": body, "impact": impact, "who": who, "cat": cat, "tone": tone})
+	while headlines.size() > Media.MAX_HEADLINES:
+		headlines.pop_front()
+	news.append({"text": title, "kind": tone})
 
 ## Qualidade que o mercado considera "normal" neste dia: sobe com o tempo.
 func expectation(day: int) -> float:
@@ -103,6 +125,8 @@ func launch_competitor(cat_id: String, day: int) -> Dictionary:
 	var price := float(cat.fair_price) * (0.5 + q / 100.0) * rng.randf_range(0.9, 1.1) * float(r.get("price_mult", 1.0))
 	var c := {"id": _next_id, "company": r.name, "rival": ri, "cat": cat_id, "quality": q, "price": price, "born": day}
 	_next_id += 1
+	r.products_made = int(r.products_made) + 1
+	c["pname"] = "%s %s%d" % [r.name, str(RivalAI.PREFIX.get(cat_id, "X")), 100 + int(r.products_made)]
 	comp_products.append(c)
 	_record_launch(ri, c)
 	return c
@@ -208,7 +232,7 @@ func comp_attr(c: Dictionary, day: int) -> float:
 	var qf := pow(clampf(float(c.quality) / expectation(day), 0.0, 3.0), 3.0)
 	var fair := float(cat.fair_price) * (0.5 + float(c.quality) / 100.0)
 	var pf := clampf(pow(fair / maxf(float(c.get("price", fair)), 1.0), 2.2), 0.0, 4.0)
-	return qf * pf * decay(day - int(c.born), float(cat.lifetime))
+	return qf * pf * decay(day - int(c.born), float(cat.lifetime)) * perception_factor(str(c.get("company", "")))
 
 func add_rival_revenue(ri: int, rev: float) -> void:
 	if ri >= 0 and ri < rivals.size():
@@ -235,6 +259,9 @@ func month_end() -> void:
 		if rng.randf() < 0.08:
 			r.shock = rng.randf_range(-0.2, 0.18)
 	RivalAI.monthly(self, _today)
+	Media.monthly(self, _today)
+	for k in perception.keys():
+		perception[k] = 50.0 + (float(perception[k]) - 50.0) * 0.94
 	for i in rivals.size():
 		if rng.randf() < 0.05 and not bool(rivals[i].get("owned", false)):
 			_rival_event(i, _today)
@@ -293,17 +320,17 @@ func _rival_event(i: int, day: int) -> void:
 	var roll := rng.randf()
 	if roll < 0.4:
 		r.tech = float(r.tech) + 0.05
-		news.append({"text": "%s anunciou um avanço tecnológico e promete aparelhos melhores" % r.name, "kind": "info"})
+		publish("tecnologia", "%s anuncia avanço tecnológico" % r.name, "A empresa promete aparelhos melhores e mais eficientes nos próximos lançamentos.", str(r.name), "", 3.0, "info")
 	elif roll < 0.7:
 		r.shock = -rng.randf_range(0.12, 0.22)
 		for c in comp_products:
 			if int(c.rival) == i and day - int(c.born) < 200:
 				c.quality = float(c.quality) * 0.92
-		news.append({"text": "%s sofreu um recall e perdeu a confiança de parte dos clientes" % r.name, "kind": "good"})
+		publish("crise", "%s faz recall e perde a confiança de clientes" % r.name, "Defeito de fabricação obriga a empresa a recolher lotes recentes.", str(r.name), "", -8.0, "good")
 	else:
 		r.shock = rng.randf_range(0.08, 0.16)
 		r.rev_month = float(r.rev_month) * 1.1
-		news.append({"text": "%s fez uma grande campanha de marketing e as ações subiram" % r.name, "kind": "info"})
+		publish("negocio", "%s faz grande campanha e as ações sobem" % r.name, "Investimento pesado em publicidade eleva o interesse pela marca.", str(r.name), "", 4.0, "info")
 
 ## Participação de mercado simulada na categoria: [{name, share, mine}] em ordem decrescente.
 func rival_shares(cat_id: String, day: int, my_attr: float = 0.0) -> Array:
@@ -357,7 +384,8 @@ func tick(day: int) -> void:
 
 func to_dict() -> Dictionary:
 	return {"comp": comp_products, "trends": trends, "next": _next_id, "rivals": rivals, "macro": macro, "fashion": fashion,
-		"sentiment": sentiment, "inflation": inflation, "supply_chain": supply_chain}
+		"sentiment": sentiment, "inflation": inflation, "supply_chain": supply_chain,
+		"headlines": headlines, "perception": perception, "media_flags": media_flags}
 
 func load_dict(d: Dictionary) -> void:
 	comp_products = d.get("comp", []).duplicate(true)
@@ -368,6 +396,9 @@ func load_dict(d: Dictionary) -> void:
 	inflation = float(d.get("inflation", 0.025))
 	supply_chain = float(d.get("supply_chain", 1.0))
 	fashion = d.get("fashion", {}).duplicate()
+	headlines = d.get("headlines", []).duplicate(true)
+	perception = d.get("perception", {}).duplicate()
+	media_flags = d.get("media_flags", {}).duplicate()
 	rivals = d.get("rivals", []).duplicate(true)
 	if rivals.is_empty():
 		seed_rivals()
