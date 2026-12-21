@@ -14,6 +14,7 @@ func _initialize() -> void:
 	print("Executando testes do Device Empire...")
 	test_data()
 	test_hiring()
+	test_auto_fill_validation()
 	test_training_research()
 	test_product_flow()
 	test_save_roundtrip()
@@ -1682,3 +1683,19 @@ func test_hud_data() -> void:
 	# persistência
 	p.rushes = 2
 	check(Product.from_dict(p.to_dict()).rushes == 2, "aceleração é salva")
+
+
+func test_auto_fill_validation() -> void:
+	var c := Company.new(901)
+	c.money = 1.0e6
+	var money_before := c.money
+	var candidates_before := c.candidates.size()
+	var invalid_low := c.auto_fill("engineer", -1, 0.0)
+	check(not invalid_low.ok, "auto_fill rejeita índice de agência negativo")
+	check(c.money == money_before and c.candidates.size() == candidates_before, "agência negativa não altera caixa nem candidatos")
+	var invalid_high := c.auto_fill("engineer", GameData.agencies().size(), 0.0)
+	check(not invalid_high.ok, "auto_fill rejeita índice de agência fora do limite")
+	check(c.money == money_before and c.candidates.size() == candidates_before, "agência fora do limite não altera estado")
+	var invalid_prof := c.auto_fill("profissao_inexistente", 0, 0.0)
+	check(not invalid_prof.ok, "auto_fill rejeita profissão desconhecida")
+	check(c.money == money_before and c.candidates.size() == candidates_before, "profissão inválida não altera estado")
