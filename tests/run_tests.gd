@@ -1085,6 +1085,25 @@ func test_logistics() -> void:
 	c.retire(p.id)
 	check(p.stock == 0 and (left == 0 or c.money > cash), "tirar de linha liquida o estoque")
 
+	# pedidos já pagos não podem virar estoque encalhado após retirar o produto.
+	var retired := _released_company(32)
+	var rc: Company = retired[0]
+	var rp2: Product = retired[1]
+	rp2.auto_stock = false
+	var order_qty := 40
+	var pending := Logistics.quote(rc, rp2, order_qty)
+	check(Logistics.order(rc, rp2.id, order_qty).ok, "pedido pendente antes da retirada")
+	var money_before_retire := rc.money
+	check(rc.retire(rp2.id).ok, "retirar produto com pedido em trânsito")
+	var retired_state := rp2.state
+	for i in int(pending.wait) + 2:
+		rc.advance_day()
+	check(rp2.state == Product.STATE_RETIRED, "produto continua retirado após chegada do pedido")
+	check(Logistics.pipeline(rp2) == 0, "pedido pendente é encerrado")
+	check(rp2.stock == 0, "pedido de produto retirado não cria estoque encalhado")
+	check(float(rc.cash_items.get("inventory", 0.0)) >= 0.0 or rc.money > money_before_retire - float(pending.cost), "liquidação do pedido não cobra novamente o lote")
+	check(rc.ledger.has("writeoff") or rc.ledger_last.has("writeoff"), "custo do pedido retirado é baixado no resultado")
+
 func test_tutorial() -> void:
 	var c := Company.new(41)
 	c.money = 800000.0
