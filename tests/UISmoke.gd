@@ -323,7 +323,12 @@ func _ready() -> void:
 	var cash0 := oc.money
 	for i in 31:
 		oc.advance_day()
-	var up := Stores.update(oc, int(oc.stores[0].id), "industrial", 2)
+	var store_id := int(oc.stores[0].id)
+	var facade_before := str(oc.stores[0].facade)
+	var cash_before_update := oc.money
+	var invalid_facade := Stores.update(oc, store_id, "__invalid_facade__", 2)
+	ok(not invalid_facade.ok and str(oc.stores[0].facade) == facade_before and is_equal_approx(oc.money, cash_before_update), "fachada inválida não altera loja nem caixa")
+	var up := Stores.update(oc, store_id, "industrial", 2)
 	ok(up.ok and oc.stores[0].facade == "industrial" and int(oc.stores[0].staff) == 2, "personaliza fachada e equipe")
 	var sv := oc.to_dict()
 	var rc := Company.from_dict(JSON.parse_string(JSON.stringify(sv)))
