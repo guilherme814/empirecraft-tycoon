@@ -2,9 +2,10 @@ extends Control
 ## Tela principal: barra superior (caixa, data, velocidade), navegação lateral e páginas.
 
 const PAGE_DEFS := [
-	{"id": "dash", "group": "Empresa", "title": "Painel", "icon": "nav_dash", "script": "res://src/ui/pages/DashboardPage.gd"},
+	{"id": "home", "group": "Empresa", "title": "Escritório", "icon": "nav_office", "script": "res://src/ui/pages/HomePage.gd"},
+	{"id": "dash", "group": "Empresa", "title": "Resumo", "icon": "nav_dash", "script": "res://src/ui/pages/DashboardPage.gd"},
 	{"id": "team", "group": "Empresa", "title": "Equipe", "icon": "nav_team", "script": "res://src/ui/pages/TeamPage.gd"},
-	{"id": "office", "group": "Empresa", "title": "Escritório", "icon": "nav_office", "script": "res://src/ui/pages/OfficePage.gd"},
+	{"id": "office", "group": "Empresa", "title": "Decoração", "icon": "nav_office", "script": "res://src/ui/pages/OfficePage.gd"},
 	{"id": "stores", "group": "Empresa", "title": "Lojas", "icon": "nav_store", "script": "res://src/ui/pages/StoresPage.gd"},
 	{"id": "products", "group": "Produtos", "title": "Produtos", "icon": "nav_products", "script": "res://src/ui/pages/ProductsPage.gd"},
 	{"id": "lab", "group": "Produtos", "title": "Testes", "icon": "nav_test", "script": "res://src/ui/pages/LabPage.gd"},
@@ -91,7 +92,7 @@ func _ready() -> void:
 	Game.notice.connect(_on_notice)
 	Game.ui_request.connect(_on_ui_request)
 	Clock.speed_changed.connect(_on_speed)
-	_show_page("dash")
+	_show_page("home")
 	_refresh_all()
 	_on_speed(0)
 
@@ -122,7 +123,7 @@ func _build_top_bar() -> Control:
 	_logo_v.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
 			Sfx.play("nav")
-			_show_page("dash"))
+			_show_page("home"))
 	h.add_child(_logo_v)
 	_name_l = UI.label(Game.company.company_name, 30, Palette.ACCENT)
 	h.add_child(_name_l)
@@ -604,8 +605,11 @@ func _modal(title: String) -> Control:
 	return shade
 
 func _on_ui_request(kind: String, pid: int) -> void:
-	if kind == "goto_team":
-		_show_page("team")
+	if kind.begins_with("goto_"):
+		var dest := {"team": "team", "dash": "dash", "products": "products", "lab": "lab", "decor": "office"}
+		var key := kind.substr(5)
+		if dest.has(key):
+			_show_page(str(dest[key]))
 		return
 	if kind == "presentation":
 		_show_presentation()

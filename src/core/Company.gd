@@ -622,6 +622,30 @@ func dev_work_per_day() -> float:
 
 ## Erros de programação de um projeto em desenvolvimento (indicador, não afeta o save):
 ## sobem até o meio do projeto e são corrigidos até o fim; programadores mais ágeis geram menos.
+const RUSH_RP := 15.0
+const RUSH_MAX := 3
+const RUSH_SHARE := 0.04
+
+## Motivo pelo qual o projeto não pode ser acelerado agora ("" = pode).
+func rush_block(p: Product) -> String:
+	if p == null or p.state != Product.STATE_DEV:
+		return "Só projetos em desenvolvimento"
+	if p.rushes >= RUSH_MAX:
+		return "Limite de %d acelerações" % RUSH_MAX
+	if research_points < RUSH_RP:
+		return "Faltam pontos de pesquisa"
+	return ""
+
+## Gasta pesquisa para adiantar o trabalho do projeto (4% do total, até 3 vezes).
+func rush_project(p: Product) -> bool:
+	if rush_block(p) != "":
+		return false
+	research_points -= RUSH_RP
+	p.work_done = minf(p.work_required, p.work_done + p.work_required * RUSH_SHARE)
+	p.rushes += 1
+	add_log("Projeto %s acelerado (+%d%% do trabalho)" % [p.pname, int(RUSH_SHARE * 100.0)], "good", "success")
+	return true
+
 func dev_bugs(p: Product) -> int:
 	if p.state != Product.STATE_DEV:
 		return 0

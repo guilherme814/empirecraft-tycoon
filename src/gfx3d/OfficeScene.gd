@@ -724,7 +724,8 @@ func _add_labels() -> void:
 		var sl := Label3D.new()
 		sl.text = str(PROF_NAMES.get(sn.prof, ""))
 		sl.font_size = 48
-		sl.pixel_size = 0.0075
+		# o texto precisa caber na placa (1,9 m): nomes longos como PROGRAMAÇÃO usam letra menor
+		sl.pixel_size = clampf(1.7 / (48.0 * 0.62 * float(maxi(sl.text.length(), 4))), 0.003, 0.0075)
 		sl.modulate = Color("ffffff")
 		sl.outline_size = 0
 		sl.shaded = false

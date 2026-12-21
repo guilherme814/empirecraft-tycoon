@@ -44,6 +44,7 @@ func _initialize() -> void:
 	test_rival_ai()
 	test_media()
 	test_media_fixes()
+	test_hud_data()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -1649,3 +1650,35 @@ func test_media_fixes() -> void:
 	check(str(c2.market.rivals[xi].os_provider) == "Você" and not (c2.market.rivals[gi].licensees as Array).has("Xiaomi"), "cliente sai do fornecedor antigo")
 	check(own_blocked >= 3, "há marcas com sistema próprio bloqueadas")
 	check(free_ok >= 3, "há marcas sem sistema que aceitam licença")
+
+
+## Dados do novo HUD: objetivos derivados do estado e aceleração de projeto.
+func test_hud_data() -> void:
+	var c := Company.new(5)
+	var act := Objectives.active(c, 3)
+	check(act.size() == 3, "três objetivos ativos no começo")
+	check(float(act[0].progress) >= 0.0 and float(act[0].progress) <= 1.0, "progresso entre 0 e 1")
+	var before := Objectives.done_count(c)
+	c.reputation = 75.0
+	check(Objectives.done_count(c) > before, "subir a reputação cumpre objetivos")
+	check(Objectives.grade(95.0) == "A+" and Objectives.grade(10.0) == "E", "nota de reputação por faixa")
+	# acelerar projeto
+	var p := Product.new()
+	p.state = Product.STATE_DEV
+	p.work_required = 100.0
+	p.work_done = 10.0
+	c.products.append(p)
+	c.research_points = 50.0
+	check(c.rush_block(p) == "", "pode acelerar com pesquisa suficiente")
+	check(c.rush_project(p), "acelerar funciona")
+	check(absf(p.work_done - 14.0) < 0.01 and absf(c.research_points - 35.0) < 0.01 and p.rushes == 1, "+4% do trabalho por 15 pontos")
+	c.rush_project(p)
+	c.rush_project(p)
+	check(p.rushes == 3 and c.rush_block(p) != "", "limite de 3 acelerações")
+	check(not c.rush_project(p), "quarta aceleração recusada")
+	c.research_points = 0.0
+	p.rushes = 0
+	check(c.rush_block(p) != "", "sem pesquisa não acelera")
+	# persistência
+	p.rushes = 2
+	check(Product.from_dict(p.to_dict()).rushes == 2, "aceleração é salva")
