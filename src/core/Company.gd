@@ -280,6 +280,11 @@ func fire(emp_id: int) -> Dictionary:
 
 ## Automação: contrata os melhores candidatos disponíveis e busca mais até lotar o escritório.
 func auto_fill(prof: String, agency_idx: int, reserve: float = 20000.0) -> Dictionary:
+	var agencies: Array = GameData.agencies()
+	if agency_idx < 0 or agency_idx >= agencies.size():
+		return _fail("Agência inválida")
+	if GameData.profession(prof).is_empty():
+		return _fail("Profissão inválida")
 	var hired := 0
 	var spent := 0.0
 	var guard := 0
@@ -294,7 +299,7 @@ func auto_fill(prof: String, agency_idx: int, reserve: float = 20000.0) -> Dicti
 				hired += 1
 		if free_seats(prof) <= 0:
 			break
-		var price: float = float(GameData.agencies()[agency_idx].price)
+		var price: float = float(agencies[agency_idx].price)
 		if money - price < reserve:
 			break
 		var r := search_agency(agency_idx, prof)
