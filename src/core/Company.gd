@@ -691,13 +691,14 @@ func release(prod_id: int, price: float = -1.0, promise: float = 0.0) -> Diction
 		return _fail("Produto não encontrado")
 	if p.state != Product.STATE_READY:
 		return _fail("Produto não está pronto")
-	if price > 0.0:
-		p.price = price
+	# Valida todos os parâmetros e recursos antes de alterar o produto ou o caixa.
 	var fee: float = float(PROMISE_COSTS.get(promise, -1.0))
 	if fee < 0.0:
 		return _fail("Promessa inválida")
 	if money < fee:
 		return _fail("Campanha custa %s" % Fmt.money(fee))
+	if price > 0.0:
+		p.price = price
 	if fee > 0.0:
 		_expense(fee, "fees")
 	p.promise = promise
