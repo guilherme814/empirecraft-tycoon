@@ -45,6 +45,7 @@ func _initialize() -> void:
 	test_media()
 	test_media_fixes()
 	test_hud_data()
+	test_sectors()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -1682,3 +1683,39 @@ func test_hud_data() -> void:
 	# persistência
 	p.rushes = 2
 	check(Product.from_dict(p.to_dict()).rushes == 2, "aceleração é salva")
+
+
+## Contrato do prédio multiandar: setores, desbloqueio por fase, status e selos com dado real.
+func test_sectors() -> void:
+	var c := Company.new(5)
+	var st := Sectors.state(c, "bal")
+	check(st.sectors.size() == 6, "seis setores no contrato")
+	check(int(st.building_level) == 1 and str(st.active_quality_preset) == "balanced", "nível 1 e preset equilibrado no começo")
+	check(bool(Sectors.find(st, "workspace").unlocked) and bool(Sectors.find(st, "lobby_showroom").unlocked), "térreo liberado desde o início")
+	var lab := Sectors.find(st, "rd_hardware_lab")
+	check(not bool(lab.unlocked) and str(lab.status) == "blocked" and str(lab.required) != "", "laboratório bloqueado diz o que falta")
+	for k in c.office_level:
+		c.office_level[k] = 3
+	st = Sectors.state(c, "eco")
+	check(str(st.active_quality_preset) == "low", "preset econômico vira low")
+	check(bool(Sectors.find(st, "rd_hardware_lab").unlocked) and bool(Sectors.find(st, "servers_room").unlocked), "lab e servidores liberam na fase 1")
+	check(not bool(Sectors.find(st, "design_meeting").unlocked) and "14" in str(Sectors.find(st, "design_meeting").required), "design ainda bloqueado e informa a exigência")
+	var sig1 := Sectors.signature(st)
+	check(str(Sectors.find(st, "servers_room").badge_text) == "SEM SO PRÓPRIO", "servidores sem SO mostram isso")
+	c.own_os = {"version": 2, "dev": null}
+	var st2 := Sectors.state(c, "eco")
+	check(str(Sectors.find(st2, "servers_room").badge_text) == "SO v2" and str(Sectors.find(st2, "servers_room").status) == "working", "selo de servidores acompanha a versão do SO")
+	check(Sectors.signature(st2) != sig1, "assinatura muda quando um selo muda")
+	for k in c.office_level:
+		c.office_level[k] = 5
+	var st3 := Sectors.state(c, "high")
+	var all_open := true
+	for sc in st3.sectors:
+		if not bool(sc.unlocked):
+			all_open = false
+	check(all_open and int(st3.building_level) == 4, "fase máxima libera todos os setores")
+	check(int(Sectors.find(st3, "rd_hardware_lab").level) == 3 and int(Sectors.find(st3, "roof_solar_drone").level) == 1, "nível do setor cresce com a fase")
+	# a torre só mostra degraus liberados + um fantasma
+	check(int(OfficeTower.steps_for(0).real) == 0 and int(OfficeTower.steps_for(0).ghost) == -1, "sem torre na garagem")
+	check(int(OfficeTower.steps_for(1).real) == 1 and int(OfficeTower.steps_for(1).ghost) == 1, "fase 1: um degrau e o próximo em fantasma")
+	check(int(OfficeTower.steps_for(3).real) == 3 and int(OfficeTower.steps_for(3).ghost) == -1, "fase 3: três degraus, sem fantasma")

@@ -775,7 +775,7 @@ func _modal(title: String) -> Control:
 
 func _on_ui_request(kind: String, pid: int) -> void:
 	if kind.begins_with("goto_"):
-		var dest := {"team": "team", "dash": "dash", "products": "products", "lab": "lab", "decor": "office"}
+		var dest := {"team": "team", "dash": "dash", "products": "products", "lab": "lab", "decor": "office", "stores": "stores", "research": "research", "system": "system"}
 		var key := kind.substr(5)
 		if dest.has(key):
 			_show_page(str(dest[key]))

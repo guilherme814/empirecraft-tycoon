@@ -9,7 +9,7 @@ ou é marcado como "ainda não existe".
 | **1A (feita, v0.31.0)** | Tela inicial "Escritório": cena 3D em tela cheia + painel direito (Mercado e rendimento, Objetivos ativos, Gestão de operações) + rodapé (Projeto atual com acelerar, faixa Breaking News, Criar dispositivo, Prototipar) + recolher painéis | Só o botão "Acelerar" (gasta pontos de pesquisa) |
 | 1B | Barra superior (perfil/nível/ranking, pesquisa, caixa, fãs, atalhos) e menu esquerdo com micro-status por aba | feita (v0.32.0) |
 | 1C | Objetivos com recompensa e página Conquistas (salvos no save) | Recompensas pequenas |
-| 1D | Prédio em corte multiandar (cobertura, design, laboratório, servidores, térreo) que cresce com a empresa; setores clicáveis | Não |
+| 1D | Prédio em corte multiandar (cobertura, design, laboratório, servidores, térreo) que cresce com a empresa; setores clicáveis | feita (v0.33.0) |
 | Fase 2 | Ajustes de UI e mobile (margens seguras, proporções, contraste) | Não |
 | Fase 3 | Reorganização de pastas (só depois do HUD aprovado) | Não |
 

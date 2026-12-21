@@ -34,6 +34,8 @@ func build() -> void:
 	_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.add_child(_stack)
 	scene = OfficeScene.new()
+	scene.sector_selected.connect(_on_sector)
+	scene.view_bias = 0.05
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scene.offset_bottom = -64
 	_stack.add_child(scene)
@@ -317,3 +319,16 @@ func _show_news() -> void:
 	_news_l.text = "%s: %s" % [str(Media.KINDS.get(str(h.kind), {}).get("name", "Notícia")), str(h.title)]
 	_news_l.modulate.a = 0.0
 	create_tween().tween_property(_news_l, "modulate:a", 1.0, 0.4)
+
+
+## Toque num setor do prédio: abre a aba do setor; setor bloqueado mostra o que falta para liberar.
+func _on_sector(id: String) -> void:
+	if id.begins_with("locked_"):
+		var step := int(id.substr(7)) + 1
+		Game.notice.emit("Setor bloqueado: exige %s." % Sectors.unlock_text(step), "bad")
+		return
+	for d in Sectors.DEFS:
+		if str(d.id) == id:
+			Sfx.play("nav")
+			Game.ui_request.emit("goto_" + str(d.page), 0)
+			return

@@ -5,6 +5,7 @@ extends SubViewportContainer
 ## Não depende dos autoloads: a página chama sync(company) quando algo muda.
 
 signal worker_selected(emp_id: int)
+signal sector_selected(sector_id: String)   # toque num setor do prédio (ou "locked_N" se bloqueado)
 
 const PROF_COLORS := {
 	"engineer": Color("ff9a2e"), "programmer": Color("5aa9ff"),
@@ -63,6 +64,14 @@ var logo: Dictionary = Identity.default_logo()
 var decor: Dictionary = Identity.default_decor()
 var preview_style: bool = false     # true: a página controla logo/decoração (modo personalizar)
 var room_w: float = 10.0
+var view_bias: float = 0.0           # >0 sobe o prédio na tela (abre espaço para cartões embaixo)
+var _tower: OfficeTower
+var _anim: Dictionary = {}          # nome -> Node3D animado (drone, braço robótico)
+var _anim_base: Dictionary = {}
+var _badge_root: Node3D
+var _badges: Array = []
+var _sectors: Dictionary = {}
+var _sector_sig: String = ""
 var room_d: float = 10.0
 
 
@@ -216,6 +225,13 @@ func sync(c: Company) -> void:
 		_fit()
 	_sync_workers(c, order, lim, rebuilt)
 	_first = false
+	if not preview_style:
+		var stt := Sectors.state(c, Saves.gfx)
+		var sg := Sectors.signature(stt) + "|" + _layout_sig
+		if sg != _sector_sig:
+			_sector_sig = sg
+			_sectors = stt
+			_rebuild_badges()
 
 func _sum(d: Dictionary) -> int:
 	var n := 0
@@ -321,10 +337,12 @@ func _fit() -> void:
 	var up := cb.y
 	var W := room_w
 	var D := room_d + 2.2
+	var tdepth := _tower.depth if _tower != null else 0.0
+	var ttop := maxf(OfficeLayout.WALL_H, _tower.top if _tower != null else 0.0)
 	var corners: Array = []
 	for x in [-0.3, W]:
-		for z in [-0.3, D]:
-			for y in [-0.35, OfficeLayout.WALL_H]:
+		for z in [-0.3 - tdepth, D]:
+			for y in [-0.35, ttop]:
 				corners.append(Vector3(x, y, z))
 	var rmin := 1e9
 	var rmax := -1e9
@@ -343,14 +361,17 @@ func _fit() -> void:
 
 func _apply_cam() -> void:
 	var vs := Vector2(maxf(size.x, 1.0), maxf(size.y, 1.0))
-	var sz := maxf(_ext.y, _ext.x * vs.y / vs.x) * 1.07 / zoom
+	var sz := maxf(_ext.y, _ext.x * vs.y / vs.x) * (1.07 + view_bias * 0.6) / zoom
 	_cam.size = sz
 	var lim := Vector2(_ext.x, _ext.y) * 0.5
 	_pan.x = clampf(_pan.x, -lim.x, lim.x)
 	_pan.y = clampf(_pan.y, -lim.y, lim.y)
 	var fwd := -_cam.basis.z
-	var target := _cam.basis.x * (_center2.x + _pan.x) + _cam.basis.y * (_center2.y + _pan.y)
+	var target := _cam.basis.x * (_center2.x + _pan.x) + _cam.basis.y * (_center2.y + _pan.y - view_bias * sz)
 	_cam.position = target - fwd * 80.0
+	var bk := clampf(sz / 24.0, 0.7, 1.5)
+	for b in _badges:
+		(b as Node3D).scale = Vector3.ONE * bk
 
 func set_zoom(z: float) -> void:
 	zoom = clampf(z, 1.0, 3.5)
@@ -394,7 +415,41 @@ func _on_gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _tap(pos: Vector2) -> void:
-	select(pick(pos))
+	var id := pick(pos)
+	select(id)
+	if id == -1 and not preview_style:
+		var sid := pick_sector(pos)
+		if sid != "":
+			sector_selected.emit(sid)
+
+## Setor sob o ponto da tela: raio da câmera contra um plano na altura de cada sala; vence o mais próximo.
+func pick_sector(pos: Vector2) -> String:
+	if _tower == null or layout == null:
+		return ""
+	var o := _cam.project_ray_origin(pos)
+	var d := _cam.project_ray_normal(pos)
+	if absf(d.y) < 0.001:
+		return ""
+	var cands: Array = [
+		["workspace", Rect2(0.0, 0.0, layout.width, layout.front_lane), 0.7],
+		["lobby_showroom", Rect2(0.0, layout.front_lane, layout.width, layout.depth - layout.front_lane), 0.7],
+	]
+	for id in _tower.rooms:
+		var r: Dictionary = _tower.rooms[id]
+		cands.append([str(id), r.rect, float(r.y) + 1.0])
+	if not _tower.ghost.is_empty():
+		cands.append(["locked_%d" % int(_tower.ghost.step), _tower.ghost.rect, float(_tower.ghost.y) + 1.0])
+	var best := ""
+	var best_t := 1e9
+	for c in cands:
+		var t := (float(c[2]) - o.y) / d.y
+		if t < 0.0 or t >= best_t:
+			continue
+		var hit := o + d * t
+		if (c[1] as Rect2).has_point(Vector2(hit.x, hit.z)):
+			best_t = t
+			best = str(c[0])
+	return best
 
 ## Funcionário mais próximo do ponto da tela (em pixels do próprio quadro), ou -1.
 func pick(pos: Vector2) -> int:
@@ -432,6 +487,12 @@ func step(dt: float) -> void:
 	if layout == null:
 		return
 	_now += dt
+	if _anim.has("drone"):
+		var dn: Node3D = _anim["drone"]
+		dn.position.y = float(_anim_base["drone"].y) + sin(_now * 1.6) * 0.14
+		dn.rotation.y += dt * 0.7
+	if _anim.has("arm"):
+		(_anim["arm"] as Node3D).rotation.y = sin(_now * 0.55) * 1.0
 	for id in workers.keys():
 		var w: OfficeWorker = workers[id]
 		w.tick(dt, _now)
@@ -539,6 +600,8 @@ func _build_static() -> void:
 	_sign_board(f, e)
 	_rails(f, g)
 	_dept_signs(f, e)
+	_tower = OfficeTower.new()
+	_tower.build(self, f, e, g, layout.width, layout.stage)
 	for pair in [[f, "lit"], [e, "emissive"], [g, "glass"]]:
 		var b: MeshBuilder = pair[0]
 		if b.is_empty():
@@ -552,6 +615,7 @@ func _build_static() -> void:
 	_add_dust()
 	_add_labels()
 	_add_lights()
+	_add_tower_extras()
 
 ## Chão de fundo: um halo azulado sob o prédio, para o escritório "flutuar" com sombra e não no vazio.
 func _add_ground() -> void:
@@ -1133,3 +1197,117 @@ func _build_screens() -> void:
 						var h := 0.05 + 0.03 * float((k * 5 + sd) % 5)
 						b.box(Vector3(mx - 0.2 + float(k) * 0.05, 0.69 + h * 0.5, zl), Vector3(0.03, h, 0.003), c, 0.0, 0.0)
 	_screens_mi.mesh = b.build()
+
+
+# ───────────── torre multiandar: peças animadas, luzes e selos ─────────────
+
+func _add_tower_extras() -> void:
+	_anim.clear()
+	_anim_base.clear()
+	if _tower == null:
+		return
+	for part in _tower.parts:
+		var n := Node3D.new()
+		n.position = part.pos
+		var mi := MeshInstance3D.new()
+		mi.mesh = (part.b as MeshBuilder).build()
+		mi.material_override = MeshBuilder.material("lit")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Saves.gfx != "eco" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		_static_root.add_child(n)
+		_anim[str(part.name)] = n
+		_anim_base[str(part.name)] = part.pos
+	if Saves.gfx != "eco":
+		for l in _tower.lights:
+			var ol := OmniLight3D.new()
+			ol.position = l.pos
+			ol.light_color = l.color
+			ol.light_energy = float(l.energy)
+			ol.omni_range = float(l.range)
+			_static_root.add_child(ol)
+
+func _badge_anchor(id: String) -> Vector3:
+	if id == "workspace":
+		return Vector3(layout.width * 0.84, 2.45, 0.7)
+	if id == "lobby_showroom":
+		return Vector3(layout.width * 0.5, 1.9, layout.front_lane + (layout.depth - layout.front_lane) * 0.45)
+	if _tower != null and _tower.rooms.has(id):
+		return _tower.rooms[id].anchor
+	return Vector3.ZERO
+
+func _rebuild_badges() -> void:
+	if _badge_root == null:
+		_badge_root = Node3D.new()
+		_world.add_child(_badge_root)
+	for ch in _badge_root.get_children():
+		_badge_root.remove_child(ch)
+		ch.queue_free()
+	_badges.clear()
+	if _tower == null or _sectors.is_empty():
+		return
+	for sct in _sectors.sectors:
+		if not bool(sct.unlocked):
+			continue
+		var a := _badge_anchor(str(sct.id))
+		if a == Vector3.ZERO:
+			continue
+		_add_badge(a, str(sct.badge_text), Color(str(sct.badge_color)), str(sct.status))
+	if not _tower.ghost.is_empty():
+		var st := int(_tower.ghost.step) + 1
+		_add_badge(_tower.ghost.anchor, "BLOQUEADO\n" + Sectors.unlock_text(st), Color(Sectors.WARN_C), "blocked")
+
+## Selo flutuante: fundo escuro, ponto de status e texto na cor do setor (sempre de frente para a tela).
+func _add_badge(pos: Vector3, text: String, col: Color, status: String) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	var lines := text.split("\n")
+	var longest := 4
+	for ln in lines:
+		longest = maxi(longest, (ln as String).length())
+	var fs := 40
+	var px := 0.0115
+	var tw := float(longest) * 0.5 * float(fs) * px + 0.6
+	var th := float(lines.size()) * float(fs) * px * 1.15 + 0.22
+	var bg := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(tw, th)
+	bg.mesh = q
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	bm.no_depth_test = true
+	bm.albedo_color = Color(0.03, 0.06, 0.12, 0.86)
+	bm.render_priority = 1
+	bg.material_override = bm
+	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bg)
+	var dot := MeshInstance3D.new()
+	var dq := QuadMesh.new()
+	dq.size = Vector2(0.2, 0.2)
+	dot.mesh = dq
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dm.no_depth_test = true
+	dm.albedo_color = {"working": Color("4cd18a"), "alert": Color("ffc857"), "blocked": Color("ffc857")}.get(status, Color("8d94a6"))
+	dm.render_priority = 2
+	dot.material_override = dm
+	dot.position = Vector3(-tw * 0.5 + 0.2, 0.0, 0.0)
+	dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(dot)
+	var lb := Label3D.new()
+	lb.text = text
+	lb.font_size = fs
+	lb.pixel_size = px
+	lb.modulate = col.lightened(0.25)
+	lb.outline_size = 0
+	lb.shaded = false
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.no_depth_test = true
+	lb.render_priority = 3
+	lb.position = Vector3(0.18, 0.0, 0.0)
+	root.add_child(lb)
+	_badge_root.add_child(root)
+	_badges.append(root)
+	root.scale = Vector3.ONE * clampf(_cam.size / 24.0, 0.7, 1.5)

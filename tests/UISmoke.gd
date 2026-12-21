@@ -214,6 +214,22 @@ func _ready() -> void:
 		if w.mode != "work" or w.position.distance_to(w.seat.pos) > 0.05:
 			seated = false
 	ok(seated, "equipe inicial já aparece sentada na mesa")
+	# prédio multiandar: fase máxima libera 4 salas e o toque em cada uma devolve o setor certo
+	for k in oc.office_level:
+		oc.office_level[k] = 5
+	Game.changed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var picked_ok := true
+	for rid in osc._tower.rooms:
+		var rr: Dictionary = osc._tower.rooms[rid]
+		var rc: Rect2 = rr.rect
+		var wp := Vector3(rc.position.x + rc.size.x * 0.5, float(rr.y) + 1.0, rc.position.y + rc.size.y * 0.5)
+		if osc.pick_sector(osc._cam.unproject_position(wp)) != str(rid):
+			picked_ok = false
+	ok(osc._tower.rooms.size() == 4 and picked_ok, "toque em cada sala do prédio devolve o setor (%d salas)" % osc._tower.rooms.size())
+	var wp0 := Vector3(osc.layout.width * 0.5, 0.7, osc.layout.front_lane + 0.8)
+	ok(osc.pick_sector(osc._cam.unproject_position(wp0)) == "lobby_showroom", "toque na recepção abre a vitrine")
 	var before_staff := oc.staff.size()
 	for prof in ["researcher", "engineer"]:
 		oc.office_level[prof] = 3
