@@ -101,11 +101,11 @@ def sphere(name, loc, scale, mat, col=None):
         move_to(obj, col)
     return obj
 
-def export_object(obj, filename):
+def export_object(obj, output_dir, filename):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.export_scene.gltf(filepath=str(OFFICE_DIR / filename), export_format="GLB",
+    bpy.ops.export_scene.gltf(filepath=str(output_dir / filename), export_format="GLB",
                               use_selection=True, export_apply=True, export_materials="EXPORT")
 
 def create_keyboard(col):
@@ -161,6 +161,73 @@ def create_mug(col):
     objs.append(handle)
     return objs
 
+def create_retail_counter(col):
+    parts = [
+        cube("Retail_Counter_Base", (0, 0, 0.48), (1.8, 0.72, 0.92), MAT_DARK, 0.035, col),
+        cube("Retail_Counter_Front", (0, -0.371, 0.48), (1.55, 0.018, 0.66), MAT_METAL, 0.012, col),
+        cube("Retail_Counter_Top", (0, 0, 0.96), (1.92, 0.82, 0.08), MAT_WHITE, 0.025, col),
+        cube("Retail_POS_Screen", (0.48, 0.12, 1.18), (0.28, 0.045, 0.22), MAT_KEY, 0.012, col),
+        cube("Retail_POS_Stand", (0.48, 0.12, 1.06), (0.07, 0.07, 0.16), MAT_METAL, 0.008, col),
+    ]
+    return parts
+
+def create_display_pedestal(col):
+    return [
+        cube("Display_Pedestal_Base", (0, 0, 0.08), (0.72, 0.72, 0.16), MAT_DARK, 0.025, col),
+        cube("Display_Pedestal_Column", (0, 0, 0.48), (0.38, 0.38, 0.64), MAT_METAL, 0.025, col),
+        cube("Display_Pedestal_Top", (0, 0, 0.84), (0.88, 0.72, 0.08), MAT_WHITE, 0.02, col),
+        cube("Display_Pedestal_Device", (0, 0, 1.02), (0.16, 0.08, 0.28), MAT_KEY, 0.018, col),
+    ]
+
+def create_store_shelf(col):
+    parts = [
+        cube("Store_Shelf_Back", (0, 0.0, 0.9), (1.8, 0.08, 1.8), MAT_DARK, 0.02, col),
+        cube("Store_Shelf_Left", (-0.86, 0.0, 0.9), (0.08, 0.42, 1.8), MAT_METAL, 0.012, col),
+        cube("Store_Shelf_Right", (0.86, 0.0, 0.9), (0.08, 0.42, 1.8), MAT_METAL, 0.012, col),
+    ]
+    for level in range(4):
+        z = 0.18 + level * 0.48
+        parts.append(cube("Store_Shelf_Level", (0, -0.02, z), (1.72, 0.42, 0.055), MAT_WHITE, 0.012, col))
+        for item in range(4):
+            x = -0.62 + item * 0.41
+            parts.append(cube("Store_Display_Box", (x, -0.04, z + 0.13), (0.25, 0.2, 0.22), MAT_KEY, 0.012, col))
+    return parts
+
+def create_assembly_bench(col):
+    return [
+        cube("Assembly_Bench_Top", (0, 0, 0.92), (2.1, 0.85, 0.1), MAT_METAL, 0.025, col),
+        cube("Assembly_Bench_Frame", (0, 0, 0.48), (1.9, 0.7, 0.78), MAT_DARK, 0.025, col),
+        cube("Assembly_Bench_Monitor", (0.55, 0.22, 1.25), (0.52, 0.06, 0.34), MAT_KEY, 0.02, col),
+        cube("Assembly_Bench_Tray", (-0.55, -0.12, 1.0), (0.58, 0.42, 0.06), MAT_WHITE, 0.012, col),
+        cylinder("Assembly_Bench_Indicator", (-0.72, 0.24, 1.06), 0.035, 0.04, MAT_GREEN, col, 16),
+    ]
+
+def create_server_rack(col):
+    parts = [
+        cube("Server_Rack_Cabinet", (0, 0, 1.0), (0.82, 0.72, 2.0), MAT_DARK, 0.035, col),
+        cube("Server_Rack_Door", (0, -0.37, 1.0), (0.72, 0.025, 1.82), MAT_KEY, 0.012, col),
+    ]
+    for row in range(8):
+        z = 0.22 + row * 0.22
+        parts.append(cube("Server_Rack_Vent", (0, -0.39, z), (0.52, 0.012, 0.035), MAT_METAL, 0.004, col))
+        for led in range(3):
+            x = -0.24 + led * 0.08
+            parts.append(sphere("Server_Rack_LED", (x, -0.405, z + 0.065), (0.018, 0.008, 0.018), MAT_GREEN, col))
+    return parts
+
+def create_robot_arm(col):
+    parts = [
+        cylinder("Robot_Base", (0, 0, 0.12), 0.32, 0.24, MAT_DARK, col),
+        cylinder("Robot_Turntable", (0, 0, 0.29), 0.24, 0.12, MAT_METAL, col),
+        sphere("Robot_Shoulder", (0, 0, 0.52), (0.19, 0.19, 0.19), MAT_METAL, col),
+        cube("Robot_Lower_Arm", (0.0, 0.0, 0.91), (0.18, 0.18, 0.62), MAT_METAL, 0.035, col),
+        sphere("Robot_Elbow", (0.0, 0.0, 1.23), (0.15, 0.15, 0.15), MAT_DARK, col),
+        cube("Robot_Upper_Arm", (0.0, -0.05, 1.5), (0.15, 0.15, 0.48), MAT_METAL, 0.03, col),
+        cube("Robot_Gripper_Left", (-0.1, -0.05, 1.78), (0.05, 0.12, 0.22), MAT_DARK, 0.012, col),
+        cube("Robot_Gripper_Right", (0.1, -0.05, 1.78), (0.05, 0.12, 0.22), MAT_DARK, 0.012, col),
+    ]
+    return parts
+
 def join_asset(name, objects, col):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -188,17 +255,30 @@ def main():
             move_to(obj, sources)
         print(f"Imported existing model: {path.name} ({len(imported)} objects)")
 
+    store_dir = MODEL_DIR / "stores"
+    factory_dir = MODEL_DIR / "factory"
+    store_dir.mkdir(parents=True, exist_ok=True)
+    factory_dir.mkdir(parents=True, exist_ok=True)
+    generated_store = collection("NEW - Original retail props")
+    generated_factory = collection("NEW - Original factory props")
+
     assets = [
-        ("office_keyboard", create_keyboard(generated)),
-        ("office_mouse", create_mouse(generated)),
-        ("office_desk_lamp", create_lamp(generated)),
-        ("office_plant", create_plant(generated)),
-        ("office_mug", create_mug(generated)),
+        (generated, OFFICE_DIR, "office_keyboard", create_keyboard(generated)),
+        (generated, OFFICE_DIR, "office_mouse", create_mouse(generated)),
+        (generated, OFFICE_DIR, "office_desk_lamp", create_lamp(generated)),
+        (generated, OFFICE_DIR, "office_plant", create_plant(generated)),
+        (generated, OFFICE_DIR, "office_mug", create_mug(generated)),
+        (generated_store, store_dir, "store_retail_counter", create_retail_counter(generated_store)),
+        (generated_store, store_dir, "store_display_pedestal", create_display_pedestal(generated_store)),
+        (generated_store, store_dir, "store_wall_shelf", create_store_shelf(generated_store)),
+        (generated_factory, factory_dir, "factory_assembly_bench", create_assembly_bench(generated_factory)),
+        (generated_factory, factory_dir, "factory_server_rack", create_server_rack(generated_factory)),
+        (generated_factory, factory_dir, "factory_robot_arm", create_robot_arm(generated_factory)),
     ]
-    for name, objects in assets:
-        obj = join_asset(name, objects, generated)
-        export_object(obj, name + ".glb")
-        print(f"Exported: assets/models/office/{name}.glb")
+    for col, output_dir, name, objects in assets:
+        obj = join_asset(name, objects, col)
+        export_object(obj, output_dir, name + ".glb")
+        print(f"Exported: {output_dir.relative_to(ROOT) / (name + '.glb')}")
 
     bpy.ops.object.camera_add(location=(3.8, -5.5, 4.0))
     camera = bpy.context.object
