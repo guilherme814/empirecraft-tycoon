@@ -335,12 +335,13 @@ func _fit() -> void:
 	var cb := _cam.basis
 	var right := cb.x
 	var up := cb.y
-	var W := room_w
-	var D := room_d + 2.2
+	# Reserve space for the landscaped entrance plaza in the camera framing.
+	var W := room_w + 3.6
+	var D := room_d + 4.8
 	var tdepth := _tower.depth if _tower != null else 0.0
 	var ttop := maxf(OfficeLayout.WALL_H, _tower.top if _tower != null else 0.0)
 	var corners: Array = []
-	for x in [-0.3, W]:
+	for x in [-1.8, room_w + 1.8]:
 		for z in [-0.3 - tdepth, D]:
 			for y in [-0.35, ttop]:
 				corners.append(Vector3(x, y, z))
@@ -602,6 +603,7 @@ func _build_static() -> void:
 	_dept_signs(f, e)
 	_tower = OfficeTower.new()
 	_tower.build(self, f, e, g, layout.width, layout.stage)
+	_campus_details(f, e)
 	for pair in [[f, "lit"], [e, "emissive"], [g, "glass"]]:
 		var b: MeshBuilder = pair[0]
 		if b.is_empty():
@@ -617,6 +619,74 @@ func _build_static() -> void:
 	_add_lights()
 	_add_tower_extras()
 
+## Praça de entrada da sede: paisagismo, bancos, iluminação e estacionamento.
+## Os detalhes são agregados às malhas principais para preservar poucas draw calls.
+func _campus_details(f: MeshBuilder, e: MeshBuilder) -> void:
+	var W := layout.width
+	var D := layout.depth
+	var left := -1.25
+	var right := W + 1.25
+	var front := D + 4.25
+	# Base de concreto e pavimentação modular.
+	f.box(Vector3((left + right) * 0.5, -0.13, (D + front) * 0.5), Vector3(right - left, 0.22, front - D + 0.35), Color("202a40"), 0.0, 0.08)
+	var tile := 0.85
+	var nx := int(ceil((right - left) / tile))
+	var nz := int(ceil((front - D) / tile))
+	for ix in nx:
+		for iz in nz:
+			var x := left + (float(ix) + 0.5) * tile
+			var z := D + (float(iz) + 0.5) * tile
+			var shade := Color("35435e") if (ix + iz) % 2 == 0 else Color("2d3a54")
+			f.box(Vector3(x, -0.012, z), Vector3(tile - 0.025, 0.025, tile - 0.025), shade, 0.0, 0.02)
+	# Caminho principal da entrada.
+	var door_x := float(layout.door.pos.x)
+	f.box(Vector3(door_x, 0.012, D + 2.0), Vector3(1.25, 0.035, 4.1), Color("64748f"), 0.0, 0.02)
+	for k in 7:
+		f.box(Vector3(door_x, 0.034, D + 0.35 + float(k) * 0.55), Vector3(0.88, 0.008, 0.025), Color("a9bddb"), 0.0, 0.0)
+	# Jardineiras laterais, arbustos e palmeiras.
+	for side in [-1.0, 1.0]:
+		var x := -0.75 if side < 0.0 else W + 0.75
+		f.box(Vector3(x, 0.13, D + 2.0), Vector3(0.95, 0.28, 3.45), Color("303b50"), 0.0, 0.08)
+		f.box(Vector3(x, 0.28, D + 2.0), Vector3(0.82, 0.08, 3.28), Color("4a654f"), 0.0, 0.04)
+		for shrub in 5:
+			var sz := D + 0.75 + float(shrub) * 0.62
+			f.prism(Vector3(x, 0.55, sz), 0.22, 0.52, 7, Color("3e985b") if shrub % 2 == 0 else Color("347d50"), float(shrub) * 0.4)
+		_plant(f, Vector3(x, 0.32, D + 3.35), 1.35, true)
+	# Bancos de espera.
+	for side in [-1.0, 1.0]:
+		var bx := door_x + side * 2.05
+		f.box(Vector3(bx, 0.38, D + 2.6), Vector3(1.45, 0.12, 0.42), Color("8d6b4d"), 0.0, 0.04)
+		for leg in [-0.55, 0.55]:
+			f.box(Vector3(bx + leg, 0.19, D + 2.6), Vector3(0.07, 0.38, 0.34), Color("263144"), 0.0, 0.05)
+		f.box(Vector3(bx, 0.72, D + 2.78), Vector3(1.45, 0.58, 0.08), Color("53627b"), 0.0, 0.06)
+	# Postes com iluminação emissiva.
+	for side in [-1.0, 1.0]:
+		var lx := door_x + side * 3.1
+		for k in 2:
+			var lz := D + 0.85 + float(k) * 2.5
+			f.prism(Vector3(lx, 0.12, lz), 0.13, 0.24, 8, Color("5b6880"))
+			f.prism(Vector3(lx, 1.05, lz), 0.045, 1.75, 8, Color("8391a8"))
+			f.box(Vector3(lx, 1.92, lz), Vector3(0.38, 0.12, 0.38), Color("3b4860"), 0.0, 0.0)
+			e.box(Vector3(lx, 1.99, lz), Vector3(0.3, 0.025, 0.3), Color("ffe0a6"), 0.0, 0.0)
+	# Totem de identidade da empresa.
+	var sx := W - 0.75
+	var sz := D + 2.15
+	f.box(Vector3(sx, 1.05, sz), Vector3(0.12, 2.1, 0.16), Color("9baac2"), 0.0, 0.04)
+	f.box(Vector3(sx - 0.1, 1.85, sz), Vector3(1.15, 0.7, 0.12), Color(str(logo.c2)), 0.0, 0.02)
+	e.box(Vector3(sx - 0.1, 1.85, sz + 0.07), Vector3(0.95, 0.035, 0.012), Color(str(logo.c1)), 0.0, 0.0)
+	e.poly(Identity.points(str(logo.symbol)), Vector3(sx - 0.48, 1.85, sz + 0.08), 0.14, Color(str(logo.c1)))
+	# Vagas e veículos decorativos para sedes avançadas.
+	if layout.stage >= 2:
+		for slot in 2:
+			var cx := W * 0.5 + float(slot) * 1.75
+			var cz := D + 3.65
+			f.box(Vector3(cx, 0.025, cz), Vector3(1.45, 0.025, 2.0), Color("1c2638"), 0.0, 0.0)
+			for edge in [-0.62, 0.62]:
+				f.box(Vector3(cx + edge, 0.045, cz), Vector3(0.035, 0.012, 1.8), Color("d5d9e4"), 0.0, 0.0)
+			var car_col := Color("5aa9ff") if slot == 0 else Color("e0b252")
+			f.box(Vector3(cx, 0.24, cz), Vector3(1.05, 0.34, 1.55), car_col, 0.0, 0.06)
+			f.box(Vector3(cx, 0.47, cz - 0.08), Vector3(0.78, 0.24, 0.72), Color("26374e"), 0.0, 0.02)
+			e.box(Vector3(cx, 0.22, cz + 0.79), Vector3(0.5, 0.06, 0.025), Color("fff0cf"), 0.0, 0.0)
 ## Chão de fundo: um halo azulado sob o prédio, para o escritório "flutuar" com sombra e não no vazio.
 func _add_ground() -> void:
 	_add_backdrop()
