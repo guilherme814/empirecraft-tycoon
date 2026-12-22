@@ -29,7 +29,7 @@ var workers: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var zoom: float = 1.0
 var selected_id: int = -1
-var company_name: String = "Device Empire"
+var company_name: String = "EmpireCraft Tycoon"
 var hidden_staff: int = 0
 var events_enabled: bool = true   # pausas e conversas (desligável nos testes)
 
