@@ -1,7 +1,7 @@
 # Ficha da loja (Google Play) — rascunho
 
 ## Nome
-Device Empire
+EmpireCraft Tycoon
 
 ## Descrição curta (até 80 caracteres)
 - PT-BR: Construa um império de tecnologia: projete celulares, notebooks e consoles.
