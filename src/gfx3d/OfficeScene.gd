@@ -341,7 +341,7 @@ func _fit() -> void:
 	var tdepth := _tower.depth if _tower != null else 0.0
 	var ttop := maxf(OfficeLayout.WALL_H, _tower.top if _tower != null else 0.0)
 	var corners: Array = []
-	for x in [-1.8, room_w + 1.8]:
+	for x in [-1.8, W - 1.8]:
 		for z in [-0.3 - tdepth, D]:
 			for y in [-0.35, ttop]:
 				corners.append(Vector3(x, y, z))
