@@ -1,4 +1,4 @@
-# Como publicar o Device Empire
+# Como publicar o EmpireCraft Tycoon
 
 O CI gera, a cada push na `main`, um APK de **debug** (instalável, assinado com chave de debug). Para a Google Play é preciso um pacote **assinado com a sua chave**.
 
