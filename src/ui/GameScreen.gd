@@ -156,15 +156,17 @@ func _stat(icon_name: String, color: Color, value: Label, sub: Label = null, act
 func _build_top_bar() -> Control:
 	var bar := PanelContainer.new()
 	_top_bar = bar
-	bar.add_theme_stylebox_override("panel", Palette.box(Color(0.03, 0.06, 0.12, 0.96), 0, 10))
-	var h := UI.hbox(14)
+	bar.add_theme_stylebox_override("panel", Palette.box(Color(0.025, 0.055, 0.105, 0.97), 0, 8))
+	var h := UI.hbox(10)
 	bar.add_child(h)
 
-	# perfil da empresa (esquerda)
-	var prof := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
-	var ph := UI.hbox(14)
+	# Perfil compacto: identidade, nível e reputação.
+	var prof := _glass(Color(0.055, 0.095, 0.17, 0.94), 7)
+	var ph := UI.hbox(10)
+	prof.custom_minimum_size = Vector2(360, 0)
+	prof.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	prof.add_child(ph)
-	_logo_v = LogoView.new().setup(Game.company.logo, 64.0)
+	_logo_v = LogoView.new().setup(Game.company.logo, 58.0)
 	_logo_v.mouse_filter = Control.MOUSE_FILTER_STOP
 	_logo_v.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
@@ -172,53 +174,53 @@ func _build_top_bar() -> Control:
 			_show_page("home"))
 	ph.add_child(_logo_v)
 	var pv := UI.vbox(0)
-	_level_l = UI.label("", 19, Palette.INFO)
+	_level_l = UI.label("", 18, Palette.INFO)
 	pv.add_child(_level_l)
-	var nrow := UI.hbox(10)
-	_name_l = UI.label(Game.company.company_name, 30, Palette.TEXT)
+	var nrow := UI.hbox(7)
+	_name_l = UI.label(Game.company.company_name, 25, Palette.TEXT)
+	_name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_l.clip_text = true
+	_name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nrow.add_child(_name_l)
-	_stars_l = UI.label("", 24, Palette.WARN)
+	_stars_l = UI.label("", 21, Palette.WARN)
 	nrow.add_child(_stars_l)
 	pv.add_child(nrow)
-	_reptitle_l = UI.label("", 20, Palette.GOOD)
+	_reptitle_l = UI.label("", 17, Palette.GOOD)
 	pv.add_child(_reptitle_l)
 	ph.add_child(pv)
-	_rank_l = UI.label("", 20, Palette.MUTED)
+	_rank_l = UI.label("", 17, Palette.MUTED)
 	_rank_l.size_flags_vertical = Control.SIZE_SHRINK_END
 	ph.add_child(_rank_l)
 	h.add_child(prof)
-	_stage_l = Label.new()   # (estágio agora aparece em _level_l)
+	_stage_l = Label.new()
 
-	# recursos (centro)
-	_rp_l = UI.label("", 28, Palette.TEXT)
+	# Indicadores principais em cartões compactos.
+	_rp_l = UI.label("", 23, Palette.TEXT)
 	h.add_child(_stat("flask", Palette.INFO, _rp_l, null, func(): _show_page("research")))
-	_money_l = UI.label("", 28, Palette.GOOD)
-	_money_sub = UI.label("", 18, Palette.GOOD)
+	_money_l = UI.label("", 23, Palette.GOOD)
+	_money_sub = UI.label("", 16, Palette.GOOD)
 	h.add_child(_stat("coin", Palette.GOOD, _money_l, _money_sub))
-	_cust_l = UI.label("", 28, Palette.TEXT)
-	_cust_sub = UI.label("", 18, Palette.GOOD)
+	_cust_l = UI.label("", 23, Palette.TEXT)
+	_cust_sub = UI.label("", 16, Palette.GOOD)
 	_cust_chip = _stat("users", Palette.INFO, _cust_l, _cust_sub)
 	h.add_child(_cust_chip)
-	_rep_l = Label.new()   # (reputação agora aparece no perfil)
-
+	_rep_l = Label.new()
 	h.add_child(UI.spacer())
-	_title_i = TextureRect.new()
-	_title_l = Label.new()
 
-	# data e velocidade
-	_date_l = UI.label("", 26)
-	var dg := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	# Data e controle do ritmo numa área única.
+	_date_l = UI.label("", 21)
+	var dg := _glass(Color(0.055, 0.095, 0.17, 0.94), 7)
 	dg.add_child(_chip("calendar", Palette.MUTED, _date_l))
 	h.add_child(dg)
 	for i in SPEED_ICONS.size():
-		var b := UI.button("", func(): Clock.set_speed(i), "normal", 64, 72, SPEED_ICONS[i], "nav")
+		var b := UI.button("", func(): Clock.set_speed(i), "normal", 54, 58, SPEED_ICONS[i], "nav")
 		_speed_btns.append(b)
 		h.add_child(b)
 
-	# lojas e escritório
-	_stores_l = UI.label("", 22, Palette.TEXT)
-	_office_l = UI.label("", 22, Palette.TEXT)
-	var sg := _glass(Color(0.06, 0.1, 0.18, 0.9), 8)
+	# Contagem de lojas e escritório: permanece acessível, mas pode ocultar em telas menores.
+	_stores_l = UI.label("", 18, Palette.TEXT)
+	_office_l = UI.label("", 18, Palette.TEXT)
+	var sg := _glass(Color(0.055, 0.095, 0.17, 0.94), 7)
 	var sv := UI.vbox(0)
 	sv.add_child(_chip("nav_store", Palette.MUTED, _stores_l))
 	sv.add_child(_chip("nav_office", Palette.MUTED, _office_l))
@@ -226,31 +228,33 @@ func _build_top_bar() -> Control:
 	_stores_box = sg
 	h.add_child(sg)
 
-	# atalhos: notificações, conquistas, configurações
-	_bell = UI.button("", _open_notifs, "normal", 64, 72, "bell", "nav")
+	# Ações globais com alvos de toque consistentes.
+	_bell = UI.button("", _open_notifs, "normal", 54, 58, "bell", "nav")
 	_bell_badge = Label.new()
-	_bell_badge.add_theme_font_size_override("font_size", 18)
+	_bell_badge.add_theme_font_size_override("font_size", 16)
 	_bell_badge.add_theme_color_override("font_color", Color.WHITE)
 	var bbs := Palette.box(Palette.BAD, 14, 2)
-	bbs.content_margin_left = 8
-	bbs.content_margin_right = 8
+	bbs.content_margin_left = 7
+	bbs.content_margin_right = 7
 	_bell_badge.add_theme_stylebox_override("normal", bbs)
-	_bell_badge.position = Vector2(42, 0)
+	_bell_badge.position = Vector2(38, 0)
 	_bell_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bell_badge.visible = false
 	_bell.add_child(_bell_badge)
 	h.add_child(_bell)
-	h.add_child(UI.button("", func(): _show_page("goals"), "normal", 64, 72, "trophy", "nav"))
-	h.add_child(UI.button("", _open_menu, "normal", 64, 72, "gear", "nav"))
+	h.add_child(UI.button("", func(): _show_page("goals"), "normal", 54, 58, "trophy", "nav"))
+	h.add_child(UI.button("", _open_menu, "normal", 54, 58, "gear", "nav"))
 	bar.resized.connect(_fit_top)
 	return bar
 
 ## Barra superior responsiva: em telas estreitas some o que é secundário.
 func _fit_top() -> void:
 	var w := _top_bar.size.x
-	_stores_box.visible = w >= 2150.0
-	_cust_chip.visible = w >= 1850.0
+	_stores_box.visible = w >= 1420.0
+	_cust_chip.visible = w >= 1180.0
 	_rank_l.visible = w >= 1500.0
+	# Em telas de celular, os controles mantêm os recursos essenciais e a navegação.
+	_rail.custom_minimum_size.x = _rail_width()
 
 func _chip(icon_name: String, color: Color, value: Label) -> Control:
 	var c := UI.hbox(8)

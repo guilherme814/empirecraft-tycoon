@@ -19,11 +19,12 @@ var _toggle_b: Button
 var _news_i: int = 0
 var _news_t: float = 0.0
 var _view: String = "3d"
+var _viewport_w: float = 1920.0
 
 func build() -> void:
 	var frame := PanelContainer.new()
-	var fs := Palette.box(Color("0a1426"), 22, 0)
-	fs.border_color = Color("1f3358")
+	var fs := Palette.box(Color("081629"), 22, 0)
+	fs.border_color = Color("294866")
 	fs.set_border_width_all(2)
 	frame.add_theme_stylebox_override("panel", fs)
 	frame.clip_contents = true
@@ -38,36 +39,36 @@ func build() -> void:
 	scene.sector_selected.connect(_on_sector)
 	scene.view_bias = 0.05
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scene.offset_bottom = -64
+	scene.offset_bottom = -58
 	_stack.add_child(scene)
 	art = BuildingArt.new()
 	art.sector_selected.connect(_on_sector)
 	art.view_bias = 0.05
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.offset_bottom = -64
+	art.offset_bottom = -58
 	_stack.add_child(art)
 
 	# controles do cenário (canto superior esquerdo)
 	var tools := UI.hbox(10)
 	tools.position = Vector2(16, 14)
 	_stack.add_child(tools)
-	_toggle_b = UI.button("Ocultar painéis", func(): _set_panels(not panels_hidden), "normal", 64, 0)
+	_toggle_b = UI.button("Painéis", func(): _set_panels(not panels_hidden), "normal", 54, 0)
 	tools.add_child(_toggle_b)
-	tools.add_child(UI.button("−", func(): _zoom_by(1.0 / 1.3), "normal", 64, 72))
-	tools.add_child(UI.button("+", func(): _zoom_by(1.3), "normal", 64, 72))
-	tools.add_child(UI.button("Centralizar", func(): _center_view(), "normal", 64))
-	tools.add_child(UI.button("Decorar", func(): Game.ui_request.emit("goto_decor", 0), "normal", 64))
+	tools.add_child(UI.button("−", func(): _zoom_by(1.0 / 1.3), "normal", 54, 58))
+	tools.add_child(UI.button("+", func(): _zoom_by(1.3), "normal", 54, 58))
+	tools.add_child(UI.button("Centralizar", func(): _center_view(), "normal", 54))
+	tools.add_child(UI.button("Decorar", func(): Game.ui_request.emit("goto_decor", 0), "normal", 54))
 
 	# coluna direita
-	_right = UI.vbox(12)
+	_right = UI.vbox(10)
 	_right.anchor_left = 1.0
 	_right.anchor_right = 1.0
 	_right.anchor_top = 0.0
 	_right.anchor_bottom = 1.0
-	_right.offset_left = -560
-	_right.offset_right = -16
-	_right.offset_top = 14
-	_right.offset_bottom = -78
+	_right.offset_left = -390
+	_right.offset_right = -14
+	_right.offset_top = 12
+	_right.offset_bottom = -72
 	_stack.add_child(_right)
 	_market_body = _card_in(_right, "MERCADO E RENDIMENTO")
 	_goals_body = _card_in(_right, "OBJETIVOS ATIVOS")
@@ -78,40 +79,40 @@ func build() -> void:
 	_foot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stack.add_child(_foot)
-	var pc := _glass(Color(0.06, 0.1, 0.18, 0.86))
+	var pc := _glass(Color(0.045, 0.085, 0.15, 0.91))
 	pc.anchor_top = 1.0
 	pc.anchor_bottom = 1.0
 	pc.anchor_left = 0.0
-	pc.anchor_right = 0.42
-	pc.offset_left = 16
+	pc.anchor_right = 0.40
+	pc.offset_left = 14
 	pc.offset_right = 0
-	pc.offset_bottom = -78
-	pc.offset_top = -258
+	pc.offset_bottom = -72
+	pc.offset_top = -238
 	pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_foot.add_child(pc)
 	_proj_body = UI.vbox(8)
 	pc.add_child(_proj_body)
 
-	var acts := UI.hbox(12)
-	acts.anchor_left = 0.43
+	var acts := UI.hbox(10)
+	acts.anchor_left = 0.41
 	acts.anchor_right = 1.0
 	acts.anchor_top = 1.0
 	acts.anchor_bottom = 1.0
 	acts.offset_left = 0
-	acts.offset_right = -592
-	acts.offset_bottom = -78
-	acts.offset_top = -170
+	acts.offset_right = -410
+	acts.offset_bottom = -72
+	acts.offset_top = -146
 	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_foot.add_child(acts)
-	var make := UI.button("+  Criar dispositivo", func(): Game.ui_request.emit("goto_products", 0), "good", 92, 0)
+	var make := UI.button("+  Criar dispositivo", func(): Game.ui_request.emit("goto_products", 0), "good", 76, 0)
 	make.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(make)
-	var proto := UI.button("Prototipar", func(): Game.ui_request.emit("goto_lab", 0), "normal", 92, 220)
+	var proto := UI.button("Prototipar", func(): Game.ui_request.emit("goto_lab", 0), "normal", 76, 180)
 	acts.add_child(proto)
 
 	# faixa Breaking News
 	var strip := PanelContainer.new()
-	var ss := Palette.box(Color(0.04, 0.07, 0.13, 0.92), 0, 0)
+	var ss := Palette.box(Color(0.025, 0.055, 0.105, 0.96), 0, 0)
 	ss.border_color = Color("1f3358")
 	ss.border_width_top = 2
 	strip.add_theme_stylebox_override("panel", ss)
@@ -119,7 +120,7 @@ func build() -> void:
 	strip.anchor_right = 1.0
 	strip.anchor_top = 1.0
 	strip.anchor_bottom = 1.0
-	strip.offset_top = -64
+	strip.offset_top = -58
 	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_foot.add_child(strip)
 	var srow := UI.hbox(16)
@@ -129,11 +130,11 @@ func build() -> void:
 	ts.content_margin_left = 22
 	ts.content_margin_right = 22
 	tag.add_theme_stylebox_override("panel", ts)
-	var tl := UI.label("ÚLTIMAS NOTÍCIAS", 24, Color.WHITE)
+	var tl := UI.label("BREAKING NEWS", 21, Color.WHITE)
 	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tag.add_child(tl)
 	srow.add_child(tag)
-	_news_l = UI.label("", 25, Palette.TEXT)
+	_news_l = UI.label("", 21, Palette.TEXT)
 	_news_l.clip_text = true
 	_news_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_news_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -149,9 +150,9 @@ func _process(delta: float) -> void:
 
 func _glass(color: Color) -> PanelContainer:
 	var p := GlassPanel.new()
-	var sb := Palette.box(color, 20, 18)
-	sb.border_color = Color(0.45, 0.62, 0.95, 0.28)
-	sb.set_border_width_all(2)
+	var sb := Palette.box(color, 18, 14)
+	sb.border_color = Color(0.48, 0.72, 0.92, 0.24)
+	sb.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 
@@ -160,7 +161,7 @@ func _card_in(parent: Control, title: String) -> VBoxContainer:
 	parent.add_child(card)
 	var v := UI.vbox(8)
 	card.add_child(v)
-	v.add_child(UI.label(title, 22, Color("9db4dd")))
+	v.add_child(UI.label(title, 19, Color("9db4dd")))
 	var body := UI.vbox(7)
 	v.add_child(body)
 	return body
@@ -229,8 +230,8 @@ func rebuild() -> void:
 func _fill_market(c: Company) -> void:
 	UI.clear(_market_body)
 	_market_body.add_child(_kv_bar("Lealdade da marca", "%d%%  %s" % [int(c.loyalty), Loyalty.tier(c.loyalty)], c.loyalty / 100.0, Palette.GOOD))
-	_market_body.add_child(UI.kv("Reputação", "%s  (%d/100)" % [Objectives.grade(c.reputation), int(c.reputation)], Palette.INFO, 24))
-	_market_body.add_child(UI.kv("Receita média/dia", Fmt.money(_daily_revenue()), Palette.GOOD, 24))
+	_market_body.add_child(UI.kv("Reputação", "%s  (%d/100)" % [Objectives.grade(c.reputation), int(c.reputation)], Palette.INFO, 21))
+	_market_body.add_child(UI.kv("Receita diária", Fmt.money(_daily_revenue()), Palette.GOOD, 21))
 	var b := _best_seller()
 	var bt := "Nenhum ainda"
 	if b != null:
@@ -262,8 +263,8 @@ func _fill_ops(c: Company) -> void:
 	UI.clear(_ops_body)
 	var eff := _efficiency()
 	var line := UI.hbox(10)
-	line.add_child(UI.label("Eficiência:", 24, Palette.MUTED))
-	line.add_child(UI.label("%d%%" % int(eff * 100.0), 24, Palette.GOOD if eff >= 0.9 else Palette.WARN))
+	line.add_child(UI.label("Eficiência:", 21, Palette.MUTED))
+	line.add_child(UI.label("%d%%" % int(eff * 100.0), 21, Palette.GOOD if eff >= 0.9 else Palette.WARN))
 	line.add_child(UI.spacer())
 	line.add_child(UI.label("%d setores ativos" % _active_sectors(), 22, Palette.TEXT))
 	_ops_body.add_child(line)
