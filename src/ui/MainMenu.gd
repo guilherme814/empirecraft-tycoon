@@ -34,10 +34,10 @@ func _ready() -> void:
 	v.custom_minimum_size = Vector2(760, 0)
 	center.add_child(v)
 
-	var title := UI.label("DEVICE", 96, Palette.ACCENT)
+	var title := UI.label("EMPIRECRAFT", 72, Palette.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := UI.label("E M P I R E", 40, Palette.TEXT)
+	var sub := UI.label("T Y C O O N", 40, Palette.TEXT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var ver := UI.label("v" + Rules.VERSION, 26, Palette.MUTED)
@@ -70,10 +70,10 @@ func _splash() -> void:
 	bg.add_child(cc)
 	var box := UI.vbox(10)
 	cc.add_child(box)
-	var t1 := UI.label("DEVICE", 120, Palette.ACCENT)
+	var t1 := UI.label("EMPIRECRAFT", 84, Palette.ACCENT)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t1)
-	var t2 := UI.label("E M P I R E", 48, Palette.TEXT)
+	var t2 := UI.label("T Y C O O N", 48, Palette.TEXT)
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t2)
 	box.modulate.a = 0.0
