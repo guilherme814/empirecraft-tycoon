@@ -81,6 +81,10 @@ func _ready() -> void:
 	var root := UI.vbox(0)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
+	_root = root
+	_apply_safe_area()
+	get_viewport().size_changed.connect(_apply_safe_area)
+	get_viewport().size_changed.connect(_fit_top)
 	root.add_child(_build_top_bar())
 
 	var body := UI.hbox(0)
@@ -110,6 +114,18 @@ func _ready() -> void:
 	_refresh_all()
 	_on_speed(0)
 
+var _root: Control
+
+## Afasta o HUD de entalhes, câmeras e barras do sistema (o fundo continua em tela cheia).
+func _apply_safe_area() -> void:
+	if _root == null:
+		return
+	var m := SafeArea.current(get_viewport())
+	_root.offset_left = m.x
+	_root.offset_top = m.y
+	_root.offset_right = -m.z
+	_root.offset_bottom = -m.w
+
 func _notification(what: int) -> void:
 	# Botão "voltar" do Android: fecha o painel aberto ou abre o menu, em vez de sair do jogo.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -121,6 +137,10 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	Clock.active = false
 	Clock.pause()
+	if get_viewport() != null:
+		for cb in [_apply_safe_area, _fit_top]:
+			if get_viewport().size_changed.is_connected(cb):
+				get_viewport().size_changed.disconnect(cb)
 	for sig in [[Game.ticked, _on_ticked], [Game.changed, _refresh_all], [Game.notice, _on_notice], [Game.ui_request, _on_ui_request], [Clock.speed_changed, _on_speed]]:
 		if sig[0].is_connected(sig[1]):
 			sig[0].disconnect(sig[1])
@@ -242,15 +262,28 @@ func _build_top_bar() -> Control:
 	h.add_child(_bell)
 	h.add_child(UI.button("", func(): _show_page("goals"), "normal", 64, 72, "trophy", "nav"))
 	h.add_child(UI.button("", _open_menu, "normal", 64, 72, "gear", "nav"))
-	bar.resized.connect(_fit_top)
 	return bar
 
-## Barra superior responsiva: em telas estreitas some o que é secundário.
+## Barra superior responsiva: tira o que é secundário até caber na largura real da tela.
+## (Mede a largura do viewport, não a da barra: a barra cresce junto com o conteúdo.)
+var _fit_sig: String = ""
+
 func _fit_top() -> void:
-	var w := _top_bar.size.x
-	_stores_box.visible = w >= 2150.0
-	_cust_chip.visible = w >= 1850.0
-	_rank_l.visible = w >= 1500.0
+	if _top_bar == null or _stores_box == null:
+		return
+	var m := SafeArea.current(get_viewport())
+	var avail := get_viewport().get_visible_rect().size.x - m.x - m.z
+	var optional: Array = [_stores_box, _cust_chip, _rank_l]
+	for n in optional:
+		(n as Control).visible = true
+	for n in optional:
+		if _top_bar.get_combined_minimum_size().x <= avail:
+			break
+		(n as Control).visible = false
+
+## Assinatura do que muda a largura da barra (textos dos chips e do perfil).
+func _fit_signature() -> String:
+	return "%s|%s|%s|%s|%d" % [_money_l.text, _cust_l.text, _rp_l.text, _rank_l.text, int(get_viewport().get_visible_rect().size.x)]
 
 func _chip(icon_name: String, color: Color, value: Label) -> Control:
 	var c := UI.hbox(8)
@@ -295,14 +328,14 @@ func _build_nav() -> Control:
 			head.text = "" if last_group == "Principal" else last_group.to_upper()
 			head.add_theme_font_size_override("font_size", 20)
 			head.add_theme_color_override("font_color", Palette.MUTED)
-			head.custom_minimum_size = Vector2(0, 8 if last_group == "Principal" else 34)
+			head.custom_minimum_size = Vector2(0, 8 if last_group == "Principal" else 28)
 			head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_rail_heads.append(head)
 			v.add_child(head)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 72 if str(d.group) == "Principal" else 54)
+		b.custom_minimum_size = Vector2(0, 70 if str(d.group) == "Principal" else 48)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = str(d.title)
 		b.pressed.connect(func(): Sfx.play("nav"); _show_page(d.id))
@@ -610,6 +643,10 @@ func _refresh_all() -> void:
 	_stars_l.text = "★".repeat(clampi(int(round(c.reputation / 20.0)), 0, 5))
 	_reptitle_l.text = "REPUTAÇÃO: " + Objectives.rep_title(c.reputation).to_upper()
 	_rank_l.text = "Rank #%d" % Objectives.rank(c)
+	var fs := _fit_signature()
+	if fs != _fit_sig:
+		_fit_sig = fs
+		call_deferred("_fit_top")
 	_stores_l.text = "%d loja%s" % [c.stores.size(), "" if c.stores.size() == 1 else "s"]
 	var top_lv := 1
 	for k in c.office_level:

@@ -91,7 +91,7 @@ func _ready() -> void:
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("0b0f1c")
+	env.background_color = Color("0a1426")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.66, 0.70, 0.84)
 	env.ambient_light_energy = 0.82

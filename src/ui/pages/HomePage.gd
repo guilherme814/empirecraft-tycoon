@@ -5,11 +5,23 @@ extends Page
 
 static var panels_hidden: bool = false
 
+## Medidas da área do prédio (px do canvas). A cena fica sempre dentro do "palco":
+## nada de painel, cartão ou botão é desenhado por cima dele.
+const TOOLS_W := 150.0       # coluna de ferramentas à esquerda do palco
+const RIGHT_W := 580.0       # coluna direita (Mercado/Objetivos/Operações)
+const FOOT_H := 150.0        # linha do projeto atual + ações
+const FOOT_GAP := 78.0       # faixa de notícias (64) + respiro
+const NARROW_STAGE := 800.0  # palco menor que isto: painéis recolhem sozinhos
+
 var scene: OfficeScene
 var art: BuildingArt          # arte pronta do prédio; só aparece se houver imagem para a fase
 var _stack: Control
 var _right: VBoxContainer
 var _foot: Control
+var _foot_row: HBoxContainer
+var _tools: VBoxContainer
+var _narrow: bool = false      # tela estreita: painéis laterais recolhem sozinhos
+var _force_show: bool = false  # jogador pediu os painéis mesmo em tela estreita
 var _market_body: VBoxContainer
 var _goals_body: VBoxContainer
 var _ops_body: VBoxContainer
@@ -38,25 +50,23 @@ func build() -> void:
 	scene.sector_selected.connect(_on_sector)
 	scene.view_bias = 0.05
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scene.offset_bottom = -64
 	_stack.add_child(scene)
 	art = BuildingArt.new()
 	art.sector_selected.connect(_on_sector)
 	art.view_bias = 0.05
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.offset_bottom = -64
 	_stack.add_child(art)
 
-	# controles do cenário (canto superior esquerdo)
-	var tools := UI.hbox(10)
-	tools.position = Vector2(16, 14)
-	_stack.add_child(tools)
-	_toggle_b = UI.button("Ocultar painéis", func(): _set_panels(not panels_hidden), "normal", 64, 0)
-	tools.add_child(_toggle_b)
-	tools.add_child(UI.button("−", func(): _zoom_by(1.0 / 1.3), "normal", 64, 72))
-	tools.add_child(UI.button("+", func(): _zoom_by(1.3), "normal", 64, 72))
-	tools.add_child(UI.button("Centralizar", func(): _center_view(), "normal", 64))
-	tools.add_child(UI.button("Decorar", func(): Game.ui_request.emit("goto_decor", 0), "normal", 64))
+	# ferramentas do cenário: coluna à esquerda do palco (não cobre o prédio)
+	_tools = UI.vbox(10)
+	_tools.position = Vector2(14, 14)
+	_tools.custom_minimum_size = Vector2(TOOLS_W - 24.0, 0)
+	_stack.add_child(_tools)
+	_toggle_b = UI.button("Ocultar", func(): _toggle_panels(), "normal", 64, 0)
+	_tools.add_child(_toggle_b)
+	_tools.add_child(UI.button("Zoom +", func(): _zoom_by(1.3), "normal", 64, 0))
+	_tools.add_child(UI.button("Zoom −", func(): _zoom_by(1.0 / 1.3), "normal", 64, 0))
+	_tools.add_child(UI.button("Centro", func(): _center_view(), "normal", 64, 0))
 
 	# coluna direita
 	_right = UI.vbox(12)
@@ -78,36 +88,36 @@ func build() -> void:
 	_foot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stack.add_child(_foot)
+	_foot_row = UI.hbox(12)
+	_foot_row.anchor_left = 0.0
+	_foot_row.anchor_right = 1.0
+	_foot_row.anchor_top = 1.0
+	_foot_row.anchor_bottom = 1.0
+	_foot_row.offset_left = 16
+	_foot_row.offset_bottom = -FOOT_GAP
+	_foot_row.offset_top = -(FOOT_GAP + FOOT_H)
+	_foot.add_child(_foot_row)
 	var pc := _glass(Color(0.06, 0.1, 0.18, 0.86))
-	pc.anchor_top = 1.0
-	pc.anchor_bottom = 1.0
-	pc.anchor_left = 0.0
-	pc.anchor_right = 0.42
-	pc.offset_left = 16
-	pc.offset_right = 0
-	pc.offset_bottom = -78
-	pc.offset_top = -258
-	pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_foot.add_child(pc)
-	_proj_body = UI.vbox(8)
-	pc.add_child(_proj_body)
-
-	var acts := UI.hbox(12)
-	acts.anchor_left = 0.43
-	acts.anchor_right = 1.0
-	acts.anchor_top = 1.0
-	acts.anchor_bottom = 1.0
-	acts.offset_left = 0
-	acts.offset_right = -592
-	acts.offset_bottom = -78
-	acts.offset_top = -170
-	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_foot.add_child(acts)
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.size_flags_stretch_ratio = 3.0
+	_foot_row.add_child(pc)
+	# o conteúdo do projeto fica num recorte sem largura mínima: texto longo nunca empurra os botões
+	var holder := Control.new()
+	holder.clip_contents = true
+	holder.custom_minimum_size = Vector2(0, 0)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pc.add_child(holder)
+	_proj_body = UI.vbox(6)
+	_proj_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	_proj_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(_proj_body)
 	var make := UI.button("+  Criar dispositivo", func(): Game.ui_request.emit("goto_products", 0), "good", 92, 0)
 	make.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acts.add_child(make)
-	var proto := UI.button("Prototipar", func(): Game.ui_request.emit("goto_lab", 0), "normal", 92, 220)
-	acts.add_child(proto)
+	make.size_flags_stretch_ratio = 2.0
+	_foot_row.add_child(make)
+	var proto := UI.button("Prototipar", func(): Game.ui_request.emit("goto_lab", 0), "normal", 92, 190)
+	_foot_row.add_child(proto)
 
 	# faixa Breaking News
 	var strip := PanelContainer.new()
@@ -138,7 +148,9 @@ func build() -> void:
 	_news_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_news_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	srow.add_child(_news_l)
-	_set_panels(panels_hidden)
+	resized.connect(_on_resized)
+	_on_resized()
+	_apply_layout()
 
 func _process(delta: float) -> void:
 	_news_t += delta
@@ -165,14 +177,48 @@ func _card_in(parent: Control, title: String) -> VBoxContainer:
 	v.add_child(body)
 	return body
 
+func _toggle_panels() -> void:
+	if panels_hidden or (_narrow and not _force_show):
+		panels_hidden = false
+		_force_show = _narrow
+	else:
+		panels_hidden = true
+		_force_show = false
+	_apply_layout()
+
 func _set_panels(hidden: bool) -> void:
 	panels_hidden = hidden
-	_right.visible = not hidden
-	scene.offset_right = 0.0 if hidden else -580.0
-	art.offset_right = scene.offset_right
-	scene.call_deferred("reset_view")
-	art.call_deferred("reset_view")
-	_toggle_b.text = "Mostrar painéis" if hidden else "Ocultar painéis"
+	_force_show = false
+	_apply_layout()
+
+func _panels_off() -> bool:
+	return panels_hidden or (_narrow and not _force_show)
+
+## Recalcula o palco: coluna de ferramentas à esquerda, painéis à direita e a linha do
+## projeto embaixo. O prédio (3D ou arte) só ocupa o que sobra.
+func _apply_layout() -> void:
+	var off := _panels_off()
+	_right.visible = not off
+	var rw := 0.0 if off else RIGHT_W
+	scene.offset_left = 0.0   # a cena 3D é centrada no palco; a coluna de ferramentas fica livre à esquerda
+	art.offset_left = TOOLS_W
+	for n in [scene, art]:
+		n.offset_right = -rw
+		n.offset_top = 0.0
+		n.offset_bottom = -(FOOT_GAP + FOOT_H + 10.0)
+		n.call_deferred("reset_view")
+	_foot_row.offset_right = -(rw + 16.0) if not off else -16.0
+	_toggle_b.text = "Mostrar" if off else "Ocultar"
+
+func _on_resized() -> void:
+	if size.x < 100.0:
+		return
+	var stage_w := size.x - TOOLS_W - RIGHT_W
+	var nw := stage_w < NARROW_STAGE
+	if nw != _narrow:
+		_narrow = nw
+		_force_show = false
+		_apply_layout()
 
 # ---- dados ----------------------------------------------------------------
 
@@ -291,37 +337,41 @@ func _fill_project(c: Company) -> void:
 		if p.state == Product.STATE_DEV or p.state == Product.STATE_READY:
 			cur = p
 			break
-	_proj_body.add_child(UI.label("PROJETO ATUAL", 22, Color("9db4dd")))
 	if cur == null:
-		_proj_body.add_child(UI.label("Nenhum projeto em andamento.", 26, Palette.MUTED))
-		_proj_body.add_child(UI.label("Toque em Criar dispositivo para começar um novo.", 22, Palette.MUTED))
+		_proj_body.add_child(UI.label("PROJETO ATUAL", 20, Color("9db4dd")))
+		_proj_body.add_child(UI.wrap("Nenhum projeto em andamento.", 26, Palette.MUTED))
+		_proj_body.add_child(UI.wrap("Toque em Criar dispositivo para começar um novo.", 21, Palette.MUTED))
 		return
 	var head := UI.hbox(12)
-	head.add_child(UI.icon_label(cur.category, "%s  (%s)" % [cur.pname, GameData.category(cur.category).name], 28))
+	head.add_child(UI.label("PROJETO", 20, Color("9db4dd")))
+	head.add_child(UI.icon_label(cur.category, "%s  (%s)" % [cur.pname, GameData.category(cur.category).name], 26))
 	head.add_child(UI.spacer())
-	head.add_child(UI.label("%d%%" % int(cur.progress() * 100.0), 28, Palette.ACCENT))
+	head.add_child(UI.label("%d%%" % int(cur.progress() * 100.0), 26, Palette.ACCENT))
 	_proj_body.add_child(head)
-	_proj_body.add_child(UI.bar(cur.progress(), Palette.ACCENT, 14))
+	_proj_body.add_child(UI.bar(cur.progress(), Palette.ACCENT, 12))
 	if cur.state == Product.STATE_READY:
 		_proj_body.add_child(UI.label("Pronto: vá em Produtos para lançar.", 24, Palette.GOOD))
 		return
 	var bugs := c.dev_bugs(cur)
-	var row := UI.hbox(12)
-	row.add_child(UI.label("Erros: %d" % bugs, 23, Palette.BAD if bugs >= int(cur.work_required / 24.0) else Palette.MUTED))
-	row.add_child(UI.spacer())
-	row.add_child(UI.label("Faltam %d%% do trabalho" % int((1.0 - cur.progress()) * 100.0), 23, Palette.MUTED))
-	_proj_body.add_child(row)
 	var why := c.rush_block(cur)
-	var txt := "Acelerar projeto  (−%d pesquisa)" % int(Company.RUSH_RP)
-	var rb := UI.button(txt, func():
+	var row := UI.hbox(14)
+	var info := UI.vbox(2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(UI.label("Erros: %d  ·  faltam %d%% do trabalho" % [bugs, int((1.0 - cur.progress()) * 100.0)], 21, Palette.BAD if bugs >= int(cur.work_required / 24.0) else Palette.MUTED))
+	if why != "":
+		var wl := UI.label(why, 19, Palette.MUTED)
+		wl.clip_text = true
+		wl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		info.add_child(wl)
+	row.add_child(info)
+	var rb := UI.button("Acelerar  (−%d pesquisa)" % int(Company.RUSH_RP), func():
 		if company.rush_project(cur):
 			Sfx.play("good")
 		_last_sig = "\u0001"
-		refresh(), "normal", 56, 0)
+		refresh(), "normal", 52, 0)
 	rb.disabled = why != ""
-	_proj_body.add_child(rb)
-	if why != "":
-		_proj_body.add_child(UI.label(why, 20, Palette.MUTED))
+	row.add_child(rb)
+	_proj_body.add_child(row)
 
 func _show_news() -> void:
 	var hs: Array = company.market.headlines

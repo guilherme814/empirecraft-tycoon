@@ -47,6 +47,7 @@ func _initialize() -> void:
 	test_hud_data()
 	test_sectors()
 	test_building_art()
+	test_safe_area()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -1739,3 +1740,20 @@ func test_building_art() -> void:
 	check(ArtLogic.pick_in(e, Vector2(0.1, 0.1), open) == "a", "fora do menor, acerta o maior")
 	check(ArtLogic.pick_in(e, Vector2(0.5, 0.5), {"a": true}) == "a", "setor fechado não responde")
 	check(ArtLogic.pick_in(e, Vector2(1.5, 0.5), open) == "", "fora da imagem não acerta nada")
+
+
+func test_safe_area() -> void:
+	# sem entalhe: nenhuma margem
+	var z := SafeArea.insets(Vector2.ZERO, Vector2(2400, 1080), Rect2(0, 0, 2400, 1080), 1.0)
+	check(z == Vector4.ZERO, "área segura sem entalhe tem margem zero")
+	# entalhe à esquerda de 96 px numa tela 2x (escala 2): margem de 48 unidades
+	var n := SafeArea.insets(Vector2.ZERO, Vector2(2400, 1080), Rect2(96, 0, 2304, 1080), 2.0)
+	check(is_equal_approx(n.x, 48.0) and n.y == 0.0 and n.z == 0.0 and n.w == 0.0, "entalhe esquerdo vira margem em unidades do canvas")
+	# retângulo seguro maior que a janela nunca gera margem negativa
+	var big := SafeArea.insets(Vector2(100, 50), Vector2(800, 600), Rect2(0, 0, 4000, 4000), 1.0)
+	check(big.x >= 0.0 and big.y >= 0.0 and big.z >= 0.0 and big.w >= 0.0, "margens nunca ficam negativas")
+	# valor absurdo é limitado a 12% da tela
+	var cap := SafeArea.insets(Vector2.ZERO, Vector2(1000, 500), Rect2(900, 0, 100, 500), 1.0)
+	check(cap.x <= 120.0 + 0.01, "margem limitada a 12% da largura")
+	# dados inválidos não quebram
+	check(SafeArea.insets(Vector2.ZERO, Vector2.ZERO, Rect2(), 0.0) == Vector4.ZERO, "entrada inválida devolve zero")

@@ -1,3 +1,4 @@
+v0.33.2 - Tela inicial sem sobreposição: o prédio tem palco próprio (ferramentas à esquerda, painéis à direita, projeto e ações embaixo), barra superior mede a tela real e respeita a área segura.
 v0.33.1 - Tela inicial pronta para receber a arte do prédio (um PNG por fase): selos de status, toque por polígono e realce do setor; sem a imagem, continua o prédio 3D. Especificação em docs/ARTE_PREDIO.md.
 v0.33.0 - Prédio multiandar em corte: torre escalonada (laboratório, servidores, design/reuniões, cobertura com painéis solares e drone), degraus liberados pelo nível do escritório com fantasma e cadeado, selos de status por setor e toque que abre a aba do setor.
 v0.32.0 - HUD 1B: barra superior (perfil, nível, reputação, rank, pesquisa, caixa, clientes, lojas/escritório, conquistas), menu lateral flutuante de vidro com micro-status por aba, página Conquistas, paleta azul-marinho.

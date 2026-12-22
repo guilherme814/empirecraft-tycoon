@@ -62,3 +62,4 @@ Testes: `test_save_roundtrip` (ida e volta) e `test_old_save_compat` (save v2 m�
 - v0.32.0: sem mudança no save (HUD, paleta e página Conquistas apenas).
 - v0.33.0: sem mudança no save (cenário e contrato de setores derivados do estado).
 - v0.33.1: sem mudança no save.
+- v0.33.2: sem mudança no save.
