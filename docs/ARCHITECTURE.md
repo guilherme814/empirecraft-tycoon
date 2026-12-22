@@ -1,4 +1,4 @@
-# Arquitetura do Device Empire
+# Arquitetura do EmpireCraft Tycoon
 
 Este documento define a organização estrutural do projeto e as regras para evolução do código. O objetivo é manter a lógica de negócio estável, evitar acoplamento com a UI e garantir que mudanças futuras não quebram saves, balance e gameplay.
 
