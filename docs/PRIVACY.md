@@ -1,8 +1,8 @@
-# Política de Privacidade — Device Empire
+# Política de Privacidade — EmpireCraft Tycoon
 
 Última atualização: novembro de 2026.
 
-**Resumo:** o Device Empire não coleta, não armazena em servidores e não vende dados pessoais.
+**Resumo:** o EmpireCraft Tycoon não coleta, não armazena em servidores e não vende dados pessoais.
 
 ## O que o jogo guarda
 - Seu progresso (saves), configurações de áudio e preferências ficam **somente no seu aparelho**, na pasta privada do app.
