@@ -6,6 +6,7 @@ extends Page
 static var panels_hidden: bool = false
 
 var scene: OfficeScene
+var art: BuildingArt          # arte pronta do prédio; só aparece se houver imagem para a fase
 var _stack: Control
 var _right: VBoxContainer
 var _foot: Control
@@ -39,6 +40,12 @@ func build() -> void:
 	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scene.offset_bottom = -64
 	_stack.add_child(scene)
+	art = BuildingArt.new()
+	art.sector_selected.connect(_on_sector)
+	art.view_bias = 0.05
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.offset_bottom = -64
+	_stack.add_child(art)
 
 	# controles do cenário (canto superior esquerdo)
 	var tools := UI.hbox(10)
@@ -46,9 +53,9 @@ func build() -> void:
 	_stack.add_child(tools)
 	_toggle_b = UI.button("Ocultar painéis", func(): _set_panels(not panels_hidden), "normal", 64, 0)
 	tools.add_child(_toggle_b)
-	tools.add_child(UI.button("−", func(): scene.set_zoom(scene.zoom / 1.3), "normal", 64, 72))
-	tools.add_child(UI.button("+", func(): scene.set_zoom(scene.zoom * 1.3), "normal", 64, 72))
-	tools.add_child(UI.button("Centralizar", func(): scene.reset_view(), "normal", 64))
+	tools.add_child(UI.button("−", func(): _zoom_by(1.0 / 1.3), "normal", 64, 72))
+	tools.add_child(UI.button("+", func(): _zoom_by(1.3), "normal", 64, 72))
+	tools.add_child(UI.button("Centralizar", func(): _center_view(), "normal", 64))
 	tools.add_child(UI.button("Decorar", func(): Game.ui_request.emit("goto_decor", 0), "normal", 64))
 
 	# coluna direita
@@ -162,7 +169,9 @@ func _set_panels(hidden: bool) -> void:
 	panels_hidden = hidden
 	_right.visible = not hidden
 	scene.offset_right = 0.0 if hidden else -580.0
+	art.offset_right = scene.offset_right
 	scene.call_deferred("reset_view")
+	art.call_deferred("reset_view")
 	_toggle_b.text = "Mostrar painéis" if hidden else "Ocultar painéis"
 
 # ---- dados ----------------------------------------------------------------
@@ -206,7 +215,11 @@ func signature() -> String:
 
 func rebuild() -> void:
 	var c := company
-	scene.sync(c)
+	art.gfx = Saves.gfx
+	art.sync(c)
+	scene.visible = not art.active
+	if not art.active:
+		scene.sync(c)
 	_fill_market(c)
 	_fill_goals(c)
 	_fill_ops(c)
@@ -267,7 +280,7 @@ func _pick_view(key: String) -> void:
 	match key:
 		"data": Game.ui_request.emit("goto_dash", 0)
 		"team": Game.ui_request.emit("goto_team", 0)
-		_: scene.reset_view()
+		_: _center_view()
 	_last_sig = "\u0001"
 	refresh()
 
@@ -332,3 +345,16 @@ func _on_sector(id: String) -> void:
 			Sfx.play("nav")
 			Game.ui_request.emit("goto_" + str(d.page), 0)
 			return
+
+
+func _zoom_by(f: float) -> void:
+	if art.active:
+		art.set_zoom(art.zoom * f)
+	else:
+		scene.set_zoom(scene.zoom * f)
+
+func _center_view() -> void:
+	if art.active:
+		art.reset_view()
+	else:
+		scene.reset_view()

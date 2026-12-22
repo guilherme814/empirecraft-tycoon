@@ -46,6 +46,7 @@ func _initialize() -> void:
 	test_media_fixes()
 	test_hud_data()
 	test_sectors()
+	test_building_art()
 	test_os_license()
 	test_chip_revision_license()
 	test_founding()
@@ -1719,3 +1720,22 @@ func test_sectors() -> void:
 	check(int(OfficeTower.steps_for(0).real) == 0 and int(OfficeTower.steps_for(0).ghost) == -1, "sem torre na garagem")
 	check(int(OfficeTower.steps_for(1).real) == 1 and int(OfficeTower.steps_for(1).ghost) == 1, "fase 1: um degrau e o próximo em fantasma")
 	check(int(OfficeTower.steps_for(3).real) == 3 and int(OfficeTower.steps_for(3).ghost) == -1, "fase 3: três degraus, sem fantasma")
+
+
+## Arte do prédio: escolha por fase (cai para a anterior) e toque por polígono (maior z vence).
+func test_building_art() -> void:
+	var stages := {"0": {"image": "a.png"}, "2": {"image": "c.png"}}
+	var yes := func(_i: String) -> bool: return true
+	var no := func(_i: String) -> bool: return false
+	check(str(ArtLogic.pick_stage(stages, 3, yes).image) == "c.png", "fase 3 usa a arte mais alta disponível")
+	check(str(ArtLogic.pick_stage(stages, 1, yes).image) == "a.png", "fase 1 cai para a arte da fase 0")
+	check(ArtLogic.pick_stage(stages, 3, no).is_empty(), "sem arquivo, sem arte (usa o 3D)")
+	check(ArtLogic.pick_stage({}, 2, yes).is_empty(), "sem configuração, sem arte")
+	var e := {"sectors": {
+		"a": {"z": 10, "poly": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]},
+		"b": {"z": 20, "poly": [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6]]}}}
+	var open := {"a": true, "b": true}
+	check(ArtLogic.pick_in(e, Vector2(0.5, 0.5), open) == "b", "no cruzamento vence o setor de maior z")
+	check(ArtLogic.pick_in(e, Vector2(0.1, 0.1), open) == "a", "fora do menor, acerta o maior")
+	check(ArtLogic.pick_in(e, Vector2(0.5, 0.5), {"a": true}) == "a", "setor fechado não responde")
+	check(ArtLogic.pick_in(e, Vector2(1.5, 0.5), open) == "", "fora da imagem não acerta nada")
