@@ -2,7 +2,7 @@
 
 ## Direção visual
 
-A imagem enviada define a direção visual da tela principal do Device Empire:
+A imagem enviada define a direção visual da tela principal do EmpireCraft Tycoon:
 - escritório 3D como foco visual central;
 - HUD superior com identidade da empresa, nível, reputação, caixa, pesquisa, clientes, data e velocidade;
 - navegação lateral com os módulos principais;

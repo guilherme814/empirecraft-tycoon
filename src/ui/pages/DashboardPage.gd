@@ -74,17 +74,57 @@ func rebuild() -> void:
 		for t in tips:
 			tv.add_child(UI.wrap("• " + t, 26, Palette.TEXT))
 
-	# notícias
+	# jornal do mercado: manchetes geradas pelos acontecimentos reais da simulação.
+	var press := UI.card(Palette.PANEL_ALT, 18)
+	_body.add_child(press)
+	var pv2 := UI.vbox(12)
+	press.add_child(pv2)
+	pv2.add_child(UI.heading("Jornal do mercado"))
+	var headlines: Array = Media.headlines(c.market)
+	if headlines.is_empty():
+		pv2.add_child(UI.wrap("O mercado está calmo. As manchetes aparecerão quando houver lançamentos, mudanças econômicas ou acontecimentos relevantes.", 23, Palette.MUTED))
+	else:
+		for i in mini(4, headlines.size()):
+			pv2.add_child(_headline_row(headlines[i]))
+
+	# registro interno da empresa: notificações, contratações e decisões.
 	var news := UI.card()
 	_body.add_child(news)
 	var nv := UI.vbox(8)
 	news.add_child(nv)
-	nv.add_child(UI.heading("Notícias"))
+	nv.add_child(UI.heading("Registro da empresa"))
 	var entries: Array = c.log_entries.duplicate()
 	entries.reverse()
-	for i in mini(10, entries.size()):
+	for i in mini(8, entries.size()):
 		var e: Dictionary = entries[i]
 		nv.add_child(_news_row(e))
+
+## Manchete com categoria, resumo e impacto ligado ao evento do mercado.
+func _headline_row(h: Dictionary) -> Control:
+	var kind := str(h.get("kind", "mercado"))
+	var meta: Dictionary = Media.KINDS.get(kind, {"name": "Mercado", "color": Palette.INFO})
+	var accent: Color = meta.get("color", Palette.INFO)
+	var card := PanelContainer.new()
+	var style := Palette.card_box(Palette.PANEL, 14, 12)
+	style.border_color = accent.darkened(0.25)
+	style.border_width_left = 5
+	card.add_theme_stylebox_override("panel", style)
+	var body := UI.vbox(5)
+	card.add_child(body)
+	var top := UI.hbox(8)
+	var category := UI.label(str(meta.get("name", "Mercado")).to_upper(), 19, accent)
+	top.add_child(category)
+	top.add_child(UI.spacer())
+	top.add_child(UI.label(Fmt.date(int(h.get("day", company.day))), 19, Palette.MUTED))
+	body.add_child(top)
+	body.add_child(UI.wrap(str(h.get("title", "Atualização do mercado")), 25, Palette.TEXT))
+	var summary := str(h.get("body", ""))
+	if summary != "":
+		body.add_child(UI.wrap(summary, 21, Palette.MUTED))
+	var impact := str(h.get("impact", ""))
+	if impact != "":
+		body.add_child(UI.wrap(impact, 20, accent))
+	return card
 
 ## Linha de notícia: marcador colorido pelo tipo, data discreta e texto legível.
 func _news_row(e: Dictionary) -> Control:

@@ -1,5 +1,5 @@
 """Mini-kit para gerar GLB 2.0 (só biblioteca padrão): malhas com normais, materiais PBR e nós nomeados.
-Fonte dos modelos originais do Device Empire (licença "Original"); serve no lugar do Blender quando ele
+Fonte dos modelos originais do EmpireCraft Tycoon (licença "Original"); serve no lugar do Blender quando ele
 não está disponível. Unidades em metros, Y para cima, +Z é a frente do objeto."""
 from __future__ import annotations
 
@@ -191,7 +191,7 @@ class Glb:
     def to_bytes(self) -> bytes:
         root = {"name": self.name, "children": self.root_children}
         nodes = self.nodes + [root]
-        js = {"asset": {"version": "2.0", "generator": "Device Empire glb_kit"},
+        js = {"asset": {"version": "2.0", "generator": "EmpireCraft Tycoon glb_kit"},
               "scene": 0, "scenes": [{"nodes": [len(nodes) - 1]}], "nodes": nodes, "meshes": self.meshes,
               "materials": list(self.materials.values()), "accessors": self.accessors, "bufferViews": self.views,
               "buffers": [{"byteLength": len(self._bin)}]}

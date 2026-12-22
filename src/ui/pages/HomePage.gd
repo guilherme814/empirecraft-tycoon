@@ -20,6 +20,8 @@ var _news_i: int = 0
 var _news_t: float = 0.0
 var _view: String = "3d"
 var _viewport_w: float = 1920.0
+var _project_panel: Control
+var _actions: Control
 
 func build() -> void:
 	var frame := PanelContainer.new()
@@ -90,6 +92,7 @@ func build() -> void:
 	pc.offset_top = -238
 	pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_foot.add_child(pc)
+	_project_panel = pc
 	_proj_body = UI.vbox(8)
 	pc.add_child(_proj_body)
 
@@ -104,6 +107,7 @@ func build() -> void:
 	acts.offset_top = -146
 	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_foot.add_child(acts)
+	_actions = acts
 	var make := UI.button("+  Criar dispositivo", func(): Game.ui_request.emit("goto_products", 0), "good", 76, 0)
 	make.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(make)
@@ -139,7 +143,53 @@ func build() -> void:
 	_news_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_news_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	srow.add_child(_news_l)
+	_stack.resized.connect(_layout_overlay)
+	_layout_overlay()
 	_set_panels(panels_hidden)
+
+func _layout_overlay() -> void:
+	if _stack == null or _right == null or _project_panel == null or _actions == null:
+		return
+	var w := maxf(_stack.size.x, 1.0)
+	var h := maxf(_stack.size.y, 1.0)
+	_viewport_w = w
+	var compact := w < 1120.0
+	var right_w := clampf(w * 0.27, 270.0, 390.0) if compact else 376.0
+	_right.offset_left = -right_w - 14.0
+	_right.offset_right = -14.0
+	_right.offset_top = 10.0
+	_right.offset_bottom = -150.0 if compact else -72.0
+	_right.visible = not panels_hidden
+	if compact:
+		# Em paisagem estreita, os cartões de projeto e ações ocupam faixas separadas.
+		_project_panel.anchor_left = 0.02
+		_project_panel.anchor_right = 1.0
+		_project_panel.offset_left = 0.0
+		_project_panel.offset_right = -(right_w + 26.0)
+		_project_panel.offset_top = -250.0 if h >= 620.0 else -205.0
+		_project_panel.offset_bottom = -136.0 if h >= 620.0 else -118.0
+		_actions.anchor_left = 0.02
+		_actions.anchor_right = 0.98
+		_actions.offset_left = 0.0
+		_actions.offset_right = 0.0
+		_actions.offset_top = -130.0 if h >= 620.0 else -112.0
+		_actions.offset_bottom = -70.0
+	else:
+		_project_panel.anchor_left = 0.0
+		_project_panel.anchor_right = 0.40
+		_project_panel.offset_left = 14.0
+		_project_panel.offset_right = 0.0
+		_project_panel.offset_top = -238.0
+		_project_panel.offset_bottom = -72.0
+		_actions.anchor_left = 0.41
+		_actions.anchor_right = 1.0
+		_actions.offset_left = 0.0
+		_actions.offset_right = -410.0
+		_actions.offset_top = -146.0
+		_actions.offset_bottom = -72.0
+	var reserve := right_w + (26.0 if compact else 190.0)
+	scene.offset_right = 0.0 if panels_hidden else -reserve
+	art.offset_right = scene.offset_right
 
 func _process(delta: float) -> void:
 	_news_t += delta
@@ -169,8 +219,7 @@ func _card_in(parent: Control, title: String) -> VBoxContainer:
 func _set_panels(hidden: bool) -> void:
 	panels_hidden = hidden
 	_right.visible = not hidden
-	scene.offset_right = 0.0 if hidden else -580.0
-	art.offset_right = scene.offset_right
+	_layout_overlay()
 	scene.call_deferred("reset_view")
 	art.call_deferred("reset_view")
 	_toggle_b.text = "Mostrar painéis" if hidden else "Ocultar painéis"

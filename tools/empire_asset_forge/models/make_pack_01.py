@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pacote 01 do Device Empire (obra original, licença "Original"): smartphone, mesa, cadeira e monitor.
+"""Pacote 01 do EmpireCraft Tycoon (obra original, licença "Original"): smartphone, mesa, cadeira e monitor.
 Uso: python3 tools/empire_asset_forge/models/make_pack_01.py [--out PASTA]   (padrão: tools/empire_asset_forge/incoming)
 Escala em metros; pivô no centro (smartphone) ou no centro da base (móveis); +Z é a frente.
 Materiais nomeados em português para o jogo poder trocar cor/brilho por nome (ex.: "Tela", "Madeira")."""

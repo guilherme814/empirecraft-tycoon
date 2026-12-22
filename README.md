@@ -1,8 +1,8 @@
-# Device Empire
+# EmpireCraft Tycoon
 
-> Antigo nome de trabalho: EmpireCraft Tycoon (o pacote Android `com.empirecraft.tycoon` e o arquivo `EmpireCraft.apk` continuam iguais para as atualizações não quebrarem).
+> Simulador mobile de gestão empresarial, tecnologia e expansão global. O identificador Android `com.empirecraft.tycoon` é mantido para preservar a compatibilidade de instalações e atualizações.
 
-Tycoon de empreendedorismo e tecnologia para celular (Android), em **Godot 4.2** + GDScript.
+Tycoon de empreendedorismo e tecnologia para celular (Android), em **Godot 4.8** + GDScript.
 Você monta uma empresa de dispositivos: contrata equipe, pesquisa tecnologias, projeta produtos,
 fixa preços e disputa o mercado contra concorrentes, num jogo infinito.
 

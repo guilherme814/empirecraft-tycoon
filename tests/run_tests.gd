@@ -11,7 +11,7 @@ func check(cond: bool, msg: String) -> void:
 		print("  FALHOU: ", msg)
 
 func _initialize() -> void:
-	print("Executando testes do Device Empire...")
+	print("Executando testes do EmpireCraft Tycoon...")
 	test_data()
 	test_hiring()
 	test_training_research()

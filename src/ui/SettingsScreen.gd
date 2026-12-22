@@ -97,7 +97,7 @@ func _ready() -> void:
 	var abv := UI.vbox(10)
 	about.add_child(abv)
 	abv.add_child(UI.label("Sobre e privacidade", 28))
-	abv.add_child(UI.wrap("Device Empire funciona offline. Seus saves ficam só neste aparelho; o jogo não coleta nem envia dados pessoais. A única conexão é a verificação opcional de atualização.", 22))
+	abv.add_child(UI.wrap("EmpireCraft Tycoon funciona offline. Seus saves ficam só neste aparelho; o jogo não coleta nem envia dados pessoais. A única conexão é a verificação opcional de atualização.", 22))
 	abv.add_child(UI.wrap("Feito com Godot Engine (licença MIT) e fonte Poppins (SIL Open Font License).", 21))
 	abv.add_child(UI.button("Política de privacidade", func(): OS.shell_open(PRIVACY_URL), "normal", 72))
 
