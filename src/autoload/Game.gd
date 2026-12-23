@@ -61,10 +61,15 @@ func advance_day() -> void:
 		save()
 	ticked.emit(company.day)
 
-func save() -> void:
-	if company != null:
-		Saves.save_company(company)
-		_last_autosave_day = company.day
+## Retorna sucesso real. O marco do autosave só avança depois de persistência confirmada,
+## permitindo que a próxima atualização tente novamente se o armazenamento falhar.
+func save() -> bool:
+	if company == null:
+		return false
+	if not Saves.save_company(company):
+		return false
+	_last_autosave_day = company.day
+	return true
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:

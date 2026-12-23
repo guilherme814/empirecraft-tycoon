@@ -77,14 +77,29 @@ func save_company(c: Company) -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		push_error("Saves: não foi possível escrever o save")
+		push_error("Saves: não foi possível escrever o save temporário (erro %d)" % FileAccess.get_open_error())
 		return false
 	f.store_string(JSON.stringify(c.to_dict()))
+	var write_error := f.get_error()
 	f.close()
-	# guarda a versão anterior antes de substituir (recuperação se algo der errado)
+	if write_error != OK:
+		DirAccess.remove_absolute(tmp)
+		push_error("Saves: falha ao gravar o save temporário (erro %d)" % write_error)
+		return false
+	# Nunca substitui um backup válido por um arquivo principal já corrompido.
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(path, backup_for(c.sandbox))
-	DirAccess.rename_absolute(tmp, path)
+		var current: Variant = _read(path)
+		if current is Dictionary:
+			var backup_error := DirAccess.copy_absolute(path, backup_for(c.sandbox))
+			if backup_error != OK:
+				DirAccess.remove_absolute(tmp)
+				push_error("Saves: não foi possível preservar o backup anterior (erro %d)" % backup_error)
+				return false
+	var rename_error := DirAccess.rename_absolute(tmp, path)
+	if rename_error != OK:
+		DirAccess.remove_absolute(tmp)
+		push_error("Saves: não foi possível finalizar o save (erro %d)" % rename_error)
+		return false
 	return true
 
 func _read(path: String) -> Variant:
