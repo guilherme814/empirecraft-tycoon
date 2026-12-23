@@ -159,6 +159,18 @@ func test_product_flow() -> void:
 	check(p.state == Product.STATE_READY, "produto fica pronto (%d dias)" % days)
 	check(p.quality > 20.0, "qualidade razoável (%f)" % p.quality)
 	check(p.price > 0.0, "preço sugerido definido")
+	# Uma tentativa recusada não pode alterar preço, estado nem caixa do produto.
+	var price_before_failed_release := p.price
+	var cash_before_failed_release := c.money
+	var invalid_promise := c.release(p.id, 12345.0, 0.123)
+	check(not invalid_promise.ok, "promessa inválida é recusada")
+	check(is_equal_approx(p.price, price_before_failed_release), "promessa inválida não altera preço")
+	check(is_equal_approx(c.money, cash_before_failed_release) and p.state == Product.STATE_READY, "promessa inválida não altera caixa nem estado")
+	c.money = 0.0
+	var cash_short_release := c.release(p.id, 12345.0, 0.4)
+	check(not cash_short_release.ok, "lançamento sem caixa é recusado")
+	check(is_equal_approx(p.price, price_before_failed_release) and p.state == Product.STATE_READY, "falta de caixa não altera preço nem estado")
+	c.money = cash_before_failed_release
 	check(c.release(p.id).ok, "lançar")
 	var money_before := c.money
 	for i in 90:
