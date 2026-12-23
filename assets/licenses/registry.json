@@ -1,0 +1,30 @@
+{
+  "_doc": "Registro de licenças. Todo asset de terceiros usado no jogo precisa de uma entrada aqui antes de entrar em assets/models, textures, audio ou fonts. Conteúdo procedural do repositório entra como grupo 'Original'.",
+  "version": 1,
+  "entries": [
+    {
+      "id": "proc_world_kit",
+      "kind": "procedural",
+      "description": "Kit de mundo procedural: materiais PBR, mobiliário, fachada, recepção, escritório aberto, plantas, iluminação (world/kit/*.gd).",
+      "author": "Projeto EmpireCraft (gerado por código)",
+      "source_url": null,
+      "license": "Original",
+      "date_added": "2026-12-23",
+      "commercial_use": true,
+      "redistribution": true,
+      "paths": ["world/kit", "world/characters", "world/camera", "scenes/demo"]
+    },
+    {
+      "id": "proc_humans",
+      "kind": "procedural",
+      "description": "Funcionários humanos semi-realistas gerados por código (malha com esqueleto e animações).",
+      "author": "Projeto EmpireCraft (gerado por código)",
+      "source_url": null,
+      "license": "Original",
+      "date_added": "2026-12-23",
+      "commercial_use": true,
+      "redistribution": true,
+      "paths": ["world/characters"]
+    }
+  ]
+}

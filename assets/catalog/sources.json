@@ -1,0 +1,97 @@
+{
+  "_doc": "Fontes de assets de terceiros avaliadas. 'status' reflete o que foi VERIFICADO em página oficial (data em 'verified_on'). Nada aqui autoriza uso: o uso exige registro em assets/licenses/registry.json.",
+  "version": 1,
+  "sources": [
+    {
+      "id": "polyhaven",
+      "name": "Poly Haven",
+      "url": "https://polyhaven.com/license",
+      "license": "CC0-1.0",
+      "commercial_use": true,
+      "redistribution": true,
+      "attribution_required": false,
+      "status": "approved",
+      "verified_on": "2026-12-23",
+      "notes": "HDRIs, texturas e modelos em CC0. O restante do site não é CC0. Download manual pelo navegador (sem scraping)."
+    },
+    {
+      "id": "ambientcg",
+      "name": "ambientCG",
+      "url": "https://docs.ambientcg.com/license/",
+      "license": "CC0-1.0",
+      "commercial_use": true,
+      "redistribution": true,
+      "attribution_required": false,
+      "status": "approved",
+      "verified_on": "2026-12-23",
+      "notes": "Materiais PBR em CC0 1.0."
+    },
+    {
+      "id": "kenney",
+      "name": "Kenney",
+      "url": "https://kenney.nl/support",
+      "license": "CC0-1.0",
+      "commercial_use": true,
+      "redistribution": "check_per_pack",
+      "attribution_required": false,
+      "status": "approved_with_check",
+      "verified_on": "2026-12-23",
+      "notes": "Página oficial declara assets em domínio público (CC0). Conferir o arquivo License.txt de cada pacote. Estilo majoritariamente low-poly: baixa aderência à direção semi-realista."
+    },
+    {
+      "id": "quaternius",
+      "name": "Quaternius",
+      "url": "https://quaternius.com",
+      "license": "unknown",
+      "commercial_use": "unknown",
+      "redistribution": "unknown",
+      "attribution_required": "unknown",
+      "status": "blocked_until_verified",
+      "verified_on": null,
+      "notes": "Licença varia por pacote (CC0 ou QAL). A QAL pode proibir redistribuir arquivos soltos, incompatível com repositório público. Só usar pacote CC0 com License.txt anexado."
+    },
+    {
+      "id": "mixamo",
+      "name": "Mixamo",
+      "url": "https://www.mixamo.com",
+      "license": "proprietary",
+      "commercial_use": true,
+      "redistribution": false,
+      "attribution_required": false,
+      "status": "blocked",
+      "verified_on": null,
+      "notes": "Redistribuir arquivos brutos em repositório público não é permitido. Bloqueado."
+    },
+    {
+      "id": "sketchfab",
+      "name": "Sketchfab",
+      "url": "https://sketchfab.com",
+      "license": "per_item",
+      "status": "per_item_check",
+      "verified_on": null,
+      "notes": "Licença por item. Aceitar apenas CC0 ou CC-BY, com link e autor registrados."
+    },
+    {
+      "id": "fab_itch_opengameart",
+      "name": "Fab / itch.io / OpenGameArt / KayKit",
+      "url": null,
+      "license": "per_item",
+      "status": "per_item_check",
+      "verified_on": null,
+      "notes": "Licença por item. Itens pagos exigem autorização do usuário (preço, link, finalidade)."
+    },
+    {
+      "id": "original",
+      "name": "Obra própria (procedural / script)",
+      "url": null,
+      "license": "Original",
+      "commercial_use": true,
+      "redistribution": true,
+      "attribution_required": false,
+      "status": "approved",
+      "verified_on": "2026-12-23",
+      "notes": "Conteúdo gerado por código deste repositório."
+    }
+  ],
+  "blocked_license_patterns": ["NC", "ND", "SA", "GPL", "unknown", "proprietary"]
+}
