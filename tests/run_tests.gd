@@ -1088,6 +1088,33 @@ func test_logistics() -> void:
 	c.retire(p.id)
 	check(p.stock == 0 and (left == 0 or c.money > cash), "tirar de linha liquida o estoque")
 
+	# pedidos já pagos não podem virar estoque encalhado após retirar o produto.
+	var retired := _released_company(32)
+	var rc: Company = retired[0]
+	var rp2: Product = retired[1]
+	rp2.auto_stock = false
+	var order_qty := 40
+	var pending := Logistics.quote(rc, rp2, order_qty)
+	check(Logistics.order(rc, rp2.id, order_qty).ok, "pedido pendente antes da retirada")
+	var money_before_retire := rc.money
+	check(rc.retire(rp2.id).ok, "retirar produto com pedido em trânsito")
+	var risk := float(rc.mfr_stats(rp2.mfr).risk)
+	var bad := mini(order_qty, int(round(float(order_qty) * risk)))
+	var good := order_qty - bad
+	var cash_items_before_arrival := float(rc.cash_items.get("inventory", 0.0))
+	var writeoff_before_arrival := float(rc.ledger.get("writeoff", 0.0))
+	for i in int(pending.wait) + 2:
+		rc.advance_day()
+	check(rp2.state == Product.STATE_RETIRED, "produto continua retirado após chegada do pedido")
+	check(Logistics.pipeline(rp2) == 0, "pedido pendente é encerrado")
+	check(rp2.stock == 0, "pedido de produto retirado não cria estoque encalhado")
+	var expected_recovery := float(good) * float(pending.unit) * 0.4
+	var actual_recovery := float(rc.cash_items.get("inventory", 0.0)) - cash_items_before_arrival
+	check(is_equal_approx(actual_recovery, expected_recovery), "pedido retirado recupera 40% das unidades boas sem nova cobrança")
+	var writeoff_after := float(rc.ledger.get("writeoff", 0.0))
+	check(is_equal_approx(writeoff_after - writeoff_before_arrival, float(order_qty) * float(pending.unit)), "custo integral do pedido retirado é baixado no resultado")
+	check(rp2.defects_total >= bad, "defeitos do pedido retirado são contabilizados")
+
 func test_tutorial() -> void:
 	var c := Company.new(41)
 	c.money = 800000.0
