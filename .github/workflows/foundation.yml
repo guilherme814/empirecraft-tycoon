@@ -1,0 +1,41 @@
+name: Fundação (testes)
+
+on:
+  push:
+    branches: ["remake/**"]
+  pull_request:
+    branches: ["remake/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Importar projeto e rodar testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar a Godot fixada em project/GODOT_VERSION
+        run: |
+          V="$(tr -d '[:space:]' < project/GODOT_VERSION)"      # ex.: 4.8-stable
+          mkdir -p godot && cd godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q Godot_v*.zip
+          chmod +x Godot_v*
+          echo "GODOT_BIN=$PWD/Godot_v${V}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Importar projeto (sem erros de script)
+        run: |
+          "$GODOT_BIN" --headless --editor --quit-after 300 || true
+          "$GODOT_BIN" --headless --editor --quit 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error" import.log; then
+            echo "::error::Erros de script encontrados"
+            exit 1
+          fi
+
+      - name: Testes
+        run: |
+          "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
+          grep -q "ALL TESTS PASSED" test.log

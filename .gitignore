@@ -7,15 +7,9 @@ build/
 *.apk
 *.aab
 *.keystore
-# Segredos (nunca no repositório)
-api_config.json
+# Segredos
 .env
-
-# Asset Forge: relatórios gerados e pastas de trabalho
-tools/empire_asset_forge/reports/*
-!tools/empire_asset_forge/reports/.gitkeep
-tools/empire_asset_forge/incoming/*
-!tools/empire_asset_forge/incoming/.gitkeep
-tools/empire_asset_forge/rejected/*
-!tools/empire_asset_forge/rejected/.gitkeep
+api_config.json
+# Temporários
 __pycache__/
+*.tmp

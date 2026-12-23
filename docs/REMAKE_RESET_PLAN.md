@@ -1,3 +1,8 @@
+> **ATUALIZAÇÃO (23/12/2026):** decisão posterior do responsável do projeto: o remake é **totalmente do zero**, inclusive a economia
+> (sem aproveitar código antigo). A limpeza foi feita nesta branch e o plano em vigor está em [`REMAKE_PLAN.md`](REMAKE_PLAN.md).
+> Este documento fica como registro da estratégia anterior (que previa preservar o núcleo econômico); onde houver conflito, vale o `REMAKE_PLAN.md`.
+> O jogo original, com a economia antiga, continua íntegro na branch `main`.
+
 # EmpireCraft Tycoon — Plano de reconstrução
 
 ## Decisão de produto
