@@ -213,6 +213,8 @@ static func update(c: Company, id: int, facade: String, staff: int) -> Dictionar
 	if s == null:
 		return c._fail("Loja não encontrada")
 	var size := GameData.store_opt("sizes", str(s.size))
+	if size.is_empty() or GameData.store_opt("facades", facade).is_empty():
+		return c._fail("Fachada ou tamanho de loja inválido")
 	staff = clampi(staff, 1, int(size.max_staff))
 	var fee := 0.0
 	if facade != str(s.facade):
