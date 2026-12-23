@@ -1,16 +1,32 @@
 # Device Empire
 
-> Antigo nome de trabalho: EmpireCraft Tycoon (o pacote Android `com.empirecraft.tycoon` e o arquivo `EmpireCraft.apk` continuam iguais para as atualizações não quebrarem).
+**Construa uma empresa. Desenvolva tecnologias. Crie um império.**
 
-Tycoon de empreendedorismo e tecnologia para celular (Android), em **Godot 4.2** + GDScript.
-Você monta uma empresa de dispositivos: contrata equipe, pesquisa tecnologias, projeta produtos,
-fixa preços e disputa o mercado contra concorrentes, num jogo infinito.
+Device Empire é um simulador de gestão empresarial e estratégia tecnológica para Android. Assuma o comando de uma empresa de tecnologia e conduza sua trajetória em um mercado competitivo, no qual planejamento, inovação e decisões estratégicas determinam o seu crescimento.
 
-Inspirado na linhagem dos tycoons de PC (Game Dev Tycoon, Devices Tycoon), redesenhado para toque:
-poucas telas, alvos grandes, **automação nativa** (contratar até lotar, treinar todos, pesquisar tudo)
-e economia pensada para sessões curtas.
+Comece estruturando sua equipe, invista em pesquisa e desenvolvimento, projete dispositivos, defina preços e conquiste consumidores. Gerencie cada etapa do negócio — da criação de produtos ao lançamento e às vendas — enquanto acompanha o desempenho da empresa e enfrenta concorrentes.
+
+## Uma experiência de gestão e inovação
+
+- **Gestão empresarial:** contrate, organize e desenvolva sua equipe.
+- **Pesquisa e tecnologia:** avance em pesquisas, desenvolva componentes e invista em inovação.
+- **Desenvolvimento de produtos:** projete dispositivos e prepare-os para chegar ao mercado.
+- **Estratégia comercial:** estabeleça preços, planeje campanhas e construa a reputação da sua marca.
+- **Mercado competitivo:** acompanhe vendas, avaliações, concorrentes e a resposta dos consumidores.
+- **Crescimento sustentável:** administre recursos e tome decisões que fortaleçam sua empresa a longo prazo.
+
+## Profundidade estratégica, pensada para dispositivos móveis
+
+Inspirado nos simuladores empresariais de PC, Device Empire adapta sistemas de gestão e desenvolvimento tecnológico a uma experiência mobile, com interface orientada ao toque e ferramentas de automação para simplificar tarefas recorrentes.
+
+Cada escolha tem consequências: investir em pesquisa, ajustar preços, desenvolver um novo produto ou fortalecer a marca pode mudar o rumo da sua empresa.
+
+**Seu desafio é transformar uma empresa de tecnologia em uma referência no mercado.**
+
+---
 
 ## Estado atual (v0.19)
+
 Loop jogável completo: **Equipe → Pesquisa → Produto → Testes → Lançamento → Avaliações → Vendas → Mercado**,
 com marketing, feedback de clientes e equipe, chips próprios, SO próprio e **lealdade à marca** (fãs compram no dia 1).
 Veja [docs/DESIGN.md](docs/DESIGN.md) para as regras, a arquitetura e o roteiro.
