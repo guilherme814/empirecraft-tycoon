@@ -7,7 +7,7 @@ const REQUIRED_DIRS := [
 	"infrastructure", "data", "assets", "assets/models", "assets/licenses", "tests/unit", "tools", "docs",
 ]
 ## Pastas do jogo original que não podem voltar nesta branch.
-const FORBIDDEN_PATHS := ["src", "scripts", "tools/empire_asset_forge", "assets/icons", "assets/building", "data/categories.json", "export_presets.cfg"]
+const FORBIDDEN_PATHS := ["src", "scripts", "tools/empire_asset_forge", "assets/icons", "assets/building", "data/categories.json"]
 
 static func run(t) -> void:
 	var v := Engine.get_version_info()

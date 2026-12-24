@@ -57,11 +57,11 @@ static func _chair(b: MeshBuilder) -> void:
 		b.cylinder("plastic_black", e + Vector3(0, -0.015, 0), 0.026, 0.026, 0.05, 8)
 	b.cylinder("steel", Vector3(0, 0.28, 0), 0.026, 0.026, 0.3, 8)
 	b.cylinder("plastic_black", Vector3(0, 0.44, 0), 0.07, 0.05, 0.05, 10)
-	b.ellipsoid("fabric:23272E", Vector3(0, 0.49, 0.0), Vector3(0.27, 0.055, 0.26), 5, 12)
+	b.ellipsoid("fabric:434A57", Vector3(0, 0.49, 0.0), Vector3(0.27, 0.055, 0.26), 5, 12)
 	var back := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-10.0)), Vector3(0, 0.83, -0.24))
-	b.ellipsoid("fabric:23272E", Vector3.ZERO, Vector3(0.24, 0.30, 0.04), 6, 12, back)
+	b.ellipsoid("fabric:434A57", Vector3.ZERO, Vector3(0.24, 0.30, 0.04), 6, 12, back)
 	b.box("plastic_black", Vector3(0, 0.62, -0.22), Vector3(0.05, 0.16, 0.04), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-10.0)), Vector3.ZERO))
-	b.ellipsoid("fabric:23272E", Vector3(0, 1.17, -0.30), Vector3(0.11, 0.07, 0.04), 4, 8)
+	b.ellipsoid("fabric:434A57", Vector3(0, 1.17, -0.30), Vector3(0.11, 0.07, 0.04), 4, 8)
 	for sx in [-1, 1]:
 		b.box("plastic_black", Vector3(sx * 0.28, 0.58, -0.02), Vector3(0.025, 0.2, 0.025))
 		b.box("plastic_black", Vector3(sx * 0.28, 0.69, 0.02), Vector3(0.06, 0.025, 0.26))
@@ -147,12 +147,12 @@ static func _reception_desk(b: MeshBuilder) -> void:
 	b.box("marble", Vector3(2.5, 0.55, -0.1), Vector3(0.1, 1.0, 1.0))
 
 static func _logo_wall(b: MeshBuilder) -> void:
-	b.box("marble", Vector3(0, 2.0, 0), Vector3(8.0, 4.0, 0.2))
+	b.box("marble", Vector3(0, 2.0, 0), Vector3(6.0, 4.0, 0.2))
 	for sx in [-1, 1]:
-		b.box("wood_slat", Vector3(sx * 5.5, 2.0, 0.05), Vector3(3.0, 4.0, 0.3))
-	b.box("aluminum_dark", Vector3(0, 0.06, 0.12), Vector3(14.0, 0.12, 0.35))
-	b.box("emit_warm", Vector3(0, 3.96, 0.11), Vector3(8.0, 0.03, 0.03))
-	b.box("emit_warm", Vector3(0, 0.15, 0.11), Vector3(8.0, 0.03, 0.03))
+		b.box("wood_slat", Vector3(sx * 4.5, 2.0, 0.05), Vector3(3.0, 4.0, 0.3))
+	b.box("aluminum_dark", Vector3(0, 0.06, 0.12), Vector3(12.0, 0.12, 0.35))
+	b.box("emit_warm", Vector3(0, 3.96, 0.11), Vector3(6.0, 0.03, 0.03))
+	b.box("emit_warm", Vector3(0, 0.15, 0.11), Vector3(6.0, 0.03, 0.03))
 	var hx := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)), Vector3(0, 2.25, 0.13))
 	b.cylinder("emit_warm", Vector3.ZERO, 0.72, 0.72, 0.01, 6, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(30.0)), Vector3(0, 2.25, 0.105)))
 	b.cylinder("gold", Vector3.ZERO, 0.6, 0.6, 0.05, 6, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(30.0)), Vector3(0, 2.25, 0.13)))
@@ -239,18 +239,22 @@ static func _planter(b: MeshBuilder, len: float) -> void:
 static func _tree(b: MeshBuilder, v: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 900 + v
-	var h := 3.2 + rng.randf() * 0.8
-	b.limb("bark", Vector3(0, 0, 0), Vector3(0.1, h * 0.5, 0.05), 0.15, 0.1, 8)
-	b.limb("bark", Vector3(0.1, h * 0.5, 0.05), Vector3(0.0, h, 0.0), 0.1, 0.05, 8)
-	var keys := ["foliage", "foliage_light", "foliage_dark"]
-	for i in 15:
+	var h := 3.0 + rng.randf() * 0.8
+	b.limb("bark", Vector3(0, 0, 0), Vector3(0.12, h * 0.5, 0.05), 0.14, 0.09, 8)
+	b.limb("bark", Vector3(0.12, h * 0.5, 0.05), Vector3(0.0, h, 0.0), 0.09, 0.04, 8)
+	var keys := ["foliage_dark", "foliage", "foliage_light"]
+	var cy := h + 0.7
+	for i in 30:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.2, 1.5)
-		var py := h * 0.75 + rng.randf_range(-0.4, 1.9)
-		var c := Vector3(cos(a) * r, py, sin(a) * r)
-		b.limb("bark", Vector3(0, h * 0.8, 0), c * 0.8 + Vector3(0, -0.1, 0), 0.04, 0.02, 5)
-		var rad := rng.randf_range(0.7, 1.15)
-		b.ellipsoid(keys[i % 3], c, Vector3(rad, rad * 0.8, rad), 5, 9)
+		var u := rng.randf()
+		var r := sqrt(u) * 1.9
+		var ry := rng.randf_range(-1.0, 1.25)
+		var c := Vector3(cos(a) * r, cy + ry * (1.0 - r / 2.6), sin(a) * r)
+		if i < 9:
+			b.limb("bark", Vector3(0, h * 0.85, 0), c * 0.75 + Vector3(0, -0.15, 0), 0.04, 0.015, 5)
+		var rad := rng.randf_range(0.5, 0.9)
+		var k := clampi(int((ry + 1.0) / 2.25 * 3.0 + rng.randf() * 0.8), 0, 2)
+		b.ellipsoid(keys[k], c, Vector3(rad, rad * 0.78, rad), 5, 9)
 
 static func _bollard(b: MeshBuilder) -> void:
 	b.cylinder("aluminum_dark", Vector3(0, 0.45, 0), 0.07, 0.07, 0.9, 10)

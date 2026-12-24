@@ -12,7 +12,12 @@
       "date_added": "2026-12-23",
       "commercial_use": true,
       "redistribution": true,
-      "paths": ["world/kit", "world/characters", "world/camera", "scenes/demo"]
+      "paths": [
+        "world/kit",
+        "world/characters",
+        "world/camera",
+        "scenes/demo"
+      ]
     },
     {
       "id": "proc_humans",
@@ -24,7 +29,23 @@
       "date_added": "2026-12-23",
       "commercial_use": true,
       "redistribution": true,
-      "paths": ["world/characters"]
+      "paths": [
+        "world/characters"
+      ]
+    },
+    {
+      "id": "brand_icon",
+      "kind": "image",
+      "description": "Ícone do aplicativo (hexágono dourado com cubo) desenhado por script.",
+      "author": "Projeto EmpireCraft (gerado por código)",
+      "source_url": null,
+      "license": "Original",
+      "date_added": "2026-12-24",
+      "commercial_use": true,
+      "redistribution": true,
+      "paths": [
+        "assets/branding"
+      ]
     }
   ]
 }

@@ -77,7 +77,7 @@ static func _make(key: String) -> StandardMaterial3D:
 		"floor_lobby":
 			return _textured("porcelain", 1.2, Color.WHITE, 0.26, 0.0, 0.25)
 		"floor_office":
-			return _textured("carpet", 0.6, Color.WHITE, 0.96, 0.0, 0.7)
+			return _textured("carpet", 0.6, Color(1.0, 0.95, 0.9), 0.96, 0.0, 0.7)
 		"wood_slat":
 			return _textured("slat", 0.24, Color.WHITE, 0.55, 0.0, 0.7)
 		"wood_warm":
@@ -85,7 +85,7 @@ static func _make(key: String) -> StandardMaterial3D:
 		"wood_dark":
 			return _textured("grain", 1.0, Color(0.42, 0.34, 0.30), 0.5, 0.0, 0.4)
 		"marble":
-			return _textured("marble", 2.0, Color.WHITE, 0.14, 0.0, 0.15)
+			return _textured("marble", 3.0, Color.WHITE, 0.14, 0.0, 0.15)
 		"granite":
 			return _textured("granite", 1.0, Color.WHITE, 0.38, 0.0, 0.5)
 		"concrete":
@@ -230,26 +230,26 @@ static func _paint(kind: String, x: int, y: int, S: int, a: float, b: float, c: 
 	var ridge := 1.0 - absf(2.0 * c - 1.0)
 	match kind:
 		"paving":
-			var v := 0.72 + (b - 0.5) * 0.10 + (a - 0.5) * 0.10
+			var v := 0.55 + (b - 0.5) * 0.10 + (a - 0.5) * 0.10
 			var h := 0.7 + b * 0.1
 			if edge < 2:
 				v = 0.36
 				h = 0.1
 			return Vector4(v * 0.97, v * 0.99, v, h)
 		"porcelain":
-			var vein := pow(ridge, 14.0) * 0.18
+			var vein := pow(ridge, 22.0) * 0.07
 			var v2 := 0.9 + (a - 0.5) * 0.14 - vein
 			var h2 := 0.8
 			var col := Vector3(0.80, 0.76, 0.70) * v2
 			if edge < 1:
-				col *= 0.7
+				col *= 0.86
 				h2 = 0.3
 			return Vector4(col.x, col.y, col.z, h2)
 		"carpet":
 			var v3 := 0.82 + b * 0.3 + (a - 0.5) * 0.1
 			if edge < 1:
 				v3 *= 0.8
-			return Vector4(0.30 * v3, 0.36 * v3, 0.45 * v3, 0.4 + b * 0.5)
+			return Vector4(0.40 * v3, 0.41 * v3, 0.43 * v3, 0.4 + b * 0.5)
 		"slat":
 			var sw := S / 4
 			var sx := x % sw
@@ -269,7 +269,7 @@ static func _paint(kind: String, x: int, y: int, S: int, a: float, b: float, c: 
 				c2 *= 0.55
 			return Vector4(c2.x, c2.y, c2.z, 0.4 + gg * 0.4)
 		"marble":
-			var vein2 := smoothstep(0.80, 1.0, ridge) * 0.5 + smoothstep(0.55, 0.95, 1.0 - absf(2.0 * a - 1.0)) * 0.12
+			var vein2 := smoothstep(0.84, 1.0, ridge) * 0.26 + smoothstep(0.55, 0.95, 1.0 - absf(2.0 * a - 1.0)) * 0.05
 			var v4 := 0.9 + (b - 0.5) * 0.05
 			return Vector4(v4 * 0.97 - vein2 * 0.45, v4 * 0.95 - vein2 * 0.45, v4 * 0.91 - vein2 * 0.40, 0.7 + vein2 * 0.2)
 		"granite":

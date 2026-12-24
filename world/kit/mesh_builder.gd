@@ -140,6 +140,20 @@ func limb(key: String, p0: Vector3, p1: Vector3, r0: float, r1: float, seg: int 
 	var bs := Basis(ax, up, ax.cross(up).normalized())
 	cylinder(key, Vector3.ZERO, r1, r0, l, seg, Transform3D(bs, (p0 + p1) * 0.5), caps)
 
+## Anexa a geometria de outra malha (as superfícies são identificadas pelo nome = chave de material).
+func append_mesh(mesh: ArrayMesh, xf: Transform3D) -> void:
+	for i in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(i)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var s := _slot(mesh.surface_get_name(i))
+		for j in v.size():
+			s.v.append(xf * v[j])
+			s.n.append((xf.basis * n[j]).normalized())
+			s.uv.append(uv[j])
+			s.b.append(bone)
+
 func is_empty() -> bool:
 	return _d.is_empty()
 

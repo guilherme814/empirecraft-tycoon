@@ -1,4 +1,4 @@
-name: Fundação (testes)
+name: Remake (testes e APK da demonstração)
 
 on:
   push:
@@ -8,14 +8,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test:
-    name: Importar projeto e rodar testes
+    name: Importar projeto, validar licenças e rodar testes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Registro de licenças de assets
+        run: python3 -I tools/assets/validate_registry.py
 
       - name: Baixar a Godot fixada em project/GODOT_VERSION
         run: |
@@ -39,3 +42,93 @@ jobs:
         run: |
           "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
           grep -q "ALL TESTS PASSED" test.log
+
+      - name: Fumaça da demonstração (abre a cena principal sem erros)
+        run: |
+          "$GODOT_BIN" --headless --path . --quit-after 240 2>&1 | tee smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error" smoke.log; then
+            echo "::error::Erro ao abrir a demonstração"
+            exit 1
+          fi
+
+  android:
+    name: APK Android (demonstração)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;34.0.0 build-tools;35.0.1 platforms;android-34 platforms;android-35"
+
+      - name: Baixar Godot e templates de exportação
+        run: |
+          V="$(tr -d '[:space:]' < project/GODOT_VERSION)"
+          N="${V%-stable}"
+          mkdir -p godot && cd godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q Godot_v*_linux.x86_64.zip
+          chmod +x Godot_v*_linux.x86_64
+          echo "GODOT_BIN=$PWD/Godot_v${V}_linux.x86_64" >> "$GITHUB_ENV"
+          wget -q "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates/${N}.stable
+          unzip -q Godot_v*_export_templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${N}.stable/
+
+      - name: Aceitar licenças do SDK
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.1" "platform-tools" >/dev/null
+
+      - name: Configurar Godot para Android (keystore de debug gerada na hora)
+        run: |
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-4.8.tres; do
+          cat > ~/.config/godot/$f <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          SETTINGS
+          done
+          keytool -genkey -v -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey \
+            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+
+      - name: Importar projeto
+        run: |
+          "$GODOT_BIN" --headless --editor --quit-after 300 || true
+          "$GODOT_BIN" --headless --editor --quit
+
+      - name: Exportar APK
+        run: |
+          mkdir -p build
+          "$GODOT_BIN" --headless --export-debug "Android" build/EmpireCraftRemake.apk 2>&1 | tee export.log
+          test -s build/EmpireCraftRemake.apk || { echo "::error::APK não foi gerado"; exit 1; }
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmpireCraftRemake-apk
+          path: build/EmpireCraftRemake.apk
+
+      - name: Publicar na página de Releases (tag remake-demo)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete remake-demo --cleanup-tag -y || true
+          gh release create remake-demo build/EmpireCraftRemake.apk \
+            --target "$GITHUB_SHA" --prerelease --title "Remake: demonstração visual" \
+            --notes "APK de debug da branch ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. Não substitui o jogo original."
