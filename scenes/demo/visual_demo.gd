@@ -7,6 +7,7 @@ var level: int = QualityProfile.default_level()
 var prof: Dictionary = {}
 var building: Building
 var humans: Array[Human] = []
+var fill: DirectionalLight3D
 var cam: OrbitCamera
 var overlay: DemoOverlay
 var sun: DirectionalLight3D
@@ -77,6 +78,15 @@ func _environment() -> void:
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	_world.add_child(sun)
+	# luz de preenchimento só para personagens (camada 2): pessoas continuam legíveis à noite
+	# sem clarear o cenário inteiro nem gastar sombra.
+	fill = DirectionalLight3D.new()
+	fill.name = "Preenchimento_Personagens"
+	fill.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-150.0), 0.0)
+	fill.light_cull_mask = 2
+	fill.shadow_enabled = false
+	fill.light_color = Color(0.82, 0.88, 1.0)
+	_world.add_child(fill)
 
 func apply_profile() -> void:
 	sun.shadow_enabled = bool(prof.sun_shadow)
@@ -192,7 +202,8 @@ func _apply_time(n: float) -> void:
 	sky_mat.ground_bottom_color = Color(0.25, 0.3, 0.32).lerp(Color(0.02, 0.03, 0.05), n)
 	sun.light_energy = lerpf(1.3, 0.12, n)
 	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(0.55, 0.65, 1.0), n)
-	env.ambient_light_energy = lerpf(1.0, 0.35, n)
+	env.ambient_light_energy = lerpf(1.0, 0.55, n)
+	fill.light_energy = lerpf(0.18, 0.75, n)
 	env.fog_light_color = Color(0.75, 0.84, 0.95).lerp(Color(0.05, 0.08, 0.16), n)
 	env.glow_intensity = lerpf(0.5, 1.0, n)
 	Mats.set_emissive_scale(lerpf(1.0, 1.7, n))
@@ -211,7 +222,26 @@ func cycle_quality() -> void:
 	await get_tree().process_frame
 	_build_world()
 
+var _t_lod: float = 0.0
+
+## LOD de comportamento: só anima quem está no quadro e perto o bastante.
+func _update_human_lod() -> void:
+	if cam == null:
+		return
+	var camera: Camera3D = cam.get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var rng: float = float(prof.human_anim_range)
+	for h in humans:
+		var p := h.global_position + Vector3(0, 1.0, 0)
+		var near := camera.global_position.distance_to(p) < rng
+		h.set_animating(near and camera.is_position_in_frustum(p))
+
 func _process(delta: float) -> void:
+	_t_lod += delta
+	if _t_lod > 0.3:
+		_t_lod = 0.0
+		_update_human_lod()
 	if absf(night - _night_target) > 0.001:
 		_apply_time(move_toward(night, _night_target, delta * 0.8))
 	if overlay and _diag_on:
@@ -227,7 +257,14 @@ func diagnostics() -> String:
 	var prim := Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	var vm := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
-	return "FPS %d\nChamadas de desenho %d\nObjetos %d\nTriângulos %s\nMemória %.0f MB · Vídeo %.0f MB\nPerfil: %s" % [fps, dc, obj, _fmt(int(prim)), mem, vm, prof.name]
+	return "FPS %d\nAnimados %d/%d\nChamadas de desenho %d\nObjetos %d\nTriângulos %s\nMemória %.0f MB · Vídeo %.0f MB\nPerfil: %s" % [fps, _animating_count(), humans.size(), dc, obj, _fmt(int(prim)), mem, vm, prof.name]
+
+func _animating_count() -> int:
+	var n := 0
+	for h in humans:
+		if h.animating:
+			n += 1
+	return n
 
 static func _fmt(n: int) -> String:
 	if n >= 1000:

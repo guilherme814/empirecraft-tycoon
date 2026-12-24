@@ -72,8 +72,18 @@ func _mesh(hi: bool, skin_res: Skin) -> MeshInstance3D:
 	mi.skin = skin_res
 	skeleton.add_child(mi)
 	mi.skeleton = NodePath("..")
+	mi.layers = 3   # camada 1 (mundo) + camada 2 (luz de preenchimento só dos personagens)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if hi else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+## Liga/desliga a animação (LOD de comportamento): fora da câmera ou longe, o esqueleto não é atualizado.
+## A posição (rota) continua avançando, então a rotina do funcionário não "congela".
+var animating: bool = true
+func set_animating(on: bool) -> void:
+	if on == animating or anim == null:
+		return
+	animating = on
+	anim.speed_scale = 1.0 if on else 0.0
 
 func triangle_counts() -> Vector2i:
 	var n := Vector2i.ZERO

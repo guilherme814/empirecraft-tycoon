@@ -9,11 +9,15 @@ Regras:
 - caminhos citados nas entradas precisam existir.
 Uso: python3 -I tools/assets/validate_registry.py
 """
+import hashlib
 import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+import importlib.util
+import os
+
+ROOT = pathlib.Path(os.environ.get("EAF_ROOT", pathlib.Path(__file__).resolve().parents[2]))
 BLOCKED = ("NC", "ND", "SA", "GPL")
 ALLOWED = {"Original", "CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "BSD-3-Clause", "Zlib"}
 REQUIRED = ["id", "kind", "description", "author", "license", "date_added", "commercial_use", "redistribution", "paths"]
@@ -54,10 +58,27 @@ def main() -> int:
             if not pp.exists():
                 errors.append(f"{eid}: caminho inexistente: {p}")
             covered.append(pp)
+        # integridade: arquivo de terceiros alterado depois do registro reprova até nova revisão
+        for rel, want in (e.get("sha256") or {}).items():
+            fp = ROOT / rel
+            if fp.is_file() and hashlib.sha256(fp.read_bytes()).hexdigest() != want:
+                errors.append(f"{eid}: SHA-256 diferente do registrado: {rel} (revisar e registrar de novo)")
+        if lic != "Original" and not e.get("sha256"):
+            errors.append(f"{eid}: asset de terceiros precisa de sha256 (use tools/assets/intake.py)")
     for f in (ROOT / "assets").rglob("*"):
         if f.is_file() and f.suffix.lower() in ASSET_EXT:
             if not any(f == c or c in f.parents for c in covered):
                 errors.append(f"arquivo sem registro de licença: {f.relative_to(ROOT)}")
+    # o CSV (formato do plano) precisa refletir o JSON
+    spec = importlib.util.spec_from_file_location("eaf_intake", pathlib.Path(__file__).with_name("intake.py"))
+    intake = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(intake)
+    csv_path = ROOT / "assets/licenses/registry.csv"
+    old = csv_path.read_text(encoding="utf-8") if csv_path.exists() else ""
+    intake.export_csv(ROOT)
+    new = csv_path.read_text(encoding="utf-8")
+    if old != new:
+        errors.append("registry.csv estava desatualizado (foi regenerado; faça commit)")
     if errors:
         print("REGISTRO DE LICENÇAS: FALHOU")
         for er in errors:

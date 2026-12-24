@@ -61,4 +61,13 @@ static func run(t) -> void:
 	t.ok(tc.x < 9000, "humano alto < 9000 triângulos (%d)" % tc.x)
 	var walk := h.anim.get_animation("walk")
 	t.ok(walk.loop_mode == Animation.LOOP_LINEAR and absf(walk.length - 1.1) < 0.01, "caminhada em laço")
+	# LOD de comportamento: pausa e retoma a animação sem perder o estado
+	t.ok(h.animating and h.anim.speed_scale == 1.0, "humano nasce animando")
+	h.set_animating(false)
+	t.ok(not h.animating and h.anim.speed_scale == 0.0, "animação pausada fora da câmera")
+	h.set_animating(true)
+	t.ok(h.animating and h.anim.speed_scale == 1.0, "animação retomada")
+	for lv in 3:
+		t.ok(QualityProfile.settings(lv).has("human_anim_range"), "perfil %d tem alcance de animação" % lv)
+	t.ok(float(QualityProfile.settings(0).human_anim_range) < float(QualityProfile.settings(2).human_anim_range), "Eco anima menos gente que Alto")
 	h.free()

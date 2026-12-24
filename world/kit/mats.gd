@@ -52,7 +52,12 @@ static func _make(key: String) -> StandardMaterial3D:
 		"fabric":
 			return _textured("weave", 0.12, _hex(p[1]), 0.95, 0.0, 0.8)
 		"cloth":
-			return _textured("weave", 0.05, _hex(p[1]), 0.85, 0.0, 0.5)
+			# brilho de borda suave: roupas escuras não somem à noite (preenchimento independente das luzes)
+			var cl := _textured("weave", 0.05, _hex(p[1]), 0.85, 0.0, 0.5)
+			cl.rim_enabled = true
+			cl.rim = 0.30
+			cl.rim_tint = 0.4
+			return cl
 		"leather":
 			return _textured("leather", 0.3, _hex(p[1]), 0.45, 0.0, 0.5)
 		"skin":

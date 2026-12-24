@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b7jhpygg7djkt"
+
+[deps]
+
+files=["res://assets/licenses/registry.nome.translation", "res://assets/licenses/registry.autor.translation", "res://assets/licenses/registry.licenca.translation", "res://assets/licenses/registry.data.translation", "res://assets/licenses/registry.arquivos.translation"]
+
+source_file="res://assets/licenses/registry.csv"
+dest_files=["res://assets/licenses/registry.nome.translation", "res://assets/licenses/registry.autor.translation", "res://assets/licenses/registry.licenca.translation", "res://assets/licenses/registry.data.translation", "res://assets/licenses/registry.arquivos.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
