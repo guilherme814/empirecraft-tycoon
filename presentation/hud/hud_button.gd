@@ -1,0 +1,122 @@
+class_name HudButton
+extends Control
+## Botão da HUD com estados normal / hover / pressionado / ativo (verde) / desativado.
+## Desenhado por código (ícone vetorial + texto). Área de toque mínima garantida por `custom_minimum_size`.
+
+signal pressed()
+
+enum Layout { ICON, ICON_LABEL_BELOW, ICON_LABEL_RIGHT, TEXT }
+
+var kind: String = ""
+var caption: String = ""
+var layout: int = Layout.ICON
+var active: bool = false : set = set_active
+var disabled: bool = false : set = set_disabled
+var radius: int = 16
+var font_size: int = HudTheme.FS_SMALL
+var icon_color: Color = HudTheme.TEXT
+var outlined: bool = false
+var badge: int = 0 : set = set_badge
+var _hover: bool = false
+var _down: bool = false
+var _tween: Tween
+
+static func make(k: String, cap: String, lay: int, min_size: Vector2) -> HudButton:
+	var b := HudButton.new()
+	b.kind = k
+	b.caption = cap
+	b.layout = lay
+	b.custom_minimum_size = min_size
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.tooltip_text = cap
+	return b
+
+func _ready() -> void:
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		queue_redraw())
+	mouse_exited.connect(func() -> void:
+		_hover = false
+		_down = false
+		queue_redraw())
+
+func set_active(v: bool) -> void:
+	if active == v:
+		return
+	active = v
+	queue_redraw()
+
+func set_disabled(v: bool) -> void:
+	disabled = v
+	queue_redraw()
+
+func set_badge(v: int) -> void:
+	badge = v
+	queue_redraw()
+
+func _gui_input(e: InputEvent) -> void:
+	if disabled:
+		return
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := e as InputEventMouseButton
+		if mb.pressed:
+			_down = true
+			queue_redraw()
+			accept_event()
+		elif _down:
+			_down = false
+			queue_redraw()
+			if Rect2(Vector2.ZERO, size).has_point(mb.position):
+				_bump()
+				pressed.emit()
+			accept_event()
+
+## Resposta discreta ao toque (sem animação contínua).
+func _bump() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	pivot_offset = size * 0.5
+	scale = Vector2(0.93, 0.93)
+	_tween = create_tween()
+	_tween.tween_property(self, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	if outlined and not active:
+		draw_style_box(HudTheme.chip(radius), r)
+	if active:
+		draw_style_box(HudTheme.active_box(radius), r)
+	elif _down:
+		draw_style_box(HudTheme.pressed_box(radius), r)
+	elif _hover:
+		draw_style_box(HudTheme.hover_box(radius), r)
+	var col := icon_color
+	if disabled:
+		col = Color(col.r, col.g, col.b, 0.35)
+	var font := get_theme_default_font()
+	match layout:
+		Layout.ICON:
+			var s := minf(size.x, size.y) * 0.46
+			HudIcon.paint(self, kind, Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), col)
+		Layout.ICON_LABEL_BELOW:
+			var s2 := minf(size.x, size.y) * 0.42
+			var top := size.y * 0.10
+			HudIcon.paint(self, kind, Rect2(Vector2((size.x - s2) * 0.5, top), Vector2(s2, s2)), col)
+			var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+			draw_string(font, Vector2((size.x - minf(ts.x, size.x - 4.0)) * 0.5, size.y - size.y * 0.14), caption,
+				HORIZONTAL_ALIGNMENT_LEFT, size.x - 4.0, font_size, col)
+		Layout.ICON_LABEL_RIGHT:
+			var s3 := minf(size.y * 0.52, 30.0)
+			HudIcon.paint(self, kind, Rect2(Vector2(size.y * 0.24, (size.y - s3) * 0.5), Vector2(s3, s3)), col)
+			draw_string(font, Vector2(size.y * 0.24 + s3 + 12.0, size.y * 0.5 + font_size * 0.36), caption,
+				HORIZONTAL_ALIGNMENT_LEFT, size.x - s3 - size.y * 0.5 - 8.0, font_size, col)
+		Layout.TEXT:
+			var ts2 := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+			draw_string(font, Vector2((size.x - ts2.x) * 0.5, (size.y + font_size * 0.72) * 0.5), caption,
+				HORIZONTAL_ALIGNMENT_LEFT, size.x, font_size, col)
+	if badge > 0:
+		var c := Vector2(size.x - 12.0, 12.0)
+		draw_circle(c, 10.0, Color(0.95, 0.25, 0.25))
+		var t := str(mini(badge, 9))
+		draw_string(font, c + Vector2(-4.0, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)

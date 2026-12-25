@@ -2,3 +2,4 @@ asset_id,nome,autor,fonte_url,licenca,data,arquivo_licenca,arquivos,sha256,uso_n
 proc_world_kit,"Kit de mundo procedural: materiais PBR, mobiliário, fachada, recepção, escritório aberto, plantas, iluminação (world/kit/*.gd).",Projeto EmpireCraft (gerado por código),,Original,2026-12-23,,world/kit;world/characters;world/camera;scenes/demo,,
 proc_humans,Funcionários humanos semi-realistas gerados por código (malha com esqueleto e animações).,Projeto EmpireCraft (gerado por código),,Original,2026-12-23,,world/characters,,
 brand_icon,Ícone do aplicativo (hexágono dourado com cubo) desenhado por script.,Projeto EmpireCraft (gerado por código),,Original,2026-12-24,,assets/branding,,
+ui_sede_miniatura,Miniatura da sede (captura da própria cena procedural) usada no painel Sede Principal.,Projeto EmpireCraft (gerado por código),,Original,2026-12-24,,assets/ui/sede_miniatura.png,,

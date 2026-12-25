@@ -1,0 +1,109 @@
+class_name CompanyState
+extends RefCounted
+## Estado da empresa para a interface e para a simulação futura (domínio puro: sem Node, cena, arquivo ou autoload).
+## A HUD só LÊ daqui. Valores que ainda não têm sistema por trás (ações, pesquisas) ficam vazios, nunca inventados.
+
+signal changed()
+signal notification_added(n: Dictionary)
+
+const MONTHS_PT := ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+const SPEEDS := [1, 2, 3]
+
+var company_name: String = "EmpireCraft Tycoon"
+var start_year: int = 2027
+var start_month: int = 1
+var start_day: int = 1
+var day_index: int = 0            # dias desde a fundação (0 = primeiro dia)
+var paused: bool = false
+var speed: int = 1
+var money: int = 0                # dólares inteiros
+var daily_delta: int = 0          # variação média por dia (0 até existir economia)
+var hq_level: int = 1
+var employees: Array[Dictionary] = []   # {id, name, role}
+var stock_price: float = -1.0     # < 0 = sem cotação (mercado de ações ainda não existe)
+var stock_change_pct: float = 0.0
+var research_active: Dictionary = {}    # {} = nenhuma; senão {name, progress 0..1}
+var research_count: int = 0
+var research_queue: Array[Dictionary] = []
+var notifications: Array[Dictionary] = []   # {id, title, text, day, read}
+var _next_note: int = 1
+
+static func is_leap(y: int) -> bool:
+	return (y % 4 == 0 and y % 100 != 0) or y % 400 == 0
+
+static func days_in_month(y: int, m: int) -> int:
+	if m == 2:
+		return 29 if is_leap(y) else 28
+	return 30 if m in [4, 6, 9, 11] else 31
+
+## Data civil (ano, mês 1..12, dia) para um deslocamento em dias desde a data inicial.
+func civil_date(offset: int) -> Vector3i:
+	var y := start_year
+	var m := start_month
+	var d := start_day + offset
+	while d > days_in_month(y, m):
+		d -= days_in_month(y, m)
+		m += 1
+		if m > 12:
+			m = 1
+			y += 1
+	return Vector3i(y, m, d)
+
+func date_today() -> Vector3i:
+	return civil_date(day_index)
+
+func day_label() -> String:
+	return "Dia %d" % (day_index + 1)
+
+func month_label() -> String:
+	var dt := date_today()
+	return "%s, %d" % [MONTHS_PT[dt.y - 1], dt.x]
+
+func advance_day() -> void:
+	day_index += 1
+	money += daily_delta
+	changed.emit()
+
+func set_paused(p: bool) -> void:
+	if paused != p:
+		paused = p
+		changed.emit()
+
+func toggle_pause() -> void:
+	set_paused(not paused)
+
+func set_speed(s: int) -> void:
+	if not (s in SPEEDS):
+		return
+	paused = false
+	speed = s
+	changed.emit()
+
+func hire_existing(id: String, emp_name: String, role: String) -> void:
+	for e in employees:
+		if e.id == id:
+			return
+	employees.append({"id": id, "name": emp_name, "role": role})
+	changed.emit()
+
+func notify(title: String, text: String) -> void:
+	var n := {"id": _next_note, "title": title, "text": text, "day": day_index + 1, "read": false}
+	_next_note += 1
+	notifications.push_front(n)
+	notification_added.emit(n)
+	changed.emit()
+
+func unread_count() -> int:
+	var c := 0
+	for n in notifications:
+		if not n.read:
+			c += 1
+	return c
+
+func mark_all_read() -> void:
+	for n in notifications:
+		n.read = true
+	changed.emit()
+
+func employee_count() -> int:
+	return employees.size()

@@ -46,6 +46,20 @@
       "paths": [
         "assets/branding"
       ]
+    },
+    {
+      "id": "ui_sede_miniatura",
+      "kind": "image",
+      "description": "Miniatura da sede (captura da própria cena procedural) usada no painel Sede Principal.",
+      "author": "Projeto EmpireCraft (gerado por código)",
+      "source_url": null,
+      "license": "Original",
+      "date_added": "2026-12-24",
+      "commercial_use": true,
+      "redistribution": true,
+      "paths": [
+        "assets/ui/sede_miniatura.png"
+      ]
     }
   ]
 }

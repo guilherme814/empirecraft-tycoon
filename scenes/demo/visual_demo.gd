@@ -1,7 +1,7 @@
 class_name VisualDemo
 extends Node3D
 ## Demonstração visual executável: sede da empresa (fachada, recepção, escritório aberto) com 6 funcionários animados.
-## Camada de cena: monta o mundo 3D e liga a interface (DemoOverlay) por sinais.
+## Camada de cena: monta o mundo 3D, cria a sessão de jogo e liga a HUD (HudRoot) por sinais. Não contém regras de jogo.
 
 var level: int = QualityProfile.default_level()
 var prof: Dictionary = {}
@@ -9,7 +9,14 @@ var building: Building
 var humans: Array[Human] = []
 var fill: DirectionalLight3D
 var cam: OrbitCamera
-var overlay: DemoOverlay
+var hud: HudRoot
+var session: GameSession
+var _sel_kind: String = ""
+var _sel_target: Variant = null
+var _ring: MeshInstance3D
+var _press_pos: Vector2 = Vector2.ZERO
+var _press_t: int = 0
+var _press_ok: bool = false
 var sun: DirectionalLight3D
 var env: Environment
 var world_env: WorldEnvironment
@@ -23,12 +30,12 @@ var _t_diag: float = 0.0
 @export var headless_build_only: bool = false
 
 func _ready() -> void:
+	session = ScenarioLoader.load_session()
 	_build_world()
 	if headless_build_only:
 		return
 	_build_camera_and_ui()
 	cam.go_to("Fachada", 0.0)
-	overlay.set_active_preset("Fachada")
 
 func _build_world() -> void:
 	prof = QualityProfile.settings(level)
@@ -101,12 +108,12 @@ func apply_profile() -> void:
 func _spawn_humans() -> void:
 	var hi: float = prof.human_hi_range
 	var specs: Array[Dictionary] = [
-		{"name": "Ana_Recepcao", "female": true, "skin": "E8B796", "hair": "3B2314", "hair_style": "long", "jacket": "1E2A44", "top": "F2F2F0", "pants": "1E2A44", "height": 0.97},
-		{"name": "Carlos_Visitante", "skin": "C68E6B", "hair": "1C1410", "hair_style": "short", "beard": true, "jacket": "2B3B55", "top": "F4F4F2", "tie": "8C1D2B", "pants": "2B3B55", "briefcase": true, "height": 1.04},
-		{"name": "Marina_Gerente", "female": true, "skin": "8D5A3C", "hair": "120C0A", "hair_style": "bun", "top": "B9433A", "pants": "2C2F36", "tablet": true, "height": 1.0},
-		{"name": "Pedro_Dev", "skin": "F0C6A5", "hair": "7A4B22", "hair_style": "short", "glasses": true, "top": "DCE3EC", "rolled": true, "pants": "3A3F4B", "lanyard": true, "height": 1.02},
-		{"name": "Julia_Dev", "female": true, "skin": "E3AE8B", "hair": "A5622E", "hair_style": "long", "top": "5C7A5A", "pants": "262A31", "height": 0.98},
-		{"name": "Rafael_Dev", "skin": "6B4430", "hair": "0A0707", "hair_style": "short", "top": "3B3F46", "pants": "20242B", "glasses": false, "height": 1.0},
+		{"name": "Ana_Recepcao", "display": "Ana", "role": "Recepcionista", "female": true, "skin": "E8B796", "hair": "3B2314", "hair_style": "long", "jacket": "1E2A44", "top": "F2F2F0", "pants": "1E2A44", "height": 0.97},
+		{"name": "Carlos_Visitante", "display": "Carlos", "role": "Visitante", "employee": false, "skin": "C68E6B", "hair": "1C1410", "hair_style": "short", "beard": true, "jacket": "2B3B55", "top": "F4F4F2", "tie": "8C1D2B", "pants": "2B3B55", "briefcase": true, "height": 1.04},
+		{"name": "Marina_Gerente", "display": "Marina", "role": "Gerente", "female": true, "skin": "8D5A3C", "hair": "120C0A", "hair_style": "bun", "top": "B9433A", "pants": "2C2F36", "tablet": true, "height": 1.0},
+		{"name": "Pedro_Dev", "display": "Pedro", "role": "Desenvolvedor", "skin": "F0C6A5", "hair": "7A4B22", "hair_style": "short", "glasses": true, "top": "DCE3EC", "rolled": true, "pants": "3A3F4B", "lanyard": true, "height": 1.02},
+		{"name": "Julia_Dev", "display": "Julia", "role": "Desenvolvedora", "female": true, "skin": "E3AE8B", "hair": "A5622E", "hair_style": "long", "top": "5C7A5A", "pants": "262A31", "height": 0.98},
+		{"name": "Rafael_Dev", "display": "Rafael", "role": "Desenvolvedor", "skin": "6B4430", "hair": "0A0707", "hair_style": "short", "top": "3B3F46", "pants": "20242B", "glasses": false, "height": 1.0},
 	]
 	for s in specs:
 		var h := Human.new()
@@ -146,6 +153,27 @@ func _spawn_humans() -> void:
 	for h in humans:
 		if building.doors.size() > 0:
 			building.doors[0].targets.append(h)
+	_register_employees()
+
+## Os funcionários da sessão são os personagens que trabalham na sede (visitantes não contam).
+func _register_employees() -> void:
+	for h in humans:
+		if bool(h.spec.get("employee", true)):
+			session.state.hire_existing(String(h.spec.name), String(h.spec.get("display", h.name)), String(h.spec.get("role", "Funcionário")))
+	_publish_world_info()
+
+func _publish_world_info() -> void:
+	if hud == null:
+		return
+	var occupied := 0
+	for h in humans:
+		if h.current.begins_with("sit") and bool(h.spec.get("employee", true)) and h.position.y < 3.0:
+			occupied += 1
+	hud.set_world_info({
+		"seats_total": building.bench_seats.size(),
+		"seats_occupied": occupied,
+		"sectors": ["Recepção", "Escritório aberto", "Sala de reunião", "Showroom", "Pavimento superior"],
+	})
 
 func _build_camera_and_ui() -> void:
 	cam = OrbitCamera.new()
@@ -158,19 +186,24 @@ func _build_camera_and_ui() -> void:
 	}
 	add_child(cam)
 	cam.current = true
-	overlay = DemoOverlay.new()
-	add_child(overlay)
-	overlay.preset_requested.connect(_on_preset)
-	overlay.cutaway_requested.connect(cycle_cutaway)
-	overlay.time_requested.connect(toggle_time)
-	overlay.quality_requested.connect(cycle_quality)
-	overlay.diag_toggled.connect(func(on: bool) -> void: _diag_on = on)
-	await get_tree().process_frame
-	cam.block_rects = overlay.blocked_rects()
+	hud = HudRoot.new()
+	hud.name = "HUD"
+	add_child(hud)
+	hud.setup(session)
+	hud.preset_requested.connect(_on_preset)
+	hud.cutaway_requested.connect(cycle_cutaway)
+	hud.time_requested.connect(toggle_time)
+	hud.quality_requested.connect(cycle_quality)
+	hud.diag_toggled.connect(func(on: bool) -> void: _diag_on = on)
+	hud.selection_cleared.connect(_clear_ring)
+	cam.block_provider = hud.blocked_rects
+	_publish_world_info()
+	hud.settings.set_label("qualidade", "Qualidade: " + String(prof.name))
+	hud.settings.set_label("corte", "Corte: Fechado")
+	hud.settings.set_label("hora", "Dia")
 
 func _on_preset(name: String) -> void:
 	cam.go_to(name)
-	overlay.set_active_preset(name)
 	if name == "Aérea" and cut_state == 0:
 		set_cutaway(2)
 
@@ -184,13 +217,13 @@ func set_cutaway(s: int) -> void:
 func _apply_cut() -> void:
 	building.roof.visible = cut_state == 0
 	building.upper.visible = cut_state < 2
-	if overlay:
-		overlay.set_label("corte", ["Corte: Fechado", "Corte: Sem telhado", "Corte: Térreo aberto"][cut_state])
+	if hud:
+		hud.settings.set_label("corte", ["Corte: Fechado", "Corte: Sem telhado", "Corte: Térreo aberto"][cut_state])
 
 func toggle_time() -> void:
 	_night_target = 0.0 if _night_target > 0.5 else 1.0
-	if overlay:
-		overlay.set_label("hora", "Noite" if _night_target > 0.5 else "Dia")
+	if hud:
+		hud.settings.set_label("hora", "Noite" if _night_target > 0.5 else "Dia")
 
 func _apply_time(n: float) -> void:
 	night = n
@@ -212,8 +245,11 @@ func _apply_time(n: float) -> void:
 func cycle_quality() -> void:
 	level = (level + 1) % 3
 	prof = QualityProfile.settings(level)
-	if overlay:
-		overlay.set_label("qualidade", "Qualidade: " + String(prof.name))
+	if hud:
+		hud.settings.set_label("qualidade", "Qualidade: " + String(prof.name))
+	_clear_ring()
+	if hud:
+		hud.clear_selection()
 	# reconstrói o mundo com o novo perfil (texturas, luzes, árvores e alcances de detalhe mudam)
 	_world.queue_free()
 	humans.clear()
@@ -244,11 +280,13 @@ func _process(delta: float) -> void:
 		_update_human_lod()
 	if absf(night - _night_target) > 0.001:
 		_apply_time(move_toward(night, _night_target, delta * 0.8))
-	if overlay and _diag_on:
+	session.tick(delta)
+	_follow_ring()
+	if hud and _diag_on:
 		_t_diag += delta
 		if _t_diag > 0.4:
 			_t_diag = 0.0
-			overlay.set_diag_text(diagnostics())
+			hud.set_diag_text(diagnostics())
 
 func diagnostics() -> String:
 	var fps := Performance.get_monitor(Performance.TIME_FPS)
@@ -270,3 +308,128 @@ static func _fmt(n: int) -> String:
 	if n >= 1000:
 		return "%.1f mil" % (float(n) / 1000.0)
 	return str(n)
+
+# ------------------------------------------------------------------ seleção no mundo 3D (toque/clique curto)
+
+const ACTIVITY := {"idle": "Parado", "walk": "Caminhando", "talk": "Conversando", "sit_type": "Trabalhando", "sit_talk": "Em reunião"}
+const BUILDING_BOX := AABB(Vector3(-20.5, 0.0, -26.5), Vector3(41.0, 8.6, 27.5))
+
+func _unhandled_input(e: InputEvent) -> void:
+	if cam == null or hud == null:
+		return
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := e as InputEventMouseButton
+		if mb.pressed:
+			_press_pos = mb.position
+			_press_t = Time.get_ticks_msec()
+			_press_ok = true
+		elif _press_ok:
+			_press_ok = false
+			if mb.position.distance_to(_press_pos) < 14.0 and Time.get_ticks_msec() - _press_t < 450:
+				_pick(mb.position)
+	elif e is InputEventMouseMotion and _press_ok:
+		if (e as InputEventMouseMotion).position.distance_to(_press_pos) > 14.0:
+			_press_ok = false
+
+func sector_at(p: Vector3) -> String:
+	if p.y > 4.2:
+		return "Pavimento superior"
+	if p.z > 0.0 or p.x < -20.0 or p.x > 20.0:
+		return "Área externa"
+	if p.x >= 0.0:
+		return "Escritório aberto"
+	if p.x >= -7.5 and p.z <= -2.5 and p.z >= -11.5:
+		return "Sala de reunião"
+	if p.z < -15.0:
+		return "Showroom"
+	return "Recepção"
+
+func employee_info(h: Human) -> Dictionary:
+	return {
+		"name": String(h.spec.get("display", h.name)),
+		"role": String(h.spec.get("role", "Funcionário")),
+		"activity": String(ACTIVITY.get(h.current, "—")),
+		"place": sector_at(h.global_position),
+	}
+
+func _pick(pos: Vector2) -> void:
+	var best_kind := ""
+	var best: Variant = null
+	var best_d := 1e9
+	for h in humans:
+		var head := cam.unproject_position(h.global_position + Vector3(0, 1.6, 0))
+		var foot := cam.unproject_position(h.global_position)
+		if cam.is_position_behind(h.global_position + Vector3(0, 1.0, 0)):
+			continue
+		var rad := maxf(34.0, absf(foot.y - head.y) * 0.5)
+		var mid := (head + foot) * 0.5
+		var d := mid.distance_to(pos)
+		if d < rad and d - 20.0 < best_d:
+			best_d = d - 20.0
+			best_kind = "employee"
+			best = h
+	if best == null:
+		for sd in building.bench_seats:
+			var wp: Vector3 = sd.pos + Vector3(0, 0.85, 0)
+			if cam.is_position_behind(wp):
+				continue
+			var sp := cam.unproject_position(wp)
+			var d2 := sp.distance_to(pos)
+			var r2 := clampf(2400.0 / maxf(1.0, cam.global_position.distance_to(wp)), 26.0, 70.0)
+			if d2 < r2 and d2 < best_d:
+				best_d = d2
+				best_kind = "station"
+				best = sd
+	if best_kind == "employee":
+		var hh: Human = best
+		_set_ring(hh, hh.global_position)
+		hud.select_employee(employee_info(hh))
+		return
+	if best_kind == "station":
+		var seat: Dictionary = best
+		var occ := "Livre"
+		for h2 in humans:
+			if h2.current.begins_with("sit") and h2.global_position.distance_to(seat.pos) < 0.9 and bool(h2.spec.get("employee", true)):
+				occ = String(h2.spec.get("display", h2.name))
+		var idx := building.bench_seats.find(seat)
+		_set_ring(null, seat.pos)
+		hud.select_station({"title": "Estação %02d" % (idx + 1), "sector": sector_at(seat.pos), "occupant": occ})
+		return
+	var o := cam.project_ray_origin(pos)
+	var dn := cam.project_ray_normal(pos)
+	if BUILDING_BOX.intersects_ray(o, dn) != null:
+		_clear_ring()
+		hud.select_building()
+		return
+	_clear_ring()
+	hud.clear_selection()
+
+func _set_ring(follow: Variant, at: Vector3) -> void:
+	if _ring == null or not is_instance_valid(_ring):
+		_ring = MeshInstance3D.new()
+		_ring.name = "AnelSelecao"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.42
+		tm.outer_radius = 0.50
+		tm.rings = 24
+		tm.ring_segments = 6
+		_ring.mesh = tm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.3, 0.95, 0.9)
+		_ring.material_override = m
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ring.scale = Vector3(1, 0.25, 1)
+		_world.add_child(_ring)
+	_sel_target = follow
+	_ring.visible = true
+	_ring.global_position = at + Vector3(0, 0.05, 0)
+
+func _follow_ring() -> void:
+	if _ring != null and is_instance_valid(_ring) and _ring.visible and _sel_target is Human:
+		_ring.global_position = (_sel_target as Human).global_position + Vector3(0, 0.05, 0)
+
+func _clear_ring() -> void:
+	_sel_target = null
+	if _ring != null and is_instance_valid(_ring):
+		_ring.visible = false

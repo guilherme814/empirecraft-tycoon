@@ -9,6 +9,7 @@ var yaw := 0.4
 var pitch := deg_to_rad(15.0)
 var min_dist := 2.5
 var max_dist := 110.0
+var block_provider: Callable = Callable()   # devolve Array[Rect2] atual da HUD
 var block_rects: Array[Rect2] = []   # áreas da interface onde o toque não move a câmera
 var presets: Dictionary = {}
 var _tw: Tween
@@ -58,7 +59,10 @@ func _process(_dt: float) -> void:
 	_apply()
 
 func _blocked(pos: Vector2) -> bool:
-	for r in block_rects:
+	var rects: Array = block_rects
+	if block_provider.is_valid():
+		rects = block_provider.call()
+	for r in rects:
 		if r.has_point(pos):
 			return true
 	return false
