@@ -24,11 +24,10 @@ var root: Control
 var top: TopStatusBar
 var ctx: ContextPanel
 var right: RightInformationPanel
-var bottom: BottomDepartmentNavigation
+var rail: NavigationRail
 var dept_screen: DepartmentScreens
 var notif: NotificationCenter
 var settings: SettingsPanel
-var tab_left: HudButton
 var tab_right: HudButton
 var diag_panel: PanelContainer
 var diag_label: Label
@@ -59,10 +58,10 @@ func setup(s: GameSession) -> void:
 	right.name = "RightInformationPanel"
 	root.add_child(right)
 	right.build(410.0)
-	bottom = BottomDepartmentNavigation.new()
-	bottom.name = "BottomDepartmentNavigation"
-	root.add_child(bottom)
-	bottom.build()
+	rail = NavigationRail.new()
+	rail.name = "NavigationRail"
+	root.add_child(rail)
+	rail.build()
 	dept_screen = DepartmentScreens.new()
 	dept_screen.name = "DepartmentScreens"
 	root.add_child(dept_screen)
@@ -75,10 +74,8 @@ func setup(s: GameSession) -> void:
 	settings.name = "SettingsPanel"
 	root.add_child(settings)
 	settings.build()
-	tab_left = HudButton.make("chev_r", "Abrir painel", HudButton.Layout.ICON, Vector2(52, 52))
 	tab_right = HudButton.make("chev_l", "Abrir painel", HudButton.Layout.ICON, Vector2(52, 52))
-	for tb in [tab_left, tab_right]:
-		root.add_child(tb)
+	root.add_child(tab_right)
 	diag_panel = PanelContainer.new()
 	diag_panel.add_theme_stylebox_override("panel", HudTheme.chip(12))
 	diag_label = HudTheme.label("", HudTheme.FS_SMALL, HudTheme.MUTED)
@@ -105,12 +102,12 @@ func _wire() -> void:
 		_layout())
 	top.settings_pressed.connect(func() -> void:
 		notif.visible = false
-		if compact:
-			navstate.close()
+		if not settings.visible:
+			navstate.close()   # um painel por vez: abrir as configurações fecha o departamento (em qualquer tela)
 		settings.visible = not settings.visible
 		_layout())
 	top.chip_pressed.connect(func(id: String) -> void: open_department(id, CHIP_SECTION.get(id, 0)))
-	bottom.selected.connect(func(id: String) -> void: _select_dept(id))
+	rail.selected.connect(func(id: String) -> void: _select_dept(id))
 	notif.read_all.connect(session.cmd_mark_notifications_read)
 	ctx.selection_cleared.connect(clear_selection)
 	ctx.closed.connect(func() -> void: clear_selection())
@@ -122,11 +119,6 @@ func _wire() -> void:
 	dept_screen.close_requested.connect(func() -> void: navstate.close())
 	dept_screen.section_requested.connect(func(idx: int) -> void: navstate.open_section(idx))
 	navstate.changed.connect(_on_nav_changed)
-	tab_left.pressed.connect(func() -> void:
-		if navstate.dept == "":
-			navstate.open_dept("sede")
-		else:
-			navstate.open_dept(navstate.dept))
 	tab_right.pressed.connect(func() -> void:
 		right.visible = true
 		if compact:
@@ -181,9 +173,9 @@ func _refresh() -> void:
 		var d := DepartmentModel.dept(navstate.dept)
 		right.show_for(navstate.dept, String(d.get("label", "")), String(d.get("icon", "flask")), st, world)
 
-# ------------------------------------------------------------------ navegação (hierarquia única: barra inferior -> painel -> seções)
+# ------------------------------------------------------------------ navegação (hierarquia única: trilho lateral -> painel -> subcategorias -> conteúdo)
 
-## Toque na barra inferior: abre o departamento na última seção vista; tocar de novo no ativo fecha o painel.
+## Toque no trilho lateral: abre o departamento na última seção vista; tocar de novo no ativo fecha o painel.
 func _select_dept(id: String) -> void:
 	navstate.toggle_dept(id)
 
@@ -192,7 +184,7 @@ func open_department(id: String, idx: int) -> void:
 	navstate.jump(id, idx)
 
 func _on_nav_changed() -> void:
-	bottom.set_selected(navstate.dept if navstate.is_open else "")
+	rail.set_selected(navstate.dept if navstate.is_open else "")
 	if navstate.is_open:
 		settings.visible = false
 		notif.visible = false
@@ -263,35 +255,39 @@ func _layout() -> void:
 	top.set_compact(compact)
 	if compact and not was_compact:
 		_right_on = false
-	bottom.set_metrics(104.0 if compact else 140.0, 72.0 if compact else 88.0, HudTheme.FS_SMALL if compact else HudTheme.FS_BODY)
 	# exclusão mútua dos painéis laterais do lado direito (aviso > seleção > informação do departamento)
 	ctx.visible = _selection != "" and not notif.visible
 	right.visible = _right_on and navstate.is_open and _selection == "" and not notif.visible and not compact
 	# barra superior
 	_place(top, Vector2(0, 0), Vector2(1, 0), m + sf.x, m + sf.y, -(m + sf.z), m + sf.y + top_h)
 	var below := m + sf.y + top_h + 10.0
-	var bottom_h := bottom.get_combined_minimum_size().y
-	var dock_b := -(m + sf.w) - bottom_h - 12.0
-	var panel_w := 430.0 if compact else 520.0
+	var bottom_margin := m + sf.w
+	# nível 1: trilho vertical; a altura dos botões se ajusta à tela para caber sem rolagem
+	var rail_w := 92.0 if compact else 108.0
+	var gap := 3.0 if compact else 6.0
+	var avail := vp.y - below - bottom_margin
+	var btn_h := clampf((avail - 16.0 - 7.0 * gap) / 8.0, 56.0, 92.0)
+	rail.set_metrics(rail_w - 16.0, btn_h, gap, HudTheme.FS_SMALL if compact else HudTheme.FS_BODY)
+	var rail_x := m + sf.x
+	_place(rail, Vector2(0, 0), Vector2(0, 0), rail_x, below, rail_x + rail_w, below + NavigationRail.total_height(btn_h, gap))
+	# níveis 2 e 3: painel acoplado ao lado do trilho (o cenário continua visível e arrastável)
+	var panel_w := 600.0 if compact else 700.0
+	var panel_x := rail_x + rail_w + 10.0
+	dept_screen.set_metrics(200.0 if compact else 230.0, 54.0 if compact else 58.0)
+	_place(dept_screen, Vector2(0, 0), Vector2(0, 1), panel_x, below, panel_x + panel_w, -bottom_margin)
 	var right_w := 340.0 if compact else 410.0
 	right.custom_minimum_size.x = right_w
 	ctx.custom_minimum_size.x = right_w
-	# gaveta do departamento, acoplada à esquerda (o cenário continua visível e arrastável ao lado)
-	_place(dept_screen, Vector2(0, 0), Vector2(0, 1), m + sf.x, below, m + sf.x + panel_w, dock_b)
 	_place(ctx, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
 	_place(right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
-	_place(bottom, Vector2(0.5, 1), Vector2(0.5, 1), -300.0, -(m + sf.w) - 100.0, 300.0, -(m + sf.w))
-	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	# abas de borda para reabrir (nunca duas ao mesmo tempo sobre o mesmo painel)
-	tab_left.visible = not navstate.is_open and not settings.visible and not notif.visible
 	tab_right.visible = navstate.is_open and not right.visible and _selection == "" and not compact and not notif.visible
-	_place(tab_left, Vector2(0, 0), Vector2(0, 0), m + sf.x, below, m + sf.x + 52.0, below + 52.0)
 	_place(tab_right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 52.0, below, -(m + sf.z), below + 52.0)
 	# janelas centrais (somente configurações; os departamentos usam a gaveta)
-	var ch := minf(600.0, vp.y - top_h - 120.0 - 40.0)
-	var cy := (top_h - 70.0) * 0.5
-	_place(settings, Vector2(0.5, 0.5), Vector2(0.5, 0.5), -280.0, -ch * 0.5 + cy, 280.0, -ch * 0.5 + cy + 100.0)
+	var max_h := vp.y - below - bottom_margin
+	settings.fit(max_h)
+	var cx := (rail_x + rail_w) * 0.5   # centraliza no espaço à direita do trilho
+	_place(settings, Vector2(0.5, 0), Vector2(0.5, 0), -280.0 + cx, below, 280.0 + cx, below + 100.0)
 	_place(notif, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 430.0, below, -(m + sf.z), below + 100.0)
 	_place(diag_panel, Vector2(0, 1), Vector2(0, 1), m + sf.x, -(m + sf.w) - 150.0, m + sf.x + 330.0, -(m + sf.w))
 	for c in [ctx, right, settings, notif, diag_panel]:
@@ -314,7 +310,7 @@ func set_diag_text(t: String) -> void:
 ## Retângulos ocupados pela HUD (a câmera não deve reagir a toques dentro deles).
 func blocked_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c in [top, ctx, right, bottom, dept_screen, notif, settings, tab_left, tab_right, diag_panel]:
+	for c in [top, ctx, right, rail, dept_screen, notif, settings, tab_right, diag_panel]:
 		var ctl := c as Control
 		if ctl != null and ctl.visible:
 			out.append(ctl.get_global_rect())

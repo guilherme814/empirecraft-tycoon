@@ -12,6 +12,9 @@ signal closed()
 
 var dev_mode: bool = false
 var _dev_box: VBoxContainer
+var _scroll: ScrollContainer
+var _body: VBoxContainer
+var _max_h: float = 600.0
 var _diag_btn: HudButton
 var _diag_on: bool = false
 var b_quality: HudButton
@@ -21,11 +24,11 @@ var b_time: HudButton
 func build() -> void:
 	add_theme_stylebox_override("panel", HudTheme.panel(26, HudTheme.GLASS_DEEP))
 	custom_minimum_size = Vector2(560, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	add_child(v)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	add_child(outer)
 	var head := HBoxContainer.new()
-	v.add_child(head)
+	outer.add_child(head)
 	var t := HudTheme.label("Configurações", HudTheme.FS_BIG, HudTheme.TEXT)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
@@ -34,7 +37,17 @@ func build() -> void:
 		visible = false
 		closed.emit())
 	head.add_child(x)
-	v.add_child(HudTheme.separator())
+	outer.add_child(HudTheme.separator())
+	# o corpo rola na vertical e nunca passa da altura da tela (nada fica escondido atrás de outras barras)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Rolagem"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(_scroll)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(v)
+	_body = v
 	v.add_child(HudTheme.label("Gráficos", HudTheme.FS_BODY, HudTheme.MUTED))
 	b_quality = HudButton.make("gauge", "Qualidade: Equilibrado", HudButton.Layout.ICON_LABEL_RIGHT, Vector2(0, 54))
 	b_quality.outlined = true
@@ -90,7 +103,7 @@ func build() -> void:
 			_diag_on = false
 			_diag_btn.active = false
 			diag_toggled.emit(false)
-		reset_size())
+		fit(_max_h))
 	visible = false
 
 func set_label(which: String, text: String) -> void:
@@ -104,3 +117,10 @@ func set_label(which: String, text: String) -> void:
 		"hora":
 			b_time.caption = text
 			b_time.queue_redraw()
+
+## Limita a altura da janela ao espaço livre da tela; o excedente rola na vertical.
+func fit(max_h: float) -> void:
+	_max_h = max_h
+	var body_h := _body.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = clampf(body_h, 120.0, maxf(120.0, max_h - 110.0))
+	reset_size()

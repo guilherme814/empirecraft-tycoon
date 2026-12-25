@@ -1,8 +1,8 @@
 class_name DepartmentScreens
 extends PanelContainer
-## Painel padrão de departamento (gaveta acoplada à esquerda), igual para as oito áreas:
-## cabeçalho "‹ TÍTULO | Subtítulo" + X, faixa de subnavegação com as seções e conteúdo.
-## Quem decide para onde ir é o NavState; este painel só desenha o estado e pede mudanças.
+## Painel padrão de departamento (acoplado ao lado do trilho), igual para as oito áreas.
+## Nível 2: lista VERTICAL de subcategorias (sem faixa que role na horizontal). Nível 3: conteúdo ao lado.
+## Cabeçalho "‹ TÍTULO | Subtítulo" + X. Quem decide para onde ir é o NavState; este painel só desenha o estado.
 
 signal back_requested()
 signal close_requested()
@@ -14,12 +14,14 @@ var dept_id: String = ""
 var section: int = 0
 var _title: Label
 var _sub: Label
-var _chips: HBoxContainer
+var _list_scroll: ScrollContainer
+var _list: VBoxContainer
 var _content: VBoxContainer
 var _st: CompanyState
 var _world: Dictionary = {}
 var _built_dept: String = ""
 var _tween: Tween
+var _row_h: float = 56.0
 
 func build() -> void:
 	add_theme_stylebox_override("panel", HudTheme.panel(26, HudTheme.GLASS_DEEP))
@@ -47,26 +49,49 @@ func build() -> void:
 	x.pressed.connect(func() -> void: close_requested.emit())
 	head.add_child(x)
 	v.add_child(HudTheme.separator())
-	var sc_t := ScrollContainer.new()
-	sc_t.name = "Subnavegacao"
-	sc_t.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc_t.custom_minimum_size = Vector2(0, 64)
-	v.add_child(sc_t)
-	sc_t.get_h_scroll_bar().modulate.a = 0.35
-	_chips = HBoxContainer.new()
-	_chips.add_theme_constant_override("separation", 6)
-	sc_t.add_child(_chips)
+	var body := HBoxContainer.new()
+	body.name = "Corpo"
+	body.add_theme_constant_override("separation", 12)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(body)
+	# nível 2: subcategorias, uma por linha (só rola na vertical)
+	_list_scroll = ScrollContainer.new()
+	_list_scroll.name = "Subcategorias"
+	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list_scroll.custom_minimum_size = Vector2(220, 0)
+	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_list_scroll)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 6)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_scroll.add_child(_list)
+	var div := ColorRect.new()
+	div.color = HudTheme.EDGE_SOFT
+	div.custom_minimum_size = Vector2(2, 0)
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(div)
+	# nível 3: conteúdo da subcategoria
 	var sc := ScrollContainer.new()
+	sc.name = "Conteudo"
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(sc)
+	body.add_child(sc)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 4)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_content)
 	visible = false
 
-## Desenha o estado de navegação. `animate` faz uma entrada suave quando o painel acabou de abrir.
+## Largura da coluna de subcategorias e altura de cada linha (a HUD ajusta no modo compacto).
+func set_metrics(list_w: float, row_h: float) -> void:
+	_list_scroll.custom_minimum_size.x = list_w
+	if not is_equal_approx(row_h, _row_h):
+		_row_h = row_h
+		for c in _list.get_children():
+			(c as Control).custom_minimum_size.y = row_h
+
+## Desenha o estado de navegação. A entrada suave só acontece quando o painel acabou de abrir.
 func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 	_st = st
 	_world = world
@@ -79,10 +104,10 @@ func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 	var d := DepartmentModel.dept(dept_id)
 	_title.text = String(d.get("label", dept_id)).to_upper()
 	if _built_dept != dept_id:
-		_build_chips(d)
+		_build_list(d)
 		_built_dept = dept_id
-	for k in _chips.get_child_count():
-		(_chips.get_child(k) as HudButton).active = k == section
+	for k in _list.get_child_count():
+		(_list.get_child(k) as HudButton).active = k == section
 	_show_section()
 	visible = true
 	if was_hidden and is_inside_tree():
@@ -94,19 +119,24 @@ func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 	elif not was_hidden:
 		modulate.a = 1.0
 
-func _build_chips(d: Dictionary) -> void:
-	for c in _chips.get_children():
-		_chips.remove_child(c)
+func section_buttons() -> Array:
+	return _list.get_children()
+
+func _build_list(d: Dictionary) -> void:
+	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
+	_list_scroll.scroll_vertical = 0
 	var i := 0
 	for s in d.get("sections", []):
-		var b := HudButton.make("", String(s), HudButton.Layout.TEXT, Vector2(24.0 + 11.0 * String(s).length(), 54))
+		var b := HudButton.make("", String(s), HudButton.Layout.TEXT_LEFT, Vector2(0, _row_h))
 		b.radius = 14
 		b.outlined = true
 		b.font_size = HudTheme.FS_SMALL
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
 		b.pressed.connect(func() -> void: section_requested.emit(idx))
-		_chips.add_child(b)
+		_list.add_child(b)
 		i += 1
 
 func _show_section() -> void:
@@ -131,6 +161,6 @@ func _show_section() -> void:
 	if note != "":
 		var l := HudTheme.label(note, HudTheme.FS_BODY, HudTheme.AMBER if cnt.rows.is_empty() else HudTheme.MUTED)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(240, 0)
+		l.custom_minimum_size = Vector2(200, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_content.add_child(l)

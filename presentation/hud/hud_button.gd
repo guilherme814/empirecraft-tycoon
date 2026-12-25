@@ -5,7 +5,7 @@ extends Control
 
 signal pressed()
 
-enum Layout { ICON, ICON_LABEL_BELOW, ICON_LABEL_RIGHT, TEXT }
+enum Layout { ICON, ICON_LABEL_BELOW, ICON_LABEL_RIGHT, TEXT, TEXT_LEFT }
 
 var kind: String = ""
 var caption: String = ""
@@ -106,9 +106,14 @@ func _draw() -> void:
 			var s2 := minf(size.x, size.y) * 0.42
 			var top := size.y * 0.10
 			HudIcon.paint(self, kind, Rect2(Vector2((size.x - s2) * 0.5, top), Vector2(s2, s2)), col)
-			var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-			draw_string(font, Vector2((size.x - minf(ts.x, size.x - 4.0)) * 0.5, size.y - size.y * 0.14), caption,
-				HORIZONTAL_ALIGNMENT_LEFT, size.x - 4.0, font_size, col)
+			# o rótulo encolhe até caber na largura (nunca é cortado), com mínimo legível de 11
+			var fs := font_size
+			var ts := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+			while ts.x > size.x - 6.0 and fs > 11:
+				fs -= 1
+				ts = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+			draw_string(font, Vector2((size.x - ts.x) * 0.5, size.y - size.y * 0.14), caption,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		Layout.ICON_LABEL_RIGHT:
 			var s3 := minf(size.y * 0.52, 30.0)
 			HudIcon.paint(self, kind, Rect2(Vector2(size.y * 0.24, (size.y - s3) * 0.5), Vector2(s3, s3)), col)
@@ -118,6 +123,12 @@ func _draw() -> void:
 			var ts2 := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 			draw_string(font, Vector2((size.x - ts2.x) * 0.5, (size.y + font_size * 0.72) * 0.5), caption,
 				HORIZONTAL_ALIGNMENT_LEFT, size.x, font_size, col)
+		Layout.TEXT_LEFT:
+			# item de lista vertical: texto alinhado à esquerda, até 2 linhas (rótulos longos não são cortados)
+			var tw := maxf(10.0, size.x - 28.0)
+			var th := font.get_multiline_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2).y
+			var by := (size.y - th) * 0.5 + font.get_ascent(font_size)
+			draw_multiline_string(font, Vector2(16.0, by), caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2, col)
 	if badge > 0:
 		var c := Vector2(size.x - 12.0, 12.0)
 		draw_circle(c, 10.0, Color(0.95, 0.25, 0.25))

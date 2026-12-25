@@ -133,14 +133,14 @@ static func run_hud(t) -> void:
 	t.ok(not h.dept_screen.visible, "nenhum painel de departamento ao iniciar")
 	t.ok(not h.compact, "1920x1080 não é compacto")
 	t.eq(session.state.company_name, "Minha Empresa", "marca da empresa (não o nome do jogo)")
-	# barra inferior abre o painel; a mesma tecla de novo fecha
-	h.bottom.selected.emit("equipe")
-	t.ok(h.dept_screen.visible and h.navstate.dept == "equipe", "barra inferior abre Equipe")
+	# o trilho lateral abre o painel; a mesma tecla de novo fecha
+	h.rail.selected.emit("equipe")
+	t.ok(h.dept_screen.visible and h.navstate.dept == "equipe", "trilho lateral abre Equipe")
 	t.ok(h.right.visible, "informação do departamento à direita (desktop)")
-	h.bottom.selected.emit("equipe")
+	h.rail.selected.emit("equipe")
 	t.ok(not h.dept_screen.visible, "tocar no ativo fecha")
 	# subnavegação + voltar
-	h.bottom.selected.emit("produtos")
+	h.rail.selected.emit("produtos")
 	h.dept_screen.section_requested.emit(2)
 	h.dept_screen.section_requested.emit(4)
 	h.dept_screen.back_requested.emit()
@@ -149,16 +149,16 @@ static func run_hud(t) -> void:
 	h.dept_screen.back_requested.emit()
 	t.ok(not h.dept_screen.visible, "voltar sem histórico fecha o painel")
 	# memória da seção
-	h.bottom.selected.emit("produtos")
+	h.rail.selected.emit("produtos")
 	h.dept_screen.section_requested.emit(3)
 	h.dept_screen.close_requested.emit()
 	t.ok(not h.dept_screen.visible, "X fecha o painel")
-	h.bottom.selected.emit("produtos")
+	h.rail.selected.emit("produtos")
 	t.eq(h.navstate.section, 3, "reabrir restaura a última seção vista")
 	# um único painel por vez: configurações fecham ao abrir departamento
 	h.top.settings_pressed.emit()
 	t.ok(h.settings.visible, "configurações abrem")
-	h.bottom.selected.emit("lojas")
+	h.rail.selected.emit("lojas")
 	t.ok(not h.settings.visible and h.dept_screen.visible and h.navstate.dept == "lojas", "departamento fecha as configurações")
 	h.top.notifications_pressed.emit()
 	t.ok(h.notif.visible and not h.right.visible, "avisos ocupam o lado direito e escondem a informação")
@@ -180,8 +180,48 @@ static func run_hud(t) -> void:
 	# modo compacto: sem painel direito e configurações fecham a gaveta
 	h.layout_for(Vector2(1411, 635))
 	t.ok(h.compact, "1411x635 é compacto")
-	h.bottom.selected.emit("equipe")
+	h.rail.selected.emit("equipe")
 	t.ok(h.dept_screen.visible and not h.right.visible, "compacto: só a gaveta")
 	h.top.settings_pressed.emit()
 	t.ok(h.settings.visible and not h.dept_screen.visible, "compacto: configurações fecham a gaveta")
+	# --- navegação em três níveis: sem barra inferior e sem faixa que role na horizontal
+	h.layout_for(Vector2(1920, 1080))
+	t.ok(h.rail != null and h.rail.buttons.size() == 8, "trilho lateral com exatamente 8 departamentos")
+	t.ok(h.root.find_child("BottomDepartmentNavigation", true, false) == null, "não existe barra inferior de departamentos")
+	h.rail.selected.emit("equipe")
+	t.ok(_no_horizontal_scroll(h.dept_screen), "painel do departamento não tem rolagem horizontal")
+	t.eq(h.dept_screen.section_buttons().size(), (DepartmentModel.dept("equipe").sections as Array).size(), "uma linha de subcategoria por seção")
+	var rail_rect := h.rail.get_rect()
+	var panel_rect := h.dept_screen.get_rect()
+	t.ok(rail_rect.end.x <= panel_rect.position.x, "painel fica ao lado do trilho, sem sobrepor")
+	for vp in [Vector2(1920, 1080), Vector2(1411, 635), Vector2(1280, 720)]:
+		h.layout_for(vp)
+		var bh: float = (h.rail.buttons["sede"] as Control).custom_minimum_size.y
+		var ok_fit: bool = h.rail.position.y + NavigationRail.total_height(bh, h.rail.gap) <= vp.y
+		t.ok(ok_fit, "trilho cabe na altura %d sem rolagem" % int(vp.y))
+		for k in h.rail.buttons:
+			t.ok((h.rail.buttons[k] as Control).custom_minimum_size.y >= 56.0, "botão do trilho com área de toque >= 56 (%s, %d)" % [k, int(vp.y)])
+	# em qualquer tela, abrir as configurações fecha o departamento (um painel por vez)
+	h.layout_for(Vector2(1920, 1080))
+	h.rail.selected.emit("lojas")
+	h.top.settings_pressed.emit()
+	t.ok(h.settings.visible and not h.dept_screen.visible, "desktop: configurações fecham o departamento")
+	h.top.settings_pressed.emit()
+	t.ok(not h.settings.visible, "tocar de novo nas configurações fecha")
+	# configurações com modo desenvolvedor ligado cabem na tela compacta
+	h.layout_for(Vector2(1411, 635))
+	h.navstate.close()
+	h.top.settings_pressed.emit()
+	h.settings.dev_mode = true
+	h.settings.fit(635.0 - 98.0 - 12.0)
+	t.ok(h.settings.get_combined_minimum_size().y <= 635.0 - 98.0, "configurações não passam da altura da tela")
 	h.free()
+
+
+static func _no_horizontal_scroll(n: Node) -> bool:
+	if n is ScrollContainer and (n as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		return false
+	for c in n.get_children():
+		if not _no_horizontal_scroll(c):
+			return false
+	return true
