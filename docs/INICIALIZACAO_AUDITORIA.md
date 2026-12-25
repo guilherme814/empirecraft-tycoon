@@ -1,0 +1,35 @@
+# Inicialização, menu e criação de empresa — auditoria e plano
+
+Base: `docs/` do PDF "Plano de Inicialização, Menu e Criação de Empresa" (14 itens de entrega).
+
+## Auditoria (antes das mudanças, v0.3.0)
+- **Cena inicial:** `visual_demo.tscn` abria direto, com a HUD. Não havia tela de arranque, menu, saves nem assistente.
+- **Autoloads:** nenhum (regra da arquitetura: nada de lógica em autoload).
+- **Saves:** inexistentes. O estado nascia de `data/scenario/start.json` (capital provisório) a cada execução.
+- **Verificação de recursos:** inexistente. Um arquivo faltando apareceria só como erro em tempo de execução.
+- **Exportação Android:** funcionava; JSON de dados já é exportado.
+
+## Decisões
+- Cena principal passa a ser `scenes/boot/boot.tscn` -> `scenes/menu/main_menu.tscn`. A demo 3D continua intacta e é o fundo do menu
+  (`VisualDemo.menu_mode`) e também abre inteira pelo botão "Abrir a demonstração 3D" (regressão do cenário e da HUD).
+- Camadas: `infrastructure/boot` (relatório e verificações), `infrastructure/save` (SaveManager), `infrastructure/settings`
+  (preferências), `presentation/menu`, `scenes/boot`. Nada em autoload; o resultado do arranque vai por `BootContext` (variável estática).
+- **Saves:** JSON versionado (`format_version` 1) com soma de verificação sobre a forma normalizada; escrita atômica
+  (`.tmp` -> releitura validada -> troca; o anterior vira `.bak` até o fim); saves inválidos nunca são alterados ou apagados pelo jogo.
+  Números lidos do JSON são decimais: quem carregar um save converte com `int()`/`float()`.
+- Falha em recurso opcional = aviso + fallback; só recurso essencial ausente ou JSON do cenário inválido bloqueia o arranque.
+
+## Partes
+| Parte | Conteúdo | Estado |
+|---|---|---|
+| 1 | Auditoria, arranque com verificação real, SaveManager, menu principal (7 opções), preferências | **feita (v0.4.0)** |
+| 2 | Assistente: estrutura de 4 etapas, estado temporário, voltar sem perder escolhas; etapa 1 País e região | pendente |
+| 3 | Dados de países/regiões em arquivo estruturado, com fonte/ano/unidade ou marca de "regra fictícia de gameplay" | pendente |
+| 4 | Etapa 2 Identidade (nome, logotipo, cores, pré-visualização) | pendente |
+| 5 | Etapa 3 Capital e regras, Etapa 4 Revisão, criar campanha (zero funcionários) e salvar | pendente |
+| 6 | Carregar/Continuar de verdade; marca da empresa na HUD; responsividade e Android | pendente |
+
+## Fora do alcance da parte 1 (declarado)
+- "Nova Empresa" ainda não abre o assistente: mostra aviso e a demonstração técnica.
+- "Carregar Jogo" e "Continuar" só têm o que mostrar depois que existir campanha salva (partes 5 e 6).
+- Opções: só qualidade gráfica e reduzir movimento; áudio, idioma e controles ainda não existem.

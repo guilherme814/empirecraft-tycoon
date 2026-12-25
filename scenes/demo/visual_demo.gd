@@ -3,7 +3,7 @@ extends Node3D
 ## Demonstração visual executável: sede da empresa (fachada, recepção, escritório aberto) com 6 funcionários animados.
 ## Camada de cena: monta o mundo 3D, cria a sessão de jogo e liga a HUD (HudRoot) por sinais. Não contém regras de jogo.
 
-var level: int = QualityProfile.default_level()
+var level: int = UserSettings.effective_quality()
 var prof: Dictionary = {}
 var building: Building
 var humans: Array[Human] = []
@@ -28,6 +28,8 @@ var _world: Node3D
 var _diag_on: bool = false
 var _t_diag: float = 0.0
 @export var headless_build_only: bool = false
+## Modo menu: só o mundo 3D como fundo (sem HUD, sem toque na cena) com órbita lenta da câmera.
+@export var menu_mode: bool = false
 
 func _ready() -> void:
 	session = ScenarioLoader.load_session()
@@ -186,6 +188,9 @@ func _build_camera_and_ui() -> void:
 	}
 	add_child(cam)
 	cam.current = true
+	if menu_mode:
+		cam.set_process_unhandled_input(false)
+		return
 	hud = HudRoot.new()
 	hud.name = "HUD"
 	add_child(hud)
@@ -244,6 +249,8 @@ func _apply_time(n: float) -> void:
 
 func cycle_quality() -> void:
 	level = (level + 1) % 3
+	UserSettings.quality_level = level
+	UserSettings.save_all()
 	prof = QualityProfile.settings(level)
 	if hud:
 		hud.settings.set_label("qualidade", "Qualidade: " + String(prof.name))
@@ -280,6 +287,10 @@ func _process(delta: float) -> void:
 		_update_human_lod()
 	if absf(night - _night_target) > 0.001:
 		_apply_time(move_toward(night, _night_target, delta * 0.8))
+	if menu_mode:
+		if not UserSettings.reduce_motion:
+			cam.yaw += delta * 0.025
+		return
 	session.tick(delta)
 	_follow_ring()
 	if hud and _diag_on:

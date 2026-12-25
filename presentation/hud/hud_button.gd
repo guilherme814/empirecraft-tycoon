@@ -16,6 +16,7 @@ var radius: int = 16
 var font_size: int = HudTheme.FS_SMALL
 var icon_color: Color = HudTheme.TEXT
 var outlined: bool = false
+var gold: bool = false          # ação principal do menu
 var badge: int = 0 : set = set_badge
 var _hover: bool = false
 var _down: bool = false
@@ -83,15 +84,17 @@ func _bump() -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	if outlined and not active:
+	if outlined and not active and not gold:
 		draw_style_box(HudTheme.chip(radius), r)
-	if active:
+	if gold and not disabled:
+		draw_style_box(HudTheme.gold_box(radius), r)
+	elif active:
 		draw_style_box(HudTheme.active_box(radius), r)
 	elif _down:
 		draw_style_box(HudTheme.pressed_box(radius), r)
 	elif _hover:
 		draw_style_box(HudTheme.hover_box(radius), r)
-	var col := icon_color
+	var col := Color(0.10, 0.07, 0.0) if (gold and not disabled) else icon_color
 	if disabled:
 		col = Color(col.r, col.g, col.b, 0.35)
 	var font := get_theme_default_font()

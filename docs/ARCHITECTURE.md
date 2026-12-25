@@ -51,3 +51,11 @@ Marca: `BrandLogo` mostra o nome da empresa do jogador (`CompanyState.company_na
 e reserva o espaço do logotipo oficial. Regras: nenhum dado financeiro inventado; nada de FPS, objetivos ou conquistas na
 HUD normal (diagnóstico só no "Modo desenvolvedor" das configurações); áreas vazias ignoram o mouse para a câmera 3D funcionar.
 Auditoria e plano: `docs/HUD_V2_AUDITORIA.md`.
+
+## Arranque, menu e saves (v0.4.0)
+
+`boot.tscn` (cena principal) executa Verificar recursos -> Carregar dados -> Preparar menu e mostra o progresso real
+(etapas concluídas e progresso do carregamento da cena). `StartupCheck` e `AssetHealthReport` registram recurso, gravidade,
+mensagem e ação; falha crítica mostra "Tentar novamente"/"Sair" sem tocar nos arquivos. `MainMenu` usa a sede 3D como fundo
+(`VisualDemo.menu_mode`). `SaveManager` (atômico, versionado, com soma de verificação) e `UserSettings` (qualidade e reduzir
+movimento) ficam em `infrastructure/`. Plano e estado: `docs/INICIALIZACAO_AUDITORIA.md`.

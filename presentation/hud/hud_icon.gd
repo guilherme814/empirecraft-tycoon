@@ -4,7 +4,8 @@ extends RefCounted
 ## Cada função de departamento tem um ícone único.
 
 const KINDS := ["home", "building", "people", "cube", "flask", "factory", "store", "globe", "coins", "chart", "pause", "play",
-	"ff", "calendar", "wallet", "user", "bell", "gear", "menu", "close", "chev_r", "chev_l", "list", "gauge", "layers", "key", "tag"]
+	"ff", "calendar", "wallet", "user", "bell", "gear", "menu", "close", "chev_r", "chev_l", "list", "gauge", "layers", "key", "tag",
+	"folder", "resume", "book", "info", "exit"]
 
 static func _pt(r: Rect2, x: float, y: float) -> Vector2:
 	return r.position + Vector2(x, y) / 24.0 * r.size
@@ -136,3 +137,21 @@ static func paint(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> void:
 		"tag":
 			_line(ci, r, [[3, 4], [12, 4], [21, 13], [13, 21], [3, 11], [3, 4]], col, w)
 			ci.draw_circle(_pt(r, 7.5, 8.5), w * 0.55, col)
+		"folder":
+			_line(ci, r, [[3, 19], [3, 6], [9, 6], [11, 8.5], [21, 8.5], [21, 19], [3, 19]], col, w)
+			_line(ci, r, [[3, 12], [21, 12]], col, w * 0.7)
+		"resume":
+			_arc(ci, r, 12, 12, 8.0, PI * 0.15, PI * 1.85, col, w)
+			_line(ci, r, [[9.5, 8.5], [16, 12], [9.5, 15.5], [9.5, 8.5]], col, w)
+		"book":
+			_line(ci, r, [[2, 9], [12, 4], [22, 9], [12, 14], [2, 9]], col, w)
+			_line(ci, r, [[6, 11.5], [6, 16], [12, 19], [18, 16], [18, 11.5]], col, w)
+			_line(ci, r, [[22, 9], [22, 15]], col, w)
+		"info":
+			ci.draw_arc(_pt(r, 12, 12), 9.0 / 24.0 * r.size.x, 0, TAU, 28, col, w, true)
+			_line(ci, r, [[12, 11], [12, 17]], col, w * 1.15)
+			ci.draw_circle(_pt(r, 12, 7.6), w * 0.62, col)
+		"exit":
+			_line(ci, r, [[10, 4], [4, 4], [4, 20], [10, 20]], col, w)
+			_line(ci, r, [[9, 12], [20, 12]], col, w)
+			_line(ci, r, [[16, 8], [20, 12], [16, 16]], col, w)

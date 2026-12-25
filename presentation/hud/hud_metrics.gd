@@ -26,3 +26,11 @@ static func safe_insets(safe: Rect2i, screen: Vector2i, logical_per_px: float) -
 	var r := float(maxi(0, screen.x - (safe.position.x + safe.size.x))) * logical_per_px
 	var b := float(maxi(0, screen.y - (safe.position.y + safe.size.y))) * logical_per_px
 	return Vector4(l, t, r, b)
+
+## Escala a aplicar na janela neste aparelho (1.0 no PC). `force` > 0 sobrepõe (capturas e testes).
+static func device_scale(force: float = 0.0) -> float:
+	if force > 0.0:
+		return force
+	if not (OS.has_feature("mobile") or OS.get_name() == "Android"):
+		return 1.0
+	return scale_for(float(DisplayServer.screen_get_dpi()), float(DisplayServer.screen_get_size().y))

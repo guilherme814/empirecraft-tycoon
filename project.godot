@@ -4,9 +4,9 @@ config_version=5
 [application]
 
 config/name="EmpireCraft Tycoon"
-config/version="0.3.0-hud2"
+config/version="0.4.0-menu"
 config/icon="res://assets/branding/icon.png"
-run/main_scene="res://scenes/demo/visual_demo.tscn"
+run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]

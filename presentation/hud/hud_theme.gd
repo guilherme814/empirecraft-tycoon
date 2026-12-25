@@ -57,6 +57,18 @@ static func active_box(radius: int = 16) -> StyleBoxFlat:
 	s.anti_aliasing = true
 	return s
 
+## Ação principal do menu (dourado discreto).
+static func gold_box(radius: int = 16) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.80, 0.58, 0.14, 0.96)
+	s.set_corner_radius_all(radius)
+	s.set_border_width_all(2)
+	s.border_color = Color(1.0, 0.86, 0.48, 0.95)
+	s.shadow_color = Color(1.0, 0.75, 0.25, 0.22)
+	s.shadow_size = 8
+	s.anti_aliasing = true
+	return s
+
 static func hover_box(radius: int = 16) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(0.25, 0.85, 0.80, 0.14)
