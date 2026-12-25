@@ -1,6 +1,6 @@
 {
   "_note": "Cenário inicial PROVISÓRIO. 'money' é um capital de partida para a HUD funcionar; será substituído quando o sistema de economia e a escolha de cenário existirem. Nenhum outro indicador é inventado: ações, pesquisas e receitas começam vazios.",
-  "company_name": "EmpireCraft Tycoon",
+  "company_name": "Minha Empresa",
   "start_date": {"y": 2027, "m": 1, "d": 1},
   "money": 2500000,
   "hq_level": 1,

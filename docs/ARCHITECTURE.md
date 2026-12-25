@@ -33,12 +33,21 @@ infrastructure (saves, config, áudio, recursos) é usada por application/scenes
 
 Os testes de fundação (`tests/unit/test_foundation.gd`) verificam a estrutura de pastas e a ausência de caminhos do jogo antigo. Testes de dependência entre camadas entram junto com o primeiro código de cada camada.
 
-## HUD (v0.2.0)
+## HUD (v0.3.0, "HUD v2.0 parte 1")
 
-`presentation/hud/` contém a HUD definitiva (vidro verde-azulado). Ela só **lê** o `CompanyState` (domínio) e o dicionário `world`
-publicado pela cena 3D; nunca o contrário. Componentes: `HudRoot` (CanvasLayer, layout e modo compacto), `TopStatusBar`,
-`BrandLogo` (placeholder até existir `assets/branding/logo_oficial.png`), `LeftNavigation` (9 itens), `ContextPanel`,
-`RightInformationPanel`, `BottomDepartmentNavigation` (exatamente 8 departamentos), `DepartmentScreens`, `NotificationCenter`,
-`SettingsPanel`. Regras: nenhum dado financeiro inventado (sem economia ainda, o painel diz "sem dados"); nada de FPS, objetivos
-ou conquistas na HUD normal (diagnóstico só no "Modo desenvolvedor" das configurações); áreas vazias do centro ignoram o mouse
-para a câmera 3D continuar funcionando. O modo construção é a próxima fase e terá a própria interface temporária.
+`presentation/hud/` contém a HUD (vidro verde-azulado). Ela só **lê** o `CompanyState` (domínio) e o dicionário `world`
+publicado pela cena 3D; nunca o contrário.
+
+**Hierarquia única de navegação:** barra inferior (8 departamentos) -> gaveta do departamento (`DepartmentScreens`, acoplada
+à esquerda) -> subseções (faixa de chips). Não existe mais coluna lateral de ícones. O estado vive em `NavState`
+(sem nós, testável): departamento ativo, seção, histórico, memória da última seção por departamento.
+"Voltar" volta à subcategoria anterior e, sem histórico, fecha; tocar no departamento ativo fecha o painel.
+
+**Lado direito (um por vez):** aviso > inspetor da seleção 3D (`ContextPanel`) > informação do departamento
+(`RightInformationPanel`, só em tela larga). **Centro:** só as configurações (separadas dos departamentos).
+No modo compacto o painel direito não existe e abrir configurações ou avisos fecha a gaveta.
+
+Marca: `BrandLogo` mostra o nome da empresa do jogador (`CompanyState.company_name`, hoje o provisório "Minha Empresa")
+e reserva o espaço do logotipo oficial. Regras: nenhum dado financeiro inventado; nada de FPS, objetivos ou conquistas na
+HUD normal (diagnóstico só no "Modo desenvolvedor" das configurações); áreas vazias ignoram o mouse para a câmera 3D funcionar.
+Auditoria e plano: `docs/HUD_V2_AUDITORIA.md`.

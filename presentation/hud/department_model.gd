@@ -73,11 +73,13 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 	var note: String = d.get("missing", "")
 	var seats := int(world.get("seats_total", 0))
 	var seated := int(world.get("seats_occupied", 0))
+	var thumb := false
 	match id:
 		"sede":
 			if idx == 0:
-				rows = [["Nome", "Sede Principal"], ["Nível", str(st.hq_level)], ["Edifícios", "1"]]
+				rows = [["Nome", "Sede Principal"], ["Nível", str(st.hq_level)], ["Edifícios", "1"], ["Postos de trabalho", str(seats)]]
 				note = ""
+				thumb = true
 			elif idx == 1:
 				rows = [["Nível", str(st.hq_level)], ["Postos de trabalho", str(seats)], ["Postos ocupados", str(seated)], ["Postos livres", str(maxi(0, seats - seated))]]
 				note = ""
@@ -116,7 +118,7 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 			if idx == 0:
 				rows = [["Saldo", HudFormat.usd(st.money)], ["Variação diária", HudFormat.usd_delta_per_day(st.daily_delta)]]
 				note = ""
-	return {"rows": rows, "note": note}
+	return {"rows": rows, "note": note, "thumb": thumb}
 
 ## Linhas do painel direito para o departamento selecionado.
 static func right_rows(id: String, st: CompanyState, world: Dictionary) -> Array:

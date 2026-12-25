@@ -1,11 +1,13 @@
 class_name BrandLogo
 extends HBoxContainer
-## Espaço do logotipo + nome do jogo. O logotipo oficial ainda não existe: mostra um PLACEHOLDER neutro (caixa tracejada "LOGO").
+## Espaço do logotipo + nome da empresa do jogador (não o nome do jogo). O logotipo oficial ainda não existe: mostra um PLACEHOLDER neutro (caixa tracejada "LOGO").
 ## Quando existir `res://assets/branding/logo_oficial.png` (registrado em assets/licenses), ele é usado automaticamente.
 
 const OFFICIAL := "res://assets/branding/logo_oficial.png"
 var compact: bool = false : set = set_compact
 var _name_box: VBoxContainer
+var _name: Label
+var _sub: Label
 
 class Placeholder extends Control:
 	func _draw() -> void:
@@ -47,11 +49,23 @@ func _init() -> void:
 	_name_box.add_theme_constant_override("separation", -2)
 	_name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_name_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_name_box.add_child(HudTheme.label("EMPIRECRAFT", 24, HudTheme.TEXT))
-	_name_box.add_child(HudTheme.label("T Y C O O N", 15, HudTheme.GREEN))
+	_name = HudTheme.label("", 24, HudTheme.TEXT)
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name.custom_minimum_size = Vector2(200, 0)
+	_name_box.add_child(_name)
+	_sub = HudTheme.label("", 15, HudTheme.GREEN)
+	_name_box.add_child(_sub)
 	add_child(_name_box)
 
 func set_compact(v: bool) -> void:
 	compact = v
 	if _name_box:
-		_name_box.visible = not v
+		_sub.visible = not v
+		_name.add_theme_font_size_override("font_size", 17 if v else 24)
+		_name.custom_minimum_size = Vector2(96 if v else 200, 0)
+
+func set_company(name_s: String, sub_s: String) -> void:
+	if _name.text != name_s:
+		_name.text = name_s
+	if _sub.text != sub_s:
+		_sub.text = sub_s

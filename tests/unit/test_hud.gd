@@ -12,6 +12,8 @@ static func _all_text(dir: String, out: Array[String]) -> void:
 		_all_text(dir + "/" + sub, out)
 
 static func run(t) -> void:
+	run_nav(t)
+	run_hud(t)
 	# --- exatamente 8 departamentos, ids únicos, cada um com ícone válido e seções
 	var depts: Array = DepartmentModel.DEPTS
 	t.eq(depts.size(), 8, "a barra inferior tem exatamente 8 departamentos")
@@ -25,14 +27,6 @@ static func run(t) -> void:
 	for d in depts:
 		labels.append(d.label)
 	t.eq(labels, ["Sede", "Equipe", "Produtos", "Tecnologia", "Produção", "Lojas", "Mercado", "Finanças"], "ordem dos 8 departamentos")
-	# --- navegação lateral: 9 itens, ícones únicos
-	var items: Array = LeftNavigation.ITEMS
-	t.eq(items.size(), 9, "navegação lateral com 9 itens")
-	var icons := {}
-	for it in items:
-		t.ok(HudIcon.KINDS.has(it.icon), "ícone da navegação existe: " + it.icon)
-		t.ok(not icons.has(it.icon), "ícone único na navegação: " + it.icon)
-		icons[it.icon] = true
 	# --- formatação única
 	t.eq(HudFormat.usd(2500000), "US$ 2,500,000", "dinheiro")
 	t.eq(HudFormat.usd(-1250), "-US$ 1,250", "dinheiro negativo")
@@ -80,3 +74,114 @@ static func run(t) -> void:
 	_all_text("res://domain", dom)
 	for body in dom:
 		t.ok(not body.contains("HudRoot") and not body.contains("presentation/"), "domínio não conhece a HUD")
+
+## Navegação: hierarquia única, histórico, voltar, memória e alternância.
+static func run_nav(t) -> void:
+	var n := NavState.new()
+	t.ok(not n.is_open and n.dept == "", "começa sem nada aberto")
+	var emitted := [0]
+	n.changed.connect(func() -> void: emitted[0] += 1)
+	n.open_dept("equipe")
+	t.ok(n.is_open and n.dept == "equipe" and n.section == 0, "abre o departamento na seção 0")
+	t.eq(emitted[0], 1, "abrir emite uma mudança")
+	n.open_section(2)
+	n.open_section(4)
+	t.eq(n.section, 4, "troca de seção")
+	t.eq(n.history_size(), 2, "histórico acumula as subnavegações")
+	t.ok(n.back() and n.section == 2, "voltar retorna à subcategoria anterior")
+	t.ok(n.back() and n.section == 0, "voltar de novo chega à primeira")
+	t.ok(not n.can_back(), "sem histórico")
+	t.ok(not n.back() and not n.is_open, "voltar sem histórico fecha o painel")
+	# memória: reabrir restaura a última seção do departamento
+	n.open_dept("equipe")
+	t.eq(n.section, 0, "após fechar na seção 0 reabre na 0")
+	n.open_section(3)
+	n.close()
+	n.open_dept("equipe")
+	t.eq(n.section, 3, "reabrir restaura a última seção vista")
+	# troca de departamento zera o histórico e não duplica painéis
+	n.open_section(1)
+	n.open_dept("lojas")
+	t.eq(n.dept, "lojas", "troca de departamento")
+	t.eq(n.history_size(), 0, "troca de departamento zera o histórico")
+	t.ok(n.is_open, "continua um único painel aberto")
+	# alternar: tocar no ativo fecha; tocar de novo abre
+	n.toggle_dept("lojas")
+	t.ok(not n.is_open, "tocar no departamento ativo fecha")
+	n.toggle_dept("lojas")
+	t.ok(n.is_open, "tocar de novo abre")
+	# atalho entre departamentos mantém o histórico para voltar
+	n.jump("mercado", 5)
+	t.ok(n.dept == "mercado" and n.section == 5, "atalho abre a seção pedida")
+	t.ok(n.back() and n.dept == "lojas", "voltar retorna ao departamento anterior do atalho")
+	# seção repetida não polui o histórico
+	var h := n.history_size()
+	n.open_section(n.section)
+	t.eq(n.history_size(), h, "mesma seção não empilha")
+	# limite do histórico
+	for i in 100:
+		n.open_section(i % 6 + 10 * (i % 2) + 1)
+	t.ok(n.history_size() <= NavState.MAX_HISTORY, "histórico limitado")
+
+
+## Integração da HUD (sem árvore de cena): exclusão mútua de painéis, voltar, seleção 3D e modo compacto.
+static func run_hud(t) -> void:
+	var session := ScenarioLoader.load_session()
+	var h := HudRoot.new()
+	h.setup(session)
+	h.layout_for(Vector2(1920, 1080))
+	t.ok(not h.dept_screen.visible, "nenhum painel de departamento ao iniciar")
+	t.ok(not h.compact, "1920x1080 não é compacto")
+	t.eq(session.state.company_name, "Minha Empresa", "marca da empresa (não o nome do jogo)")
+	# barra inferior abre o painel; a mesma tecla de novo fecha
+	h.bottom.selected.emit("equipe")
+	t.ok(h.dept_screen.visible and h.navstate.dept == "equipe", "barra inferior abre Equipe")
+	t.ok(h.right.visible, "informação do departamento à direita (desktop)")
+	h.bottom.selected.emit("equipe")
+	t.ok(not h.dept_screen.visible, "tocar no ativo fecha")
+	# subnavegação + voltar
+	h.bottom.selected.emit("produtos")
+	h.dept_screen.section_requested.emit(2)
+	h.dept_screen.section_requested.emit(4)
+	h.dept_screen.back_requested.emit()
+	t.eq(h.navstate.section, 2, "voltar retorna à subcategoria anterior")
+	h.dept_screen.back_requested.emit()
+	h.dept_screen.back_requested.emit()
+	t.ok(not h.dept_screen.visible, "voltar sem histórico fecha o painel")
+	# memória da seção
+	h.bottom.selected.emit("produtos")
+	h.dept_screen.section_requested.emit(3)
+	h.dept_screen.close_requested.emit()
+	t.ok(not h.dept_screen.visible, "X fecha o painel")
+	h.bottom.selected.emit("produtos")
+	t.eq(h.navstate.section, 3, "reabrir restaura a última seção vista")
+	# um único painel por vez: configurações fecham ao abrir departamento
+	h.top.settings_pressed.emit()
+	t.ok(h.settings.visible, "configurações abrem")
+	h.bottom.selected.emit("lojas")
+	t.ok(not h.settings.visible and h.dept_screen.visible and h.navstate.dept == "lojas", "departamento fecha as configurações")
+	h.top.notifications_pressed.emit()
+	t.ok(h.notif.visible and not h.right.visible, "avisos ocupam o lado direito e escondem a informação")
+	h.top.notifications_pressed.emit()
+	# seleção no mundo 3D assume o lado direito e o fechar devolve a informação
+	h.select_employee({"name": "Pedro", "role": "Desenvolvedor", "activity": "Trabalhando", "place": "Escritório aberto"})
+	t.ok(h.ctx.visible and not h.right.visible, "inspetor substitui a informação do departamento")
+	h.ctx.closed.emit()
+	t.ok(not h.ctx.visible and h.right.visible, "fechar o inspetor devolve a informação")
+	# atalhos do topo abrem a seção certa mantendo histórico
+	h.top.chip_pressed.emit("mercado")
+	t.ok(h.navstate.dept == "mercado" and h.navstate.section == 5, "indicador Ações abre Mercado > Ações da empresa")
+	h.dept_screen.back_requested.emit()
+	t.eq(h.navstate.dept, "lojas", "voltar do atalho retorna ao departamento anterior")
+	# a câmera não é bloqueada por áreas vazias; o painel aberto é uma área bloqueada
+	t.eq(h.root.mouse_filter, Control.MOUSE_FILTER_IGNORE, "raiz da HUD ignora o mouse")
+	var blocked := h.blocked_rects()
+	t.ok(blocked.size() >= 3, "barras e painel abertos bloqueiam a câmera")
+	# modo compacto: sem painel direito e configurações fecham a gaveta
+	h.layout_for(Vector2(1411, 635))
+	t.ok(h.compact, "1411x635 é compacto")
+	h.bottom.selected.emit("equipe")
+	t.ok(h.dept_screen.visible and not h.right.visible, "compacto: só a gaveta")
+	h.top.settings_pressed.emit()
+	t.ok(h.settings.visible and not h.dept_screen.visible, "compacto: configurações fecham a gaveta")
+	h.free()

@@ -9,7 +9,7 @@ signal notification_added(n: Dictionary)
 const MONTHS_PT := ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 const SPEEDS := [1, 2, 3]
 
-var company_name: String = "EmpireCraft Tycoon"
+var company_name: String = "Minha Empresa"
 var start_year: int = 2027
 var start_month: int = 1
 var start_day: int = 1

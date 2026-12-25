@@ -3,7 +3,6 @@ extends PanelContainer
 ## Barra superior: logotipo, controle de tempo, data, saldo, ações, P&D, funcionários, notificações e configurações.
 ## Só mostra dados do CompanyState; envia comandos por sinais.
 
-signal menu_pressed()
 signal pause_pressed()
 signal speed_pressed(s: int)
 signal notifications_pressed()
@@ -11,7 +10,6 @@ signal settings_pressed()
 signal chip_pressed(dept_id: String)
 
 var logo: BrandLogo
-var b_menu: HudButton
 var b_pause: HudButton
 var b_speed: Array[HudButton] = []
 var b_bell: HudButton
@@ -36,9 +34,6 @@ func build() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	add_child(h)
-	b_menu = HudButton.make("menu", "Menu", HudButton.Layout.ICON, Vector2(60, 60))
-	b_menu.pressed.connect(func() -> void: menu_pressed.emit())
-	h.add_child(b_menu)
 	logo = BrandLogo.new()
 	h.add_child(logo)
 	var sp := Control.new()
@@ -113,6 +108,7 @@ func set_compact(c: bool) -> void:
 		(ch as StatChip).set_compact(c)
 
 func refresh(st: CompanyState) -> void:
+	logo.set_company(st.company_name, "Sede Principal · Nível %d" % st.hq_level)
 	chip_date.set_values(st.day_label(), st.month_label())
 	var dcol := HudTheme.MUTED
 	if st.daily_delta > 0:

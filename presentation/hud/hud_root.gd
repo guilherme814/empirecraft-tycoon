@@ -12,14 +12,16 @@ signal selection_cleared()
 
 var session: GameSession
 var world: Dictionary = {}
-var current: String = "geral"
+## Seção aberta ao tocar em cada indicador da barra superior (financas: Caixa, mercado: Ações da empresa).
+const CHIP_SECTION := {"financas": 0, "mercado": 5, "tecnologia": 0, "equipe": 0}
+
+var navstate: NavState = NavState.new()
 var compact: bool = false
 var ui_scale: float = 1.0
 var force_scale: float = 0.0     # >0 força a escala (testes e capturas); 0 = automático pelo dispositivo
 
 var root: Control
 var top: TopStatusBar
-var nav: LeftNavigation
 var ctx: ContextPanel
 var right: RightInformationPanel
 var bottom: BottomDepartmentNavigation
@@ -34,6 +36,8 @@ var _dirty: bool = true
 var _vp_size: Vector2 = Vector2(1920, 1080)
 var _selection: String = ""     # "" | "employee" | "station"
 var _sel_info: Dictionary = {}
+var _right_on: bool = false      # painel direito desejado pelo jogador (só com um departamento aberto)
+var _shown_dept: String = ""
 
 func setup(s: GameSession) -> void:
 	session = s
@@ -47,10 +51,6 @@ func setup(s: GameSession) -> void:
 	top.name = "TopStatusBar"
 	root.add_child(top)
 	top.build()
-	nav = LeftNavigation.new()
-	nav.name = "LeftNavigation"
-	root.add_child(nav)
-	nav.build()
 	ctx = ContextPanel.new()
 	ctx.name = "ContextPanel"
 	root.add_child(ctx)
@@ -87,7 +87,7 @@ func setup(s: GameSession) -> void:
 	root.add_child(diag_panel)
 	_wire()
 	session.state.changed.connect(func() -> void: _dirty = true)
-	_select_dept("geral", false)
+	_on_nav_changed()
 	if is_inside_tree():
 		_apply_device_scale()
 		get_viewport().size_changed.connect(func() -> void: _dirty = true)
@@ -95,38 +95,42 @@ func setup(s: GameSession) -> void:
 		_refresh()
 
 func _wire() -> void:
-	top.menu_pressed.connect(func() -> void:
-		nav.set_expanded(not nav.expanded, nav.btn_size)
-		_layout())
 	top.pause_pressed.connect(session.cmd_toggle_pause)
 	top.speed_pressed.connect(session.cmd_set_speed)
 	top.notifications_pressed.connect(func() -> void:
 		settings.visible = false
-		notif.toggle(session.state))
+		if compact:
+			navstate.close()
+		notif.toggle(session.state)
+		_layout())
 	top.settings_pressed.connect(func() -> void:
 		notif.visible = false
-		dept_screen.visible = false
+		if compact:
+			navstate.close()
 		settings.visible = not settings.visible
 		_layout())
-	top.chip_pressed.connect(func(id: String) -> void: _select_dept(id, true))
-	nav.selected.connect(func(id: String) -> void: _select_dept(id, true))
-	bottom.selected.connect(func(id: String) -> void: _select_dept(id, true))
+	top.chip_pressed.connect(func(id: String) -> void: open_department(id, CHIP_SECTION.get(id, 0)))
+	bottom.selected.connect(func(id: String) -> void: _select_dept(id))
 	notif.read_all.connect(session.cmd_mark_notifications_read)
-	ctx.section_requested.connect(func(id: String, idx: int) -> void: open_department(id, idx))
 	ctx.selection_cleared.connect(clear_selection)
-	ctx.closed.connect(func() -> void: _layout())
-	right.closed.connect(func() -> void: _layout())
-	right.open_department.connect(func(id: String) -> void: open_department(id, 0))
-	dept_screen.closed.connect(func() -> void: _layout())
-	tab_left.pressed.connect(func() -> void:
-		ctx.visible = true
-		if compact:
-			right.visible = false
+	ctx.closed.connect(func() -> void: clear_selection())
+	right.closed.connect(func() -> void:
+		_right_on = false
 		_layout())
+	right.open_department.connect(func(id: String) -> void: open_department(id, 0))
+	dept_screen.back_requested.connect(func() -> void: navstate.back())
+	dept_screen.close_requested.connect(func() -> void: navstate.close())
+	dept_screen.section_requested.connect(func(idx: int) -> void: navstate.open_section(idx))
+	navstate.changed.connect(_on_nav_changed)
+	tab_left.pressed.connect(func() -> void:
+		if navstate.dept == "":
+			navstate.open_dept("sede")
+		else:
+			navstate.open_dept(navstate.dept))
 	tab_right.pressed.connect(func() -> void:
 		right.visible = true
 		if compact:
-			ctx.visible = false
+			navstate.close()
 		_layout())
 	settings.preset_requested.connect(func(n: String) -> void: preset_requested.emit(n))
 	settings.cutaway_requested.connect(func() -> void: cutaway_requested.emit())
@@ -170,45 +174,35 @@ func _process(_dt: float) -> void:
 func _refresh() -> void:
 	var st := session.state
 	top.refresh(st)
-	if _selection == "":
-		_show_dept_panels()
 	if notif.visible:
 		notif.refresh(st)
-	dept_screen.refresh(st, world)
+	dept_screen.render(navstate, st, world)
+	if navstate.is_open:
+		var d := DepartmentModel.dept(navstate.dept)
+		right.show_for(navstate.dept, String(d.get("label", "")), String(d.get("icon", "flask")), st, world)
 
-func _show_dept_panels() -> void:
-	var st := session.state
-	var overview := current == "geral"
-	var id := "sede" if overview else current
-	var d := DepartmentModel.dept(id)
-	ctx.show_department(id, String(d.get("label", "")), String(d.get("icon", "building")), st, world, overview)
-	right.show_for(current, String(d.get("label", "")), String(d.get("icon", "flask")), st, world)
+# ------------------------------------------------------------------ navegação (hierarquia única: barra inferior -> painel -> seções)
 
-# ------------------------------------------------------------------ navegação
+## Toque na barra inferior: abre o departamento na última seção vista; tocar de novo no ativo fecha o painel.
+func _select_dept(id: String) -> void:
+	navstate.toggle_dept(id)
 
-func _select_dept(id: String, user: bool) -> void:
-	current = id
-	_selection = ""
-	nav.set_selected(id)
-	bottom.set_selected("sede" if id == "geral" else id)
-	if dept_screen.visible:
-		dept_screen.visible = false
-	if user:
-		ctx.visible = true
-		right.visible = not compact
-	elif compact:
-		ctx.visible = false
-		right.visible = false
-	_show_dept_panels()
-	_layout()
-
+## Atalho para uma seção (chips do topo, seta do painel direito): mantém o histórico para o "voltar".
 func open_department(id: String, idx: int) -> void:
-	settings.visible = false
-	notif.visible = false
-	dept_screen.open(id, idx, session.state, world)
-	if compact:
-		ctx.visible = false
-		right.visible = false
+	navstate.jump(id, idx)
+
+func _on_nav_changed() -> void:
+	bottom.set_selected(navstate.dept if navstate.is_open else "")
+	if navstate.is_open:
+		settings.visible = false
+		notif.visible = false
+		if _shown_dept != navstate.dept:
+			_right_on = not compact
+			_shown_dept = navstate.dept
+	else:
+		_right_on = false
+		_shown_dept = ""
+	_refresh()
 	_layout()
 
 # ------------------------------------------------------------------ seleção vinda do mundo 3D
@@ -216,26 +210,23 @@ func open_department(id: String, idx: int) -> void:
 func select_employee(info: Dictionary) -> void:
 	_selection = "employee"
 	_sel_info = info
-	ctx.visible = true
 	ctx.show_employee(info)
 	_layout()
 
 func select_station(info: Dictionary) -> void:
 	_selection = "station"
 	_sel_info = info
-	ctx.visible = true
 	ctx.show_station(info)
 	_layout()
 
 func select_building() -> void:
 	clear_selection()
-	_select_dept("geral", true)
+	navstate.open_dept("sede")
 
 func clear_selection() -> void:
 	if _selection == "":
 		return
 	_selection = ""
-	_show_dept_panels()
 	_layout()
 	selection_cleared.emit()
 
@@ -269,41 +260,40 @@ func _layout() -> void:
 	var m := 12.0
 	var sf := _safe()
 	var top_h := 76.0 if compact else 92.0
-	var btn := 46.0 if compact else 64.0
 	top.set_compact(compact)
-	nav.set_expanded(nav.expanded, btn)
+	if compact and not was_compact:
+		_right_on = false
 	bottom.set_metrics(104.0 if compact else 140.0, 72.0 if compact else 88.0, HudTheme.FS_SMALL if compact else HudTheme.FS_BODY)
-	if compact != was_compact and compact:
-		ctx.visible = false
-		right.visible = false
+	# exclusão mútua dos painéis laterais do lado direito (aviso > seleção > informação do departamento)
+	ctx.visible = _selection != "" and not notif.visible
+	right.visible = _right_on and navstate.is_open and _selection == "" and not notif.visible and not compact
 	# barra superior
 	_place(top, Vector2(0, 0), Vector2(1, 0), m + sf.x, m + sf.y, -(m + sf.z), m + sf.y + top_h)
 	var below := m + sf.y + top_h + 10.0
-	_place(nav, Vector2(0, 0), Vector2(0, 0), m + sf.x, below, m + sf.x + 80.0, below + 100.0)
-	var nav_w := nav.get_combined_minimum_size().x
-	var ctx_w := 360.0 if compact else 430.0
+	var bottom_h := bottom.get_combined_minimum_size().y
+	var dock_b := -(m + sf.w) - bottom_h - 12.0
+	var panel_w := 430.0 if compact else 520.0
 	var right_w := 340.0 if compact else 410.0
-	ctx.custom_minimum_size.x = ctx_w
 	right.custom_minimum_size.x = right_w
-	var cx := m + sf.x + nav_w + 10.0
-	_place(ctx, Vector2(0, 0), Vector2(0, 0), cx, below, cx + ctx_w, below + 100.0)
+	ctx.custom_minimum_size.x = right_w
+	# gaveta do departamento, acoplada à esquerda (o cenário continua visível e arrastável ao lado)
+	_place(dept_screen, Vector2(0, 0), Vector2(0, 1), m + sf.x, below, m + sf.x + panel_w, dock_b)
+	_place(ctx, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
 	_place(right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
 	_place(bottom, Vector2(0.5, 1), Vector2(0.5, 1), -300.0, -(m + sf.w) - 100.0, 300.0, -(m + sf.w))
 	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	tab_left.visible = not ctx.visible
-	tab_right.visible = not right.visible
-	_place(tab_left, Vector2(0, 0), Vector2(0, 0), cx, below, cx + 52.0, below + 52.0)
+	# abas de borda para reabrir (nunca duas ao mesmo tempo sobre o mesmo painel)
+	tab_left.visible = not navstate.is_open and not settings.visible and not notif.visible
+	tab_right.visible = navstate.is_open and not right.visible and _selection == "" and not compact and not notif.visible
+	_place(tab_left, Vector2(0, 0), Vector2(0, 0), m + sf.x, below, m + sf.x + 52.0, below + 52.0)
 	_place(tab_right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 52.0, below, -(m + sf.z), below + 52.0)
-	# janelas centrais
-	var cw := minf(1020.0, vp.x - 2.0 * (m + 140.0))
+	# janelas centrais (somente configurações; os departamentos usam a gaveta)
 	var ch := minf(600.0, vp.y - top_h - 120.0 - 40.0)
 	var cy := (top_h - 70.0) * 0.5
-	_place(dept_screen, Vector2(0.5, 0.5), Vector2(0.5, 0.5), -cw * 0.5, -ch * 0.5 + cy, cw * 0.5, ch * 0.5 + cy)
 	_place(settings, Vector2(0.5, 0.5), Vector2(0.5, 0.5), -280.0, -ch * 0.5 + cy, 280.0, -ch * 0.5 + cy + 100.0)
 	_place(notif, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 430.0, below, -(m + sf.z), below + 100.0)
 	_place(diag_panel, Vector2(0, 1), Vector2(0, 1), m + sf.x, -(m + sf.w) - 150.0, m + sf.x + 330.0, -(m + sf.w))
-	dept_screen.custom_minimum_size = Vector2(cw, ch)
 	for c in [ctx, right, settings, notif, diag_panel]:
 		(c as Control).reset_size()
 
@@ -324,7 +314,7 @@ func set_diag_text(t: String) -> void:
 ## Retângulos ocupados pela HUD (a câmera não deve reagir a toques dentro deles).
 func blocked_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c in [top, nav, ctx, right, bottom, dept_screen, notif, settings, tab_left, tab_right, diag_panel]:
+	for c in [top, ctx, right, bottom, dept_screen, notif, settings, tab_left, tab_right, diag_panel]:
 		var ctl := c as Control
 		if ctl != null and ctl.visible:
 			out.append(ctl.get_global_rect())
