@@ -41,3 +41,9 @@ Base: `docs/` do PDF "Plano de Inicialização, Menu e Criação de Empresa" (14
 - **Dados provisórios:** 14 países e 26 regiões com 8 indicadores, todos marcados como regras de gameplay fictícias; a interface mostra o aviso.
 - Etapas 2 a 4 mostram um aviso honesto até serem construídas (partes 3 a 5). Falta ainda o mapa-múndi da referência (precisa de arte).
 - "Abrir a demonstração 3D" passou da tela Nova Empresa para o Tutorial.
+
+## Bandeiras (v0.7.0)
+`presentation/menu/flag_painter.gd` desenha as bandeiras por código (formas originais, sem imagens de terceiros) numa grade 3:2 de 30×20, com os detalhes de cada uma:
+EUA (13 listras, cantão de 7 listras, 50 estrelas em 9 fileiras de 6/5), China (estrela grande e quatro pequenas voltadas para ela), Brasil (losango, globo com 27 estrelas e faixa branca), Canadá (folha de bordo), Chile, Alemanha, Reino Unido (cruzes de São Jorge, Santo André e São Patrício), França, Irlanda, Japão, Coreia do Sul (taegeuk e 4 trigramas), Singapura (crescente e 5 estrelas), Índia (chakra com 24 raios), Austrália (Union Jack, estrela de 7 pontas, Cruzeiro do Sul) e África do Sul (Y, triângulos dourado e preto).
+`FlagView` mostra a bandeira com moldura; a etapa 1 do assistente usa a bandeira na lista de países e no cabeçalho do país. Testes em `tests/unit/test_flags.gd`.
+Limite: as bandeiras são aproximações vetoriais; os textos (por exemplo "Ordem e Progresso") não são desenhados.

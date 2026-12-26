@@ -133,6 +133,10 @@ func _rebuild_list() -> void:
 		b.outlined = true
 		b.font_size = HudTheme.FS_BODY
 		b.tag = "%d região" % n if n == 1 else "%d regiões" % n
+		b.text_inset = 74.0
+		var fl := FlagView.make(String(c.code), 44.0)
+		fl.position = Vector2(14.0, 15.0)
+		b.add_child(fl)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.active = String(c.id) == state.country_id
 		var cid := String(c.id)
@@ -162,7 +166,9 @@ func refresh() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(HudIconView.make("globe", 44, HudTheme.CYAN))
+	var hf := FlagView.make(String(cdata.code), 84.0)
+	hf.name = "BandeiraPais"
+	head.add_child(hf)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -2)
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE

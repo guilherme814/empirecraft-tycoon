@@ -18,6 +18,7 @@ var icon_color: Color = HudTheme.TEXT
 var outlined: bool = false
 var gold: bool = false          # ação principal do menu
 var tag: String = ""             # texto auxiliar à direita (TEXT_LEFT), ex.: "3 regiões"
+var text_inset: float = 16.0     # margem esquerda do texto (TEXT_LEFT); aumenta quando há um ícone/bandeira à esquerda
 var checked: bool = false : set = set_checked   # marca de seleção (círculo verde com ✓) no canto
 var badge: int = 0 : set = set_badge
 var _hover: bool = false
@@ -137,10 +138,10 @@ func _draw() -> void:
 				tag_w = font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x + 12.0
 				draw_string(font, Vector2(size.x - 14.0 - tag_w + 12.0, (size.y + tfs * 0.72) * 0.5), tag,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(col.r, col.g, col.b, col.a * 0.62))
-			var tw := maxf(10.0, size.x - 28.0 - tag_w)
+			var tw := maxf(10.0, size.x - text_inset - 12.0 - tag_w)
 			var th := font.get_multiline_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2).y
 			var by := (size.y - th) * 0.5 + font.get_ascent(font_size)
-			draw_multiline_string(font, Vector2(16.0, by), caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2, col)
+			draw_multiline_string(font, Vector2(text_inset, by), caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2, col)
 	if checked:
 		var cc := Vector2(size.x - 16.0, 16.0)
 		draw_circle(cc, 11.0, HudTheme.GREEN)
