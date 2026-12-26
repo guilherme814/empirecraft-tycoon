@@ -116,3 +116,27 @@ static func tick(c: Company) -> void:
 			c.campaigns.erase(k)
 			c.add_log("Campanha de %s (%s) terminou: gastou %s, consciência %d%% → %d%%" % [p.pname,
 				channel(str(k.channel)).name, Fmt.money(float(k.spent)), int(float(k.a0) * 100.0), int(p.awareness * 100.0)], "good", "success")
+
+## Estimativa financeira da campanha: retorno incremental esperado, sem alterar o estado da empresa.
+static func estimate_return(c: Company, p: Product, preview_data: Dictionary, days: int) -> Dictionary:
+	var boost := maxf(0.0, float(preview_data.get("boost", 0.0)))
+	var contribution_per_unit := maxf(0.0, p.price - c.current_unit_cost(p))
+	var baseline_units := maxf(0.0, p.ema_units) * maxf(0.0, float(days))
+	var incremental_units := baseline_units * boost
+	var incremental_profit := incremental_units * contribution_per_unit
+	var cost := maxf(0.0, float(preview_data.get("cost", 0.0)))
+	return {
+		"cost": cost,
+		"incremental_units": incremental_units,
+		"incremental_revenue": incremental_units * p.price,
+		"incremental_profit": incremental_profit - cost,
+		"roi": (incremental_profit - cost) / cost if cost > 0.0 else 0.0,
+		"break_even_units": cost / contribution_per_unit if contribution_per_unit > 0.0 else INF
+	}
+
+## Limite de orçamento que preserva uma reserva de custos fixos.
+static func affordable_daily_budget(c: Company, days: int, reserve_months: float = 2.0) -> float:
+	var fixed_monthly := c.monthly_payroll() + c.monthly_rent()
+	var reserve := fixed_monthly * maxf(0.0, reserve_months)
+	var available := maxf(0.0, c.money - reserve)
+	return minf(50000.0, available / maxf(1.0, float(days)))
