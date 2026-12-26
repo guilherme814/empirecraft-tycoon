@@ -105,7 +105,16 @@ static func _staff(m: Market, r: Dictionary) -> void:
 
 static func _research(m: Market, r: Dictionary) -> void:
 	var k := kind_of(r)
-	var spend := minf(float(r.cash) * 0.03, float(r.rev_year) / 12.0 * float(k.rd) * 0.3 + 10000.0) * float(k.rd) * 2.0
+	var desired := minf(float(r.cash) * 0.03, float(r.rev_year) / 12.0 * float(k.rd) * 0.3 + 10000.0) * float(k.rd) * 2.0
+	var reserve_months := float(r.get("reserve_months", 2.0))
+	var max_spend := RivalStrategy.budget_limit(
+		float(r.cash),
+		float(r.rev_year) / 12.0,
+		float(k.rd) * 0.3,
+		reserve_months,
+		payroll(r)
+	)
+	var spend := minf(desired, max_spend)
 	if spend <= 0.0:
 		return
 	r.cash = float(r.cash) - spend
