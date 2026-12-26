@@ -13,7 +13,7 @@ func _initialize() -> void:
 	failures += check("health warning", str(health.status) == "warning" or str(health.status) == "healthy")
 	var scores := {"premium": RivalStrategy.category_score(1000.0, 2, 1.2, 10000.0, 1000.0, 0.7)}
 	failures += check("AI scores feasible action", float(scores.premium) > 0.0)
-	failures += check("AI rejects unaffordable action", is_equal_approx(RivalStrategy.category_score(1000.0, 1, 1.0, 10.0, 1000.0, 0.5), -INF))
+	failures += check("AI rejects unaffordable action", RivalStrategy.category_score(1000.0, 1, 1.0, 10.0, 1000.0, 0.5) == -INF)
 	failures += check("AI chooses best action", RivalStrategy.choose_action({"wait": 1.0, "research": 5.0}) == "research")
 	var m := Market.new(RandomNumberGenerator.new())
 	m.publish("mercado", "Teste de notícia", "Fato de teste.")
