@@ -26,6 +26,8 @@ var _btns: Dictionary = {}
 var _compact: bool = false
 var _scale: float = 1.0
 var _latest: Dictionary = {}
+var _wizard: NewCompanyWizard
+var _catalog: CountryCatalog
 
 func _ready() -> void:
 	saves = SaveManager.new()
@@ -220,6 +222,8 @@ func _layout() -> void:
 	_panel.position = Vector2(px, m + sf.y + 64.0)
 	_panel.custom_minimum_size = Vector2(pw, 0)
 	_panel.size = Vector2(pw, 240.0)
+	if _wizard != null and _wizard.visible:
+		_wizard.apply_layout(vp, sf, _compact)
 	_fit_panel()
 
 ## Ajusta a altura do painel ao conteúdo (com limite pela tela), sem esticar um vazio enorme.
@@ -265,14 +269,32 @@ func _para(text: String, color: Color = HudTheme.MUTED) -> Label:
 	return l
 
 func _open_new_company() -> void:
-	var b := _open_panel("Nova Empresa")
-	b.add_child(_para("O assistente de criação (1 País e região, 2 Identidade, 3 Capital e regras, 4 Revisão) chega nas próximas etapas desta atualização.", HudTheme.AMBER))
-	b.add_child(_para("Por enquanto você pode abrir a demonstração técnica da sede 3D com a interface do jogo. Ela não cria nem salva uma empresa."))
-	var go := HudButton.make("play", "Abrir a demonstração 3D", HudButton.Layout.ICON_LABEL_RIGHT, Vector2(0, 58))
-	go.outlined = true
-	go.font_size = HudTheme.FS_BODY
-	go.pressed.connect(open_demo)
-	b.add_child(go)
+	if _catalog == null:
+		_catalog = WorldDataLoader.load_catalog()
+	if not _catalog.is_valid():
+		var b := _open_panel("Nova Empresa")
+		b.add_child(_para("Os dados de países não puderam ser carregados. A criação de empresa está indisponível.", HudTheme.AMBER))
+		for e in _catalog.errors.slice(0, 3):
+			b.add_child(_para(String(e)))
+		return
+	close_panel()
+	_set_menu_visible(false)
+	if _wizard == null:
+		_wizard = NewCompanyWizard.new()
+		_root.add_child(_wizard)
+		_wizard.setup(_catalog)
+		_wizard.closed.connect(_close_wizard)
+	_wizard.visible = true
+	_layout()
+
+func _close_wizard() -> void:
+	if _wizard != null:
+		_wizard.visible = false
+	_set_menu_visible(true)
+
+func _set_menu_visible(v: bool) -> void:
+	for c in [_shade, _brand, _column, _badge]:
+		(c as Control).visible = v
 
 func open_demo() -> void:
 	get_tree().change_scene_to_file(DEMO_SCENE)
@@ -334,10 +356,15 @@ func _open_tutorial() -> void:
 		"Pinça com dois dedos (ou roda do mouse) para aproximar e afastar.",
 		"Dois dedos arrastando (ou botão direito) movem a câmera.",
 		"Toque em um funcionário, em uma mesa ou no prédio para ver as informações.",
-		"A barra inferior abre os oito departamentos; o botão voltar retorna à seção anterior.",
+		"O trilho à esquerda abre os oito departamentos; o botão voltar retorna à subcategoria anterior.",
 		"No relógio do topo você pausa e escolhe a velocidade."]:
 		b.add_child(_para("•  " + line))
-	b.add_child(_para("A criação de empresa, a economia e os demais sistemas serão explicados aqui quando existirem."))
+	b.add_child(_para("A economia e os demais sistemas serão explicados aqui quando existirem."))
+	var go := HudButton.make("play", "Abrir a demonstração 3D", HudButton.Layout.ICON_LABEL_RIGHT, Vector2(0, 58))
+	go.outlined = true
+	go.font_size = HudTheme.FS_BODY
+	go.pressed.connect(open_demo)
+	b.add_child(go)
 
 func _open_credits() -> void:
 	var b := _open_panel("Créditos")

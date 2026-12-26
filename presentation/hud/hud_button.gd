@@ -17,6 +17,8 @@ var font_size: int = HudTheme.FS_SMALL
 var icon_color: Color = HudTheme.TEXT
 var outlined: bool = false
 var gold: bool = false          # ação principal do menu
+var tag: String = ""             # texto auxiliar à direita (TEXT_LEFT), ex.: "3 regiões"
+var checked: bool = false : set = set_checked   # marca de seleção (círculo verde com ✓) no canto
 var badge: int = 0 : set = set_badge
 var _hover: bool = false
 var _down: bool = false
@@ -50,6 +52,10 @@ func set_active(v: bool) -> void:
 
 func set_disabled(v: bool) -> void:
 	disabled = v
+	queue_redraw()
+
+func set_checked(v: bool) -> void:
+	checked = v
 	queue_redraw()
 
 func set_badge(v: int) -> void:
@@ -125,10 +131,20 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, size.x, font_size, col)
 		Layout.TEXT_LEFT:
 			# item de lista vertical: texto alinhado à esquerda, até 2 linhas (rótulos longos não são cortados)
-			var tw := maxf(10.0, size.x - 28.0)
+			var tag_w := 0.0
+			if tag != "":
+				var tfs := maxi(11, font_size - 2)
+				tag_w = font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x + 12.0
+				draw_string(font, Vector2(size.x - 14.0 - tag_w + 12.0, (size.y + tfs * 0.72) * 0.5), tag,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(col.r, col.g, col.b, col.a * 0.62))
+			var tw := maxf(10.0, size.x - 28.0 - tag_w)
 			var th := font.get_multiline_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2).y
 			var by := (size.y - th) * 0.5 + font.get_ascent(font_size)
 			draw_multiline_string(font, Vector2(16.0, by), caption, HORIZONTAL_ALIGNMENT_LEFT, tw, font_size, 2, col)
+	if checked:
+		var cc := Vector2(size.x - 16.0, 16.0)
+		draw_circle(cc, 11.0, HudTheme.GREEN)
+		draw_polyline(PackedVector2Array([cc + Vector2(-5.0, 0.5), cc + Vector2(-1.5, 4.0), cc + Vector2(5.0, -3.5)]), Color.WHITE, 2.4, true)
 	if badge > 0:
 		var c := Vector2(size.x - 12.0, 12.0)
 		draw_circle(c, 10.0, Color(0.95, 0.25, 0.25))

@@ -23,7 +23,7 @@ Base: `docs/` do PDF "Plano de Inicialização, Menu e Criação de Empresa" (14
 | Parte | Conteúdo | Estado |
 |---|---|---|
 | 1 | Auditoria, arranque com verificação real, SaveManager, menu principal (7 opções), preferências | **feita (v0.4.0)** |
-| 2 | Assistente: estrutura de 4 etapas, estado temporário, voltar sem perder escolhas; etapa 1 País e região | pendente |
+| 2 | Assistente: estrutura de 4 etapas, estado temporário, voltar sem perder escolhas; etapa 1 País e região | feita (v0.6.0) |
 | 3 | Dados de países/regiões em arquivo estruturado, com fonte/ano/unidade ou marca de "regra fictícia de gameplay" | pendente |
 | 4 | Etapa 2 Identidade (nome, logotipo, cores, pré-visualização) | pendente |
 | 5 | Etapa 3 Capital e regras, Etapa 4 Revisão, criar campanha (zero funcionários) e salvar | pendente |
@@ -33,3 +33,11 @@ Base: `docs/` do PDF "Plano de Inicialização, Menu e Criação de Empresa" (14
 - "Nova Empresa" ainda não abre o assistente: mostra aviso e a demonstração técnica.
 - "Carregar Jogo" e "Continuar" só têm o que mostrar depois que existir campanha salva (partes 5 e 6).
 - Opções: só qualidade gráfica e reduzir movimento; áudio, idioma e controles ainda não existem.
+
+## Parte 2 (v0.6.0): assistente e etapa 1
+- `domain/setup/wizard_state.gd`: estado temporário, validade por etapa, voltar sem perder escolhas, toque no indicador só em etapas liberadas.
+- `domain/setup/country_catalog.gd` + `infrastructure/world/world_data_loader.gd`: leem e validam `data/world/countries.json` (esquema 1).
+- `presentation/menu/new_company_wizard.gd`, `wizard_step_item.gd`, `wizard_step_location.gd`: tela no estilo da referência (etapas à esquerda, Voltar/Próximo).
+- **Dados provisórios:** 14 países e 26 regiões com 8 indicadores, todos marcados como regras de gameplay fictícias; a interface mostra o aviso.
+- Etapas 2 a 4 mostram um aviso honesto até serem construídas (partes 3 a 5). Falta ainda o mapa-múndi da referência (precisa de arte).
+- "Abrir a demonstração 3D" passou da tela Nova Empresa para o Tutorial.

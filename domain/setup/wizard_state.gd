@@ -1,0 +1,102 @@
+class_name WizardState
+extends RefCounted
+## Estado temporário do assistente "Criar Nova Empresa" (4 etapas). Domínio puro: nada de nós nem arquivos.
+## Guarda todas as escolhas; voltar nunca apaga nada. A validade de cada etapa é calculada aqui, não na interface.
+
+signal changed()
+
+const STEP_LOCATION := 0
+const STEP_IDENTITY := 1
+const STEP_CAPITAL := 2
+const STEP_REVIEW := 3
+const STEP_NAMES := ["Localização", "Identidade", "Capital e Regras", "Revisão"]
+const NAME_MIN := 2
+const NAME_MAX := 32
+
+var step: int = 0
+var furthest: int = 0              # etapa mais avançada já liberada (para tocar no indicador e voltar/avançar)
+var country_id: String = ""
+var region_id: String = ""
+var owner_name: String = ""
+var company_name: String = ""
+var slogan: String = ""
+var logo_id: String = ""
+var color_id: String = ""
+var capital_id: String = ""
+var difficulty_id: String = ""
+
+func select_country(id: String, cat: CountryCatalog) -> void:
+	if id == country_id:
+		return
+	country_id = id
+	# a região só sobrevive se pertencer ao novo país
+	if not cat.has_region(country_id, region_id):
+		region_id = ""
+	changed.emit()
+
+func select_region(id: String, cat: CountryCatalog) -> void:
+	if country_id == "" or not cat.has_region(country_id, id):
+		return
+	region_id = id
+	changed.emit()
+
+func set_company_name(n: String) -> void:
+	company_name = n
+	changed.emit()
+
+func step_valid(i: int, cat: CountryCatalog) -> bool:
+	match i:
+		STEP_LOCATION:
+			return country_id != "" and region_id != "" and cat.has_region(country_id, region_id)
+		STEP_IDENTITY:
+			var n := company_name.strip_edges()
+			return n.length() >= NAME_MIN and n.length() <= NAME_MAX and logo_id != "" and color_id != ""
+		STEP_CAPITAL:
+			return capital_id != "" and difficulty_id != ""
+		STEP_REVIEW:
+			return step_valid(STEP_LOCATION, cat) and step_valid(STEP_IDENTITY, cat) and step_valid(STEP_CAPITAL, cat)
+	return false
+
+func can_next(cat: CountryCatalog) -> bool:
+	return step < STEP_REVIEW and step_valid(step, cat)
+
+## Avança uma etapa se a atual for válida.
+func next(cat: CountryCatalog) -> bool:
+	if not can_next(cat):
+		return false
+	step += 1
+	furthest = maxi(furthest, step)
+	changed.emit()
+	return true
+
+## Volta uma etapa sem perder escolhas. Na primeira etapa devolve false (a tela decide sair do assistente).
+func back() -> bool:
+	if step == 0:
+		return false
+	step -= 1
+	changed.emit()
+	return true
+
+## Toque no indicador de etapas: só vai a etapas já liberadas e cujas anteriores estão válidas.
+func go_to(i: int, cat: CountryCatalog) -> bool:
+	if i < 0 or i > STEP_REVIEW or i == step or i > furthest:
+		return false
+	for k in i:
+		if not step_valid(k, cat):
+			return false
+	step = i
+	changed.emit()
+	return true
+
+func to_dict() -> Dictionary:
+	return {"step": step, "furthest": furthest, "country_id": country_id, "region_id": region_id, "owner_name": owner_name,
+		"company_name": company_name, "slogan": slogan, "logo_id": logo_id, "color_id": color_id,
+		"capital_id": capital_id, "difficulty_id": difficulty_id}
+
+static func from_dict(d: Dictionary) -> WizardState:
+	var w := WizardState.new()
+	w.step = clampi(int(d.get("step", 0)), 0, STEP_REVIEW)
+	w.furthest = clampi(int(d.get("furthest", w.step)), w.step, STEP_REVIEW)
+	for k in ["country_id", "region_id", "owner_name", "company_name", "slogan", "logo_id", "color_id", "capital_id", "difficulty_id"]:
+		w.set(k, String(d.get(k, "")))
+	return w

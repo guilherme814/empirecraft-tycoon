@@ -1,0 +1,624 @@
+{
+ "schema_version": 1,
+ "data_status": "provisional_gameplay_rules",
+ "currency": "USD",
+ "reference_year": 2026,
+ "notice": "Valores de jogo provisórios (regras de gameplay), arredondados e fictícios. Não são estatísticas oficiais e não têm fonte externa.",
+ "scales": {
+  "bureaucracy": [
+   "Muito baixa",
+   "Baixa",
+   "Média",
+   "Alta",
+   "Muito alta"
+  ],
+  "intensity": [
+   "Muito baixa",
+   "Baixa",
+   "Média",
+   "Alta",
+   "Muito alta"
+  ]
+ },
+ "indicators": [
+  {
+   "id": "corporate_tax",
+   "label": "Imposto corporativo",
+   "icon": "coins",
+   "kind": "percent",
+   "min": 0,
+   "max": 60
+  },
+  {
+   "id": "bureaucracy",
+   "label": "Burocracia",
+   "icon": "layers",
+   "kind": "level",
+   "min": 1,
+   "max": 5,
+   "scale": "bureaucracy"
+  },
+  {
+   "id": "land_cost",
+   "label": "Terreno",
+   "icon": "building",
+   "kind": "currency",
+   "unit": "m²",
+   "min": 50,
+   "max": 5000
+  },
+  {
+   "id": "license_cost",
+   "label": "Licenças",
+   "icon": "key",
+   "kind": "currency",
+   "min": 1000,
+   "max": 200000
+  },
+  {
+   "id": "approval_days",
+   "label": "Tempo de aprovação",
+   "icon": "calendar",
+   "kind": "days",
+   "min": 1,
+   "max": 365
+  },
+  {
+   "id": "labor_cost",
+   "label": "Mão de obra",
+   "icon": "people",
+   "kind": "currency",
+   "unit": "mês",
+   "min": 200,
+   "max": 10000
+  },
+  {
+   "id": "tech_demand",
+   "label": "Demanda por tecnologia",
+   "icon": "chart",
+   "kind": "level",
+   "min": 1,
+   "max": 5,
+   "scale": "intensity"
+  },
+  {
+   "id": "stability",
+   "label": "Estabilidade econômica",
+   "icon": "gauge",
+   "kind": "level",
+   "min": 1,
+   "max": 5,
+   "scale": "intensity"
+  }
+ ],
+ "continents": [
+  {
+   "id": "america_norte",
+   "label": "América do Norte"
+  },
+  {
+   "id": "america_sul",
+   "label": "América do Sul"
+  },
+  {
+   "id": "europa",
+   "label": "Europa"
+  },
+  {
+   "id": "asia",
+   "label": "Ásia"
+  },
+  {
+   "id": "oceania",
+   "label": "Oceania"
+  },
+  {
+   "id": "africa",
+   "label": "África"
+  }
+ ],
+ "countries": [
+  {
+   "id": "eua",
+   "name": "Estados Unidos",
+   "code": "US",
+   "continent": "america_norte",
+   "regions": [
+    {
+     "id": "california",
+     "name": "Califórnia",
+     "city": "São Francisco",
+     "values": {
+      "corporate_tax": 21,
+      "bureaucracy": 3,
+      "land_cost": 1200,
+      "license_cost": 50000,
+      "approval_days": 30,
+      "labor_cost": 4500,
+      "tech_demand": 5,
+      "stability": 4
+     }
+    },
+    {
+     "id": "texas",
+     "name": "Texas",
+     "city": "Austin",
+     "values": {
+      "corporate_tax": 18,
+      "bureaucracy": 2,
+      "land_cost": 450,
+      "license_cost": 30000,
+      "approval_days": 20,
+      "labor_cost": 3600,
+      "tech_demand": 4,
+      "stability": 4
+     }
+    },
+    {
+     "id": "nova_york",
+     "name": "Nova York",
+     "city": "Nova York",
+     "values": {
+      "corporate_tax": 23,
+      "bureaucracy": 4,
+      "land_cost": 1500,
+      "license_cost": 60000,
+      "approval_days": 40,
+      "labor_cost": 4700,
+      "tech_demand": 5,
+      "stability": 4
+     }
+    },
+    {
+     "id": "florida",
+     "name": "Flórida",
+     "city": "Miami",
+     "values": {
+      "corporate_tax": 17,
+      "bureaucracy": 2,
+      "land_cost": 520,
+      "license_cost": 28000,
+      "approval_days": 18,
+      "labor_cost": 3300,
+      "tech_demand": 4,
+      "stability": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "canada",
+   "name": "Canadá",
+   "code": "CA",
+   "continent": "america_norte",
+   "regions": [
+    {
+     "id": "ontario",
+     "name": "Ontário",
+     "city": "Toronto",
+     "values": {
+      "corporate_tax": 22,
+      "bureaucracy": 3,
+      "land_cost": 700,
+      "license_cost": 35000,
+      "approval_days": 28,
+      "labor_cost": 3700,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    },
+    {
+     "id": "columbia_britanica",
+     "name": "Colúmbia Britânica",
+     "city": "Vancouver",
+     "values": {
+      "corporate_tax": 20,
+      "bureaucracy": 3,
+      "land_cost": 800,
+      "license_cost": 36000,
+      "approval_days": 30,
+      "labor_cost": 3600,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "brasil",
+   "name": "Brasil",
+   "code": "BR",
+   "continent": "america_sul",
+   "regions": [
+    {
+     "id": "sao_paulo",
+     "name": "São Paulo",
+     "city": "São Paulo",
+     "values": {
+      "corporate_tax": 30,
+      "bureaucracy": 5,
+      "land_cost": 320,
+      "license_cost": 22000,
+      "approval_days": 75,
+      "labor_cost": 1400,
+      "tech_demand": 4,
+      "stability": 3
+     }
+    },
+    {
+     "id": "santa_catarina",
+     "name": "Santa Catarina",
+     "city": "Florianópolis",
+     "values": {
+      "corporate_tax": 27,
+      "bureaucracy": 4,
+      "land_cost": 210,
+      "license_cost": 16000,
+      "approval_days": 55,
+      "labor_cost": 1200,
+      "tech_demand": 3,
+      "stability": 3
+     }
+    },
+    {
+     "id": "rio_de_janeiro",
+     "name": "Rio de Janeiro",
+     "city": "Rio de Janeiro",
+     "values": {
+      "corporate_tax": 31,
+      "bureaucracy": 5,
+      "land_cost": 300,
+      "license_cost": 21000,
+      "approval_days": 80,
+      "labor_cost": 1350,
+      "tech_demand": 3,
+      "stability": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "chile",
+   "name": "Chile",
+   "code": "CL",
+   "continent": "america_sul",
+   "regions": [
+    {
+     "id": "metropolitana",
+     "name": "Região Metropolitana",
+     "city": "Santiago",
+     "values": {
+      "corporate_tax": 24,
+      "bureaucracy": 2,
+      "land_cost": 280,
+      "license_cost": 14000,
+      "approval_days": 25,
+      "labor_cost": 1500,
+      "tech_demand": 3,
+      "stability": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "alemanha",
+   "name": "Alemanha",
+   "code": "DE",
+   "continent": "europa",
+   "regions": [
+    {
+     "id": "berlim",
+     "name": "Berlim",
+     "city": "Berlim",
+     "values": {
+      "corporate_tax": 28,
+      "bureaucracy": 4,
+      "land_cost": 650,
+      "license_cost": 38000,
+      "approval_days": 45,
+      "labor_cost": 3800,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    },
+    {
+     "id": "baviera",
+     "name": "Baviera",
+     "city": "Munique",
+     "values": {
+      "corporate_tax": 30,
+      "bureaucracy": 4,
+      "land_cost": 950,
+      "license_cost": 42000,
+      "approval_days": 50,
+      "labor_cost": 4100,
+      "tech_demand": 5,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "reino_unido",
+   "name": "Reino Unido",
+   "code": "GB",
+   "continent": "europa",
+   "regions": [
+    {
+     "id": "londres",
+     "name": "Grande Londres",
+     "city": "Londres",
+     "values": {
+      "corporate_tax": 25,
+      "bureaucracy": 3,
+      "land_cost": 1400,
+      "license_cost": 48000,
+      "approval_days": 30,
+      "labor_cost": 4000,
+      "tech_demand": 5,
+      "stability": 4
+     }
+    },
+    {
+     "id": "manchester",
+     "name": "Grande Manchester",
+     "city": "Manchester",
+     "values": {
+      "corporate_tax": 23,
+      "bureaucracy": 3,
+      "land_cost": 500,
+      "license_cost": 26000,
+      "approval_days": 25,
+      "labor_cost": 3200,
+      "tech_demand": 4,
+      "stability": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "franca",
+   "name": "França",
+   "code": "FR",
+   "continent": "europa",
+   "regions": [
+    {
+     "id": "ile_de_france",
+     "name": "Île-de-France",
+     "city": "Paris",
+     "values": {
+      "corporate_tax": 26,
+      "bureaucracy": 4,
+      "land_cost": 1100,
+      "license_cost": 44000,
+      "approval_days": 48,
+      "labor_cost": 3700,
+      "tech_demand": 4,
+      "stability": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "irlanda",
+   "name": "Irlanda",
+   "code": "IE",
+   "continent": "europa",
+   "regions": [
+    {
+     "id": "leinster",
+     "name": "Leinster",
+     "city": "Dublin",
+     "values": {
+      "corporate_tax": 13,
+      "bureaucracy": 2,
+      "land_cost": 800,
+      "license_cost": 30000,
+      "approval_days": 22,
+      "labor_cost": 3900,
+      "tech_demand": 5,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "japao",
+   "name": "Japão",
+   "code": "JP",
+   "continent": "asia",
+   "regions": [
+    {
+     "id": "kanto",
+     "name": "Kantō",
+     "city": "Tóquio",
+     "values": {
+      "corporate_tax": 30,
+      "bureaucracy": 4,
+      "land_cost": 1600,
+      "license_cost": 52000,
+      "approval_days": 42,
+      "labor_cost": 3200,
+      "tech_demand": 5,
+      "stability": 5
+     }
+    },
+    {
+     "id": "kansai",
+     "name": "Kansai",
+     "city": "Osaka",
+     "values": {
+      "corporate_tax": 29,
+      "bureaucracy": 4,
+      "land_cost": 900,
+      "license_cost": 34000,
+      "approval_days": 38,
+      "labor_cost": 2900,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "coreia",
+   "name": "Coreia do Sul",
+   "code": "KR",
+   "continent": "asia",
+   "regions": [
+    {
+     "id": "seul",
+     "name": "Seul",
+     "city": "Seul",
+     "values": {
+      "corporate_tax": 24,
+      "bureaucracy": 3,
+      "land_cost": 1300,
+      "license_cost": 40000,
+      "approval_days": 28,
+      "labor_cost": 2800,
+      "tech_demand": 5,
+      "stability": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "singapura",
+   "name": "Singapura",
+   "code": "SG",
+   "continent": "asia",
+   "regions": [
+    {
+     "id": "singapura",
+     "name": "Singapura",
+     "city": "Singapura",
+     "values": {
+      "corporate_tax": 17,
+      "bureaucracy": 1,
+      "land_cost": 2000,
+      "license_cost": 55000,
+      "approval_days": 12,
+      "labor_cost": 3600,
+      "tech_demand": 5,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "india",
+   "name": "Índia",
+   "code": "IN",
+   "continent": "asia",
+   "regions": [
+    {
+     "id": "karnataka",
+     "name": "Karnataka",
+     "city": "Bangalore",
+     "values": {
+      "corporate_tax": 25,
+      "bureaucracy": 4,
+      "land_cost": 260,
+      "license_cost": 12000,
+      "approval_days": 60,
+      "labor_cost": 700,
+      "tech_demand": 5,
+      "stability": 3
+     }
+    },
+    {
+     "id": "maharashtra",
+     "name": "Maharashtra",
+     "city": "Mumbai",
+     "values": {
+      "corporate_tax": 26,
+      "bureaucracy": 5,
+      "land_cost": 420,
+      "license_cost": 15000,
+      "approval_days": 70,
+      "labor_cost": 800,
+      "tech_demand": 4,
+      "stability": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "australia",
+   "name": "Austrália",
+   "code": "AU",
+   "continent": "oceania",
+   "regions": [
+    {
+     "id": "nsw",
+     "name": "Nova Gales do Sul",
+     "city": "Sydney",
+     "values": {
+      "corporate_tax": 30,
+      "bureaucracy": 3,
+      "land_cost": 1100,
+      "license_cost": 42000,
+      "approval_days": 32,
+      "labor_cost": 3700,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    },
+    {
+     "id": "victoria",
+     "name": "Victoria",
+     "city": "Melbourne",
+     "values": {
+      "corporate_tax": 29,
+      "bureaucracy": 3,
+      "land_cost": 850,
+      "license_cost": 36000,
+      "approval_days": 30,
+      "labor_cost": 3500,
+      "tech_demand": 4,
+      "stability": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "africa_do_sul",
+   "name": "África do Sul",
+   "code": "ZA",
+   "continent": "africa",
+   "regions": [
+    {
+     "id": "cabo",
+     "name": "Cabo Ocidental",
+     "city": "Cidade do Cabo",
+     "values": {
+      "corporate_tax": 27,
+      "bureaucracy": 4,
+      "land_cost": 340,
+      "license_cost": 18000,
+      "approval_days": 60,
+      "labor_cost": 1000,
+      "tech_demand": 3,
+      "stability": 3
+     }
+    },
+    {
+     "id": "gauteng",
+     "name": "Gauteng",
+     "city": "Joanesburgo",
+     "values": {
+      "corporate_tax": 28,
+      "bureaucracy": 4,
+      "land_cost": 300,
+      "license_cost": 17000,
+      "approval_days": 65,
+      "labor_cost": 1050,
+      "tech_demand": 3,
+      "stability": 2
+     }
+    }
+   ]
+  }
+ ]
+}
