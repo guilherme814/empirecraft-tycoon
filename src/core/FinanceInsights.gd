@@ -39,6 +39,10 @@ static func health(cash: float, monthly_revenue: float, monthly_costs: float, de
 
 static func validate_ledger(ledger: Dictionary) -> Dictionary:
 	var total := 0.0
+	var valid := true
 	for key in ledger:
-		total += float(ledger[key])
-	return {"balanced": true, "net_result": total, "categories": ledger.size()}
+		var value := float(ledger[key])
+		if not is_finite(value):
+			valid = false
+		total += value
+	return {"valid": valid, "net_result": total, "categories": ledger.size()}
