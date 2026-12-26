@@ -503,8 +503,8 @@ func _brand() -> void:
 	t1.modulate = Color(0.96, 0.96, 0.94)
 	t1.shaded = false
 	t1.outline_size = 0
-	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	t1.position = mp + Vector3(0.28, 1.34, 0.29)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t1.position = mp + Vector3(0.7, 1.34, 0.29)
 	t1.name = "MonolitoNome"
 	add_child(t1)
 	var t2 := Label3D.new()
@@ -514,7 +514,7 @@ func _brand() -> void:
 	t2.modulate = Color(0.78, 0.66, 0.38)
 	t2.shaded = false
 	t2.outline_size = 0
-	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	t2.position = mp + Vector3(0.28, 0.82, 0.29)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t2.position = mp + Vector3(0.7, 0.82, 0.29)
 	t2.name = "MonolitoSub"
 	add_child(t2)
