@@ -50,6 +50,11 @@ jobs:
           "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
           grep -q "ALL TESTS PASSED" test.log
 
+      - name: Testes dos módulos de economia, IA e notícias
+        run: |
+          "$GODOT_BIN" --headless --path . --script res://tests/economy_ai_systems.gd 2>&1 | tee economy-ai.log
+          grep -q "Economy/AI/Newsroom checks: 0 failures" economy-ai.log
+
       - name: Teste de fumaça da interface
         run: |
           "$GODOT_BIN" --headless res://tests/UISmoke.tscn 2>&1 | tee ui.log
