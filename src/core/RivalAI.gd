@@ -38,16 +38,33 @@ static func _opportunity(m: Market, r: Dictionary, cat_id: String, day: int) -> 
 	return size / crowd * gap * m.rng.randf_range(0.85, 1.15)
 
 static func _choose_category(m: Market, r: Dictionary, day: int) -> String:
-	var best := ""
-	var best_s := -1.0
+	var scores: Dictionary = {}
+	var kind := str(r.get("strategy", r.get("kind", "popular")))
+	var risk := float(r.get("risk_tolerance", 0.65))
+	if not r.has("risk_tolerance"):
+		match kind:
+			"premium", "innovator":
+				risk = 0.78
+			"value", "volume", "popular":
+				risk = 0.48
+			_:
+				risk = 0.62
 	for cat in GameData.categories():
-		if not Market.focus_has(r, str(cat.id)):
+		var cat_id := str(cat.id)
+		if not Market.focus_has(r, cat_id):
 			continue
-		var s := _opportunity(m, r, str(cat.id), day)
-		if s > best_s:
-			best_s = s
-			best = str(cat.id)
-	return best
+		var cost := _dev_cost(r, kind_of(r))
+		var gap := m.expectation(day) * float(r.tech) / maxf(m.best_quality(cat_id), 1.0)
+		var score := RivalStrategy.category_score(
+			m.market_size(cat_id, day),
+			m.competitor_count(cat_id),
+			gap,
+			float(r.cash),
+			cost,
+			risk
+		)
+		scores[cat_id] = score * m.rng.randf_range(0.97, 1.03)
+	return RivalStrategy.choose_action(scores)
 
 static func _dev_cost(r: Dictionary, k: Dictionary) -> float:
 	return (80000.0 + 0.006 * float(r.value)) * float(k.get("cost", 1.0))
@@ -88,7 +105,16 @@ static func _staff(m: Market, r: Dictionary) -> void:
 
 static func _research(m: Market, r: Dictionary) -> void:
 	var k := kind_of(r)
-	var spend := minf(float(r.cash) * 0.03, float(r.rev_year) / 12.0 * float(k.rd) * 0.3 + 10000.0) * float(k.rd) * 2.0
+	var desired := minf(float(r.cash) * 0.03, float(r.rev_year) / 12.0 * float(k.rd) * 0.3 + 10000.0) * float(k.rd) * 2.0
+	var reserve_months := float(r.get("reserve_months", 2.0))
+	var max_spend := RivalStrategy.budget_limit(
+		float(r.cash),
+		float(r.rev_year) / 12.0,
+		float(k.rd) * 0.3,
+		reserve_months,
+		payroll(r)
+	)
+	var spend := minf(desired, max_spend)
 	if spend <= 0.0:
 		return
 	r.cash = float(r.cash) - spend

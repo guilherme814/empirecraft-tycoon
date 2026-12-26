@@ -26,12 +26,7 @@ static func score_delta(score_v: float) -> float:
 	return clampf((score_v - 6.0) * 1.6, -6.0, 6.0)
 
 static func headlines(m: Market, kind: String = "") -> Array:
-	var out: Array = []
-	for i in range(m.headlines.size() - 1, -1, -1):
-		var h: Dictionary = m.headlines[i]
-		if kind == "" or str(h.kind) == kind:
-			out.append(h)
-	return out
+	return Newsroom.feed(m, kind, MAX_HEADLINES)
 
 ## Marcas mais admiradas: [{name, perception, mine}] (a do jogador usa a reputação).
 static func brand_ranking(m: Market, c: Company) -> Array:
