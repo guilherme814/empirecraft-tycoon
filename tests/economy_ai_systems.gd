@@ -15,10 +15,17 @@ func _initialize() -> void:
 	failures += check("AI scores feasible action", float(scores.premium) > 0.0)
 	failures += check("AI rejects unaffordable action", RivalStrategy.category_score(1000.0, 1, 1.0, 10.0, 1000.0, 0.5) == -INF)
 	failures += check("AI chooses best action", RivalStrategy.choose_action({"wait": 1.0, "research": 5.0}) == "research")
+	failures += check("AI preserves operating reserve", is_equal_approx(RivalStrategy.budget_limit(10000.0, 2000.0, 0.3, 2.0, 1000.0), 600.0))
+	var invalid_ledger := FinanceInsights.validate_ledger({"sales": 100.0, "cost": -20.0})
+	failures += check("ledger finite values", bool(invalid_ledger.valid) and is_equal_approx(float(invalid_ledger.net_result), 80.0))
+	var campaign_company := Company.new(77)
+	campaign_company.money = 100000.0
+	failures += check("marketing budget respects reserve", Marketing.affordable_daily_budget(campaign_company, 10, 2.0) >= 0.0)
 	var m := Market.new(RandomNumberGenerator.new())
 	m.publish("mercado", "Teste de notícia", "Fato de teste.")
 	failures += check("news feed", Newsroom.feed(m).size() == 1)
 	failures += check("news search", Newsroom.search(m, "teste").size() == 1)
+	failures += check("news briefing", int(Newsroom.briefing(m).counts.mercado) == 1)
 	print("Economy/AI/Newsroom checks: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
 
