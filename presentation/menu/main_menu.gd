@@ -53,8 +53,8 @@ func _build_world() -> void:
 	_world = sc.instantiate() as VisualDemo
 	_world.menu_mode = true
 	add_child(_world)
-	_world.cam.presets["Menu"] = {"target": Vector3(-1, 3.8, 0), "distance": 36.0, "yaw": deg_to_rad(-38.0),
-		"pitch": deg_to_rad(7.0), "fov": 50.0}
+	_world.cam.presets["Menu"] = {"target": Vector3(3.0, 4.4, 2.0), "distance": 32.0, "yaw": deg_to_rad(-24.0),
+		"pitch": deg_to_rad(3.5), "fov": 50.0}
 	_world.cam.go_to("Menu", 0.0)
 
 func _apply_scale() -> void:

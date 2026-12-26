@@ -138,6 +138,11 @@ static func _make(key: String) -> StandardMaterial3D:
 			return _std(Color(0.78, 0.8, 0.82), 0.35, 0.9)
 		"steel":
 			return _std(Color(0.62, 0.64, 0.67), 0.3, 0.9)
+		"charcoal":
+			# grafite fosco: especular baixo para não refletir o céu em ângulo rasante (fica preto, não marrom)
+			var ch := _std(Color(0.045, 0.047, 0.055), 0.9)
+			ch.metallic_specular = 0.08
+			return ch
 		"gold":
 			return _std(Color(1.0, 0.76, 0.28), 0.22, 1.0)
 		"gold_dark":

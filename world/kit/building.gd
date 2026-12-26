@@ -30,6 +30,7 @@ func build(profile: Dictionary) -> void:
 	add_child(roof)
 	_ground()
 	_shell()
+	_brand()
 	_interior_gf()
 	_upper_floor()
 	_roof()
@@ -196,6 +197,9 @@ func _upper_wall_glass(gl: MeshBuilder, mb: MeshBuilder) -> void:
 		var x := -W + 2.5 * float(k)
 		mb.box("aluminum_dark", Vector3(x, (SLAB + TOP) / 2.0, 0.03), Vector3(0.11, TOP - SLAB, 0.2))
 	mb.box("aluminum_dark", Vector3(0, 6.2, 0.03), Vector3(2 * W, 0.09, 0.2))
+	for k in 17:
+		var fx := -W + 2.5 * float(k)
+		mb.box("c:D9D7D0:0.55", Vector3(fx, (SLAB + TOP) / 2.0, 0.34), Vector3(0.14, TOP - SLAB - 0.6, 0.56))
 	for k in 11:
 		var zz := -2.6 * float(k)
 		for sx in [-W, W]:
@@ -451,3 +455,66 @@ func _lights() -> void:
 func set_interior_energy(scale: float) -> void:
 	for i in interior_lights.size():
 		interior_lights[i].light_energy = interior_light_base[i] * scale
+
+
+# ------------------------------------------------------------------ identidade da marca (fachada)
+
+## Cubo isométrico do logotipo (três losangos dourados) no plano z = `z`, centrado em `c`, raio `r`, voltado para +Z.
+func _cube_logo(mb: MeshBuilder, c: Vector3, r: float, z: float) -> void:
+	var hexv: Array[Vector3] = []
+	for k in 6:
+		var a := deg_to_rad(90.0 - 60.0 * float(k))
+		hexv.append(Vector3(c.x + cos(a) * r, c.y + sin(a) * r, z))
+	var ctr := Vector3(c.x, c.y, z)
+	# índices do hexágono: 0 topo, 1 sup. direito, 2 inf. direito, 3 base, 4 inf. esquerdo, 5 sup. esquerdo
+	var rhombi: Array = [
+		[ctr, hexv[5], hexv[0], hexv[1], "gold_light"],
+		[ctr, hexv[3], hexv[4], hexv[5], "gold"],
+		[ctr, hexv[1], hexv[2], hexv[3], "gold_dark"],
+	]
+	for q in rhombi:
+		var cen: Vector3 = (q[0] + q[1] + q[2] + q[3]) / 4.0
+		var pts: Array[Vector3] = []
+		for i in 4:
+			pts.append(cen + ((q[i] as Vector3) - cen) * 0.93)
+		# sentido horário visto de +Z (frente das faces no Godot)
+		mb.quad(String(q[4]), pts[0], pts[1], pts[2], pts[3], Vector3.BACK, Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))
+
+func _brand() -> void:
+	var b := MeshBuilder.new()
+	# volume escuro da marca (à direita da entrada), com o cubo dourado e um friso luminoso
+	b.box("charcoal", Vector3(14.5, (TOP + 0.6) / 2.0, 0.55), Vector3(8.0, TOP + 0.6, 1.1))
+	b.box("charcoal", Vector3(14.5, TOP + 0.62, 0.62), Vector3(8.3, 0.12, 1.3))
+	b.box("emit_warm", Vector3(14.5, 0.06, 1.12), Vector3(8.0, 0.05, 0.04))
+	_cube_logo(b, Vector3(14.5, 5.2, 0.0), 1.9, 1.13)
+	_mi(self, b, "Marca", true)
+	# monólito de entrada "EmpireCraft Studios"
+	var m := MeshBuilder.new()
+	var mp := Vector3(5.5, 0.0, 12.5)
+	m.box("granite", mp + Vector3(0, 0.12, 0), Vector3(6.4, 0.24, 1.0))
+	m.box("charcoal", mp + Vector3(0, 1.1, 0), Vector3(6.0, 1.7, 0.55))
+	m.box("emit_warm", mp + Vector3(0, 0.27, 0.0), Vector3(6.1, 0.04, 0.6))
+	_cube_logo(m, mp + Vector3(-2.15, 1.1, 0.0), 0.55, mp.z + 0.285)
+	_mi(self, m, "Monolito", true)
+	var t1 := Label3D.new()
+	t1.text = "EmpireCraft"
+	t1.font_size = 96
+	t1.pixel_size = 0.0049
+	t1.modulate = Color(0.96, 0.96, 0.94)
+	t1.shaded = false
+	t1.outline_size = 0
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t1.position = mp + Vector3(0.28, 1.34, 0.29)
+	t1.name = "MonolitoNome"
+	add_child(t1)
+	var t2 := Label3D.new()
+	t2.text = "S T U D I O S"
+	t2.font_size = 56
+	t2.pixel_size = 0.0046
+	t2.modulate = Color(0.78, 0.66, 0.38)
+	t2.shaded = false
+	t2.outline_size = 0
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t2.position = mp + Vector3(0.28, 0.82, 0.29)
+	t2.name = "MonolitoSub"
+	add_child(t2)

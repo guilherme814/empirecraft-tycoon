@@ -30,6 +30,7 @@ var _t_diag: float = 0.0
 @export var headless_build_only: bool = false
 ## Modo menu: só o mundo 3D como fundo (sem HUD, sem toque na cena) com órbita lenta da câmera.
 @export var menu_mode: bool = false
+var golden: float = 0.0   # 1 = luz de fim de tarde (menu principal)
 
 func _ready() -> void:
 	session = ScenarioLoader.load_session()
@@ -53,6 +54,7 @@ func _build_world() -> void:
 	_spawn_humans()
 	apply_profile()
 	_apply_cut()
+	golden = 1.0 if menu_mode else 0.0
 	_apply_time(night)
 
 func _environment() -> void:
@@ -240,9 +242,19 @@ func _apply_time(n: float) -> void:
 	sky_mat.ground_bottom_color = Color(0.25, 0.3, 0.32).lerp(Color(0.02, 0.03, 0.05), n)
 	sun.light_energy = lerpf(1.3, 0.12, n)
 	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(0.55, 0.65, 1.0), n)
+	if golden > 0.0:
+		# fim de tarde do menu: sol baixo e quente, céu em degradê, sombras longas
+		sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.17, 0.32, 0.64), golden * (1.0 - n))
+		sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color(0.98, 0.70, 0.46), golden * (1.0 - n))
+		sky_mat.ground_horizon_color = sky_mat.ground_horizon_color.lerp(Color(0.78, 0.60, 0.48), golden * (1.0 - n))
+		sun.light_energy = lerpf(sun.light_energy, 1.9, golden * (1.0 - n))
+		sun.light_color = sun.light_color.lerp(Color(1.0, 0.72, 0.44), golden * (1.0 - n))
+		sun.rotation = Vector3(deg_to_rad(-17.0), deg_to_rad(52.0), 0.0)
 	env.ambient_light_energy = lerpf(1.0, 0.55, n)
 	fill.light_energy = lerpf(0.18, 0.75, n)
 	env.fog_light_color = Color(0.75, 0.84, 0.95).lerp(Color(0.05, 0.08, 0.16), n)
+	if golden > 0.0:
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.95, 0.74, 0.56), golden * (1.0 - n))
 	env.glow_intensity = lerpf(0.5, 1.0, n)
 	Mats.set_emissive_scale(lerpf(1.0, 1.7, n))
 	building.set_interior_energy(lerpf(1.0, 1.5, n))

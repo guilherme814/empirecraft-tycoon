@@ -47,3 +47,10 @@ Base: `docs/` do PDF "Plano de Inicialização, Menu e Criação de Empresa" (14
 EUA (13 listras, cantão de 7 listras, 50 estrelas em 9 fileiras de 6/5), China (estrela grande e quatro pequenas voltadas para ela), Brasil (losango, globo com 27 estrelas e faixa branca), Canadá (folha de bordo), Chile, Alemanha, Reino Unido (cruzes de São Jorge, Santo André e São Patrício), França, Irlanda, Japão, Coreia do Sul (taegeuk e 4 trigramas), Singapura (crescente e 5 estrelas), Índia (chakra com 24 raios), Austrália (Union Jack, estrela de 7 pontas, Cruzeiro do Sul) e África do Sul (Y, triângulos dourado e preto).
 `FlagView` mostra a bandeira com moldura; a etapa 1 do assistente usa a bandeira na lista de países e no cabeçalho do país. Testes em `tests/unit/test_flags.gd`.
 Limite: as bandeiras são aproximações vetoriais; os textos (por exemplo "Ordem e Progresso") não são desenhados.
+
+## Fachada e fundo do menu (v0.8.0)
+- **Luz de fim de tarde só no menu** (`VisualDemo.golden`): sol baixo e quente, céu em degradê, névoa alaranjada. A demonstração e a HUD seguem com luz de dia.
+- **Marca na fachada** (`Building._brand`): volume grafite à direita da entrada com o cubo isométrico dourado (`_cube_logo`, três losangos), friso luminoso no piso, e monólito "EmpireCraft Studios" na praça (texto em `Label3D`, fonte padrão do Godot — ainda não há fonte própria no repositório).
+- **Aletas verticais claras** no andar de cima (ritmo de fachada) e material `charcoal` (especular baixo, não reflete o céu alaranjado).
+- **Câmera do menu** mais baixa e frontal, com o prédio à direita do painel de botões.
+- Limites: sem arte fotográfica; o realismo da referência depende de modelos/texturas de terceiros (aguardando arquivos CC0). Visual conferido só em captura de tela.
