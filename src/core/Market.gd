@@ -168,6 +168,7 @@ func _make_rival(d: Dictionary) -> Dictionary:
 		"launches": [], "star": {}, "rivalry": 0.0, "war_until": 0,
 		"cogs_month": 0.0, "payroll_month": 0.0, "overhead_month": 0.0,
 		"rd_month": 0.0, "marketing_month": 0.0, "contract_month": 0.0,
+		"interest_month": 0.0, "debt": 0.0, "credit_limit": 0.0, "payroll_arrears": 0.0,
 		"vat_due_month": 0.0, "vat_input_credit_month": 0.0, "vat_credit_carryforward": 0.0,
 		"tax_loss_carryforward": 0.0, "tax_last": {},
 		"profit_last": 0.0, "market_share": 0.0, "share_by_cat": {},
@@ -209,7 +210,8 @@ func _ensure_rival(r: Dictionary) -> void:
 		"risk_tolerance": 0.55, "reserve_months": 3.0, "rd_ratio": 0.12,
 		"marketing_ratio": 0.04, "country": "us", "cogs_month": 0.0,
 		"payroll_month": 0.0, "overhead_month": 0.0, "rd_month": 0.0,
-		"marketing_month": 0.0, "contract_month": 0.0, "vat_due_month": 0.0,
+		"marketing_month": 0.0, "contract_month": 0.0, "interest_month": 0.0,
+		"debt": 0.0, "credit_limit": 0.0, "payroll_arrears": 0.0, "vat_due_month": 0.0,
 		"vat_input_credit_month": 0.0, "vat_credit_carryforward": 0.0, "tax_loss_carryforward": 0.0, "tax_last": {}, "profit_last": 0.0,
 		"market_share": 0.0, "share_by_cat": {}, "shares_outstanding": 1000000.0,
 		"public_pct": 0.30, "shares_held_by_player": 0, "dividend_per_share": 0.0,
@@ -290,11 +292,12 @@ func month_end() -> void:
 		var cogs := maxf(0.0, float(r.get("cogs_month", 0.0)))
 		var payroll := maxf(0.0, float(r.get("payroll_month", 0.0)))
 		var overhead := maxf(0.0, float(r.get("overhead_month", 0.0)))
+		var interest := maxf(0.0, float(r.get("interest_month", 0.0)))
 		var rd := maxf(0.0, float(r.get("rd_month", 0.0)))
 		var marketing := maxf(0.0, float(r.get("marketing_month", 0.0)))
 		var contracts := maxf(0.0, float(r.get("contract_month", 0.0)))
 		var payroll_tax := Taxation.employer_payroll_tax(payroll, str(r.get("country", "us")))
-		var profit_before_tax := rev - cogs - payroll - overhead - rd - marketing - contracts - payroll_tax
+		var profit_before_tax := rev - cogs - payroll - overhead - rd - marketing - contracts - payroll_tax - interest
 		var assessment := Taxation.corporate_assessment(
 			profit_before_tax, float(r.get("tax_loss_carryforward", 0.0)), str(r.get("country", "us")))
 		var corporate_tax := float(assessment.tax)
@@ -325,12 +328,15 @@ func month_end() -> void:
 			r["distress_months"] = int(r.get("distress_months", 0)) + 1
 		else:
 			r["distress_months"] = maxi(0, int(r.get("distress_months", 0)) - 1)
-		var target := maxf(100000.0, maxf(0.0, float(r.cash)) + 8.0 * maxf(0.0, profit * 12.0)
+		var enterprise_value := maxf(100000.0, maxf(0.0, float(r.cash)) + 8.0 * maxf(0.0, profit * 12.0)
 			+ 1.5 * maxf(0.0, float(r.rev_year)) + 1200.0 * perception_of(str(r.name)))
+		var target := maxf(50000.0, enterprise_value - maxf(0.0, float(r.get("debt", 0.0))))
 		r.value = lerpf(maxf(100000.0, float(r.value)), target, 0.20)
 		r.tech = maxf(0.25, float(r.tech) + 0.003 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0))
 		var payout_ratio := RivalAI.dividend_payout(r)
 		var reserve := RivalAI.monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+		if float(r.get("debt", 0.0)) > 0.0 or float(r.get("payroll_arrears", 0.0)) > 0.0:
+			payout_ratio = 0.0
 		var dividend_total := minf(maxf(0.0, profit) * payout_ratio, maxf(0.0, float(r.cash) - reserve) * 0.20)
 		var outstanding := maxf(1.0, float(r.get("shares_outstanding", SHARES)))
 		r["dividend_per_share"] = dividend_total / outstanding
@@ -344,6 +350,7 @@ func month_end() -> void:
 		r["rd_month"] = 0.0
 		r["marketing_month"] = 0.0
 		r["contract_month"] = 0.0
+		r["interest_month"] = 0.0
 		_ensure_rival(r)
 		r.rivalry = float(r.rivalry) * 0.9
 		if rng.randf() < 0.08:
@@ -464,7 +471,8 @@ func market_leaders(cat_id: String, day: int) -> Array:
 ## Preço das ações: tende ao valor da empresa, com ruído, humor geral e choques.
 func price_tick() -> void:
 	for r in rivals:
-		var target := float(r.value) / SHARES * macro * (1.0 + float(r.shock))
+		var shares_outstanding := maxf(1.0, float(r.get("shares_outstanding", SHARES)))
+		var target := float(r.value) / shares_outstanding * macro * (1.0 + float(r.shock))
 		var p := float(r.price)
 		p += (target - p) * 0.06 + p * rng.randf_range(-0.018, 0.018)
 		r.price = maxf(0.05, p)
