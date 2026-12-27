@@ -9,10 +9,9 @@ signal log_added(text: String, kind: String, sfx: String)
 signal day_advanced(day: int)
 signal review_ready(prod_id: int)
 
-const SAVE_VERSION := 15
+const SAVE_VERSION := 16
 const SANDBOX_MONEY := 1.0e11     # modo sandbox: piso de caixa
 const SANDBOX_RP := 1.0e7         # modo sandbox: piso de pontos de pesquisa
-const TAX_RATE := 0.15
 const LOAN_RATE := 0.012
 const MAX_DEALS := 4
 const DEV_PROFESSIONS := ["engineer", "programmer", "designer"]
@@ -80,6 +79,9 @@ var stores: Array = []            # lojas próprias (Stores)
 var market_stats: Dictionary = {}  # último dia por categoria: {size, mine, rivals, none} (transitório)
 var cash_start: float = Rules.START_MONEY  # caixa no início do mês (fluxo de caixa)
 var cash_flow_last: float = 0.0   # fluxo de caixa do mês passado
+var vat_due_month: float = 0.0 # imposto sobre consumo arrecadado e ainda não repassado
+var tax_loss_carryforward: float = 0.0 # prejuízo fiscal acumulado para compensação futura
+var tax_report_last: Dictionary = {} # apuração fiscal detalhada do último fechamento
 
 func _init(p_seed: int = 0) -> void:
 	seed_value = p_seed if p_seed != 0 else int(Time.get_ticks_usec() % 2147483646) + 1
@@ -787,10 +789,16 @@ func _book_sale(p: Product, units: int, cat_id: String) -> int:
 	units = mini(units, p.stock)
 	if units <= 0:
 		return 0
-	var revenue: float = float(units) * p.price
+	var gross_revenue: float = float(units) * p.price
+	var sale_split := Taxation.split_gross_sale(gross_revenue, origin)
+	var revenue := float(sale_split.net_revenue)
+	var consumption_tax := float(sale_split.consumption_tax)
 	var unit_cost: float = p.avg_cost if p.avg_cost > 0.0 else current_unit_cost(p)
 	var cost: float = float(units) * unit_cost
 	_income(revenue, "sales")
+	if consumption_tax > 0.0:
+		_cash_in(consumption_tax, "vat_collected")
+		vat_due_month += consumption_tax
 	var comm := revenue * deal_commission(cat_id)
 	if comm > 0.0:
 		_expense(comm, "commission")
@@ -924,9 +932,14 @@ func _month_end() -> void:
 	Chips.monthly(self)
 	if loan > 0.0:
 		_expense(loan * LOAN_RATE, "interest")
-	var pre_tax := income_month - expense_month
-	if pre_tax > 0.0:
-		_expense(pre_tax * TAX_RATE, "taxes")
+	var fiscal_report := Taxation.settle_company(self, payroll)
+	if float(fiscal_report.total_remitted) > 0.0:
+		add_log("Impostos do mês: %s (consumo %s, folha %s, lucro %s)" % [
+			Fmt.money(float(fiscal_report.total_remitted)),
+			Fmt.money(float(fiscal_report.consumption_tax_remitted)),
+			Fmt.money(float(fiscal_report.employer_payroll_tax)),
+			Fmt.money(float(fiscal_report.corporate_tax))
+		], "info")
 	last_income = income_month
 	last_expense = expense_month
 	ledger_last = ledger.duplicate()
@@ -1617,7 +1630,9 @@ func to_dict() -> Dictionary:
 		"ledger": ledger, "ledger_last": ledger_last, "history": history, "loan": loan, "deals": deals,
 		"campaigns": campaigns, "lab_jobs": lab_jobs, "chips": chips, "chip_dev": chip_dev, "requests": requests,
 		"loyalty": loyalty, "loyalty_log": loyalty_log, "cash_start": cash_start, "cash_flow_last": cash_flow_last,
-		"cash_items": cash_items, "cash_items_last": cash_items_last, "stores": stores, "logo": logo, "decor": decor,
+		"cash_items": cash_items, "cash_items_last": cash_items_last,
+		"vat_due_month": vat_due_month, "tax_loss_carryforward": tax_loss_carryforward,
+		"tax_report_last": tax_report_last, "stores": stores, "logo": logo, "decor": decor,
 		"sandbox": sandbox, "origin": origin, "difficulty": difficulty, "founder": founder, "focus": focus,
 		"buzz": buzz, "presentations": presentations, "acquired": acquired, "acq_offers": acq_offers, "last_acq": last_acq, "last_presentation": last_presentation, "mods": mods, "pending_decision": pending_decision, "decision_log": decision_log, "last_decision_day": last_decision_day,
 		"tutorial": tutorial, "tips_seen": tips_seen, "log_serial": log_serial, "notif_seen": notif_seen,
@@ -1690,6 +1705,9 @@ static func from_dict(d: Dictionary) -> Company:
 	c.expense_month = float(d.get("expense_month", 0.0))
 	c.last_income = float(d.get("last_income", 0.0))
 	c.last_expense = float(d.get("last_expense", 0.0))
+	c.vat_due_month = maxf(0.0, float(d.get("vat_due_month", 0.0)))
+	c.tax_loss_carryforward = maxf(0.0, float(d.get("tax_loss_carryforward", 0.0)))
+	c.tax_report_last = (d.get("tax_report_last", {}) as Dictionary).duplicate(true)
 	c.stocks.load_dict(d.get("stocks", {}))
 	c.own_os = d.get("own_os", {}).duplicate(true)
 	c.factory_level = int(d.get("factory", 0))
