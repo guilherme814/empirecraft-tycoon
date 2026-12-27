@@ -272,6 +272,12 @@ func test_v3_systems() -> void:
 	var m0 := c.money
 	check(c.stocks.buy(c, "Xiaomi", 100).ok and c.stocks.holding("Xiaomi") == 100, "compra ações")
 	check(c.money < m0, "compra custa dinheiro")
+	var xi_index := c.market.rival_index("Xiaomi")
+	c.market.rivals[xi_index]["dividend_per_share"] = 10.0
+	var tax_before_dividend := c.market.tax_revenue_total
+	c.stocks.month_end(c)
+	check(c.stocks.dividends_received > 0.0, "dividendo de ações entra líquido no caixa")
+	check(c.stocks.dividend_tax_withheld > 0.0 and c.market.tax_revenue_total > tax_before_dividend, "retenção sobre dividendos entra na arrecadação pública")
 	check(c.stocks.sell(c, "Xiaomi", 100).ok and c.stocks.holding("Xiaomi") == 0, "vende ações")
 	check(c.money < m0 + 1.0, "ida e volta nas ações perde taxas")
 	# acordos e empréstimo
