@@ -5,6 +5,9 @@ extends RefCounted
 var state: CompanyState = CompanyState.new()
 var seconds_per_day: float = 3.0   # duração de um dia a 1x
 var _acc: float = 0.0
+var seat_capacity: int = 0          # postos de trabalho da sede (a cena informa); limita a contratação
+
+# --- RH
 
 ## Avança o tempo de jogo. Chamado uma vez por quadro pela cena (delta em segundos reais).
 func tick(delta: float) -> void:
@@ -21,6 +24,15 @@ func cmd_toggle_pause() -> void:
 
 func cmd_set_speed(s: int) -> void:
 	state.set_speed(s)
+
+func cmd_hire(candidate_id: String) -> Dictionary:
+	for c in HrRules.candidates(state):
+		if String(c.id) == candidate_id:
+			return HrRules.hire(state, c, seat_capacity)
+	return {"ok": false, "error": "Candidato indisponível."}
+
+func cmd_fire(employee_id: String) -> Dictionary:
+	return HrRules.fire(state, employee_id)
 
 func cmd_mark_notifications_read() -> void:
 	state.mark_all_read()

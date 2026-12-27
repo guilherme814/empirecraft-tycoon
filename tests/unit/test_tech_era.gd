@@ -52,7 +52,8 @@ static func run(t) -> void:
 	t.near(ResearchEfficiency.team_quality([{"skill": 0.5}, {"skill": 1.0}, {}]), 0.5, "média de skill; sem skill vale 0")
 	var st := CompanyState.new()
 	t.near(float(ResearchEfficiency.from_state(st).total), 0.0, "empresa sem funcionários tem eficiência 0")
-	st.employees.append({"id": "a", "name": "A", "role": "x", "skill": 1.0})
+	for i in 6:
+		st.employees.append({"id": "a%d" % i, "name": "A", "role": "x", "role_id": "researcher", "skill": 1.0})
 	t.near(float(ResearchEfficiency.from_state(st, 1.0).total), 1.0, "equipe ótima e boas condições: 100%")
 	# departamento Tecnologia mostra dados reais da época
 	st = CompanyState.new()

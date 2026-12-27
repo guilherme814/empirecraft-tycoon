@@ -5,6 +5,8 @@ extends RefCounted
 
 signal changed()
 signal notification_added(n: Dictionary)
+signal employee_added(e: Dictionary)
+signal employee_removed(id: String)
 
 const MONTHS_PT := ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 const SPEEDS := [1, 2, 3]
@@ -19,7 +21,8 @@ var speed: int = 1
 var money: int = 0                # dólares inteiros
 var daily_delta: int = 0          # variação média por dia (0 até existir economia)
 var hq_level: int = 1
-var employees: Array[Dictionary] = []   # {id, name, role}
+var employees: Array[Dictionary] = []   # {id, name, role, role_id, skill 0..1, salary, seat, look, hired_day}; só {id,name,role} no cenário de demonstração
+var hr_seed: int = 0              # semente dos candidatos da campanha
 var stock_price: float = -1.0     # < 0 = sem cotação (mercado de ações ainda não existe)
 var stock_change_pct: float = 0.0
 var research_active: Dictionary = {}    # {} = nenhuma; senão {name, progress 0..1}
@@ -74,6 +77,11 @@ func month_label() -> String:
 func advance_day() -> void:
 	day_index += 1
 	money += daily_delta
+	if founded and date_today().z == 1:
+		var pay := HrRules.monthly_payroll(self)
+		if pay > 0:
+			money -= pay
+			notify("Folha de pagamento", "Salários do mês pagos: %s." % MoneyText.usd(pay))
 	changed.emit()
 
 func set_paused(p: bool) -> void:
@@ -97,6 +105,28 @@ func hire_existing(id: String, emp_name: String, role: String) -> void:
 			return
 	employees.append({"id": id, "name": emp_name, "role": role})
 	changed.emit()
+
+func has_employee(id: String) -> bool:
+	return not employee(id).is_empty()
+
+func employee(id: String) -> Dictionary:
+	for e in employees:
+		if String(e.id) == id:
+			return e
+	return {}
+
+func add_employee(e: Dictionary) -> void:
+	employees.append(e)
+	employee_added.emit(e)
+	changed.emit()
+
+func remove_employee(id: String) -> void:
+	for i in employees.size():
+		if String(employees[i].id) == id:
+			employees.remove_at(i)
+			employee_removed.emit(id)
+			changed.emit()
+			return
 
 func notify(title: String, text: String) -> void:
 	var n := {"id": _next_note, "title": title, "text": text, "day": day_index + 1, "read": false}

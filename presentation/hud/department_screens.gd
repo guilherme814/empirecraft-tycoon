@@ -7,6 +7,8 @@ extends PanelContainer
 signal back_requested()
 signal close_requested()
 signal section_requested(idx: int)
+signal hire_requested(id: String)
+signal fire_requested(id: String)
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
 
@@ -21,7 +23,9 @@ var _st: CompanyState
 var _world: Dictionary = {}
 var _built_dept: String = ""
 var _tween: Tween
+var _shown_section: String = ""
 var _row_h: float = 56.0
+var _pending_fire: String = ""      # funcionário aguardando o segundo toque para demitir
 
 func build() -> void:
 	add_theme_stylebox_override("panel", HudTheme.panel(26, HudTheme.GLASS_DEEP))
@@ -108,6 +112,9 @@ func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 		_built_dept = dept_id
 	for k in _list.get_child_count():
 		(_list.get_child(k) as HudButton).active = k == section
+	if _shown_section != dept_id + "/" + str(section):
+		_pending_fire = ""
+		_shown_section = dept_id + "/" + str(section)
 	_show_section()
 	visible = true
 	if was_hidden and is_inside_tree():
@@ -146,6 +153,12 @@ func _show_section() -> void:
 	var d := DepartmentModel.dept(dept_id)
 	var secs: Array = d.get("sections", [])
 	_sub.text = String(secs[section]) if section < secs.size() else ""
+	if dept_id == "equipe" and (section == 0 or section == 1) and _st.founded:
+		if section == 0:
+			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap)
+		else:
+			HrPanels.build_hiring(_content, _st, int(_world.get("seats_total", 0)), func(id: String) -> void: hire_requested.emit(id))
+		return
 	var cnt := DepartmentModel.section_content(dept_id, section, _st, _world)
 	if cnt.get("thumb", false) and ResourceLoader.exists(THUMB):
 		var tr := TextureRect.new()
@@ -164,3 +177,12 @@ func _show_section() -> void:
 		l.custom_minimum_size = Vector2(200, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_content.add_child(l)
+
+## Primeiro toque pede confirmação; o segundo, no mesmo funcionário, demite.
+func _on_fire_tap(id: String) -> void:
+	if _pending_fire == id:
+		_pending_fire = ""
+		fire_requested.emit(id)
+	else:
+		_pending_fire = id
+		_show_section()

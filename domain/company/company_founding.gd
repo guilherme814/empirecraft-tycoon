@@ -33,6 +33,7 @@ static func create_state(w: WizardState, cat: CountryCatalog) -> CompanyState:
 	s.region_id = w.region_id
 	s.difficulty_id = w.difficulty_id
 	s.era_id = w.era_id
+	s.hr_seed = hash("%s|%s|%s|%s" % [w.company_name.strip_edges(), w.owner_name.strip_edges(), w.country_id, w.region_id])
 	s.start_year = StartOptions.era_year(w.era_id)
 	s.money = StartOptions.capital_amount(w.capital_id)
 	s.hq_level = 1
@@ -56,7 +57,7 @@ static func to_save(s: CompanyState, cat: CountryCatalog = null) -> Dictionary:
 		"logo_id": s.logo_id, "color_id": s.color_id, "day": s.day_index + 1, "year": s.start_year}
 	var data := {"version": SAVE_VERSION, "company_name": s.company_name, "owner_name": s.owner_name, "slogan": s.slogan,
 		"logo_id": s.logo_id, "color_id": s.color_id, "country_id": s.country_id, "region_id": s.region_id,
-		"difficulty_id": s.difficulty_id, "era_id": s.era_id, "start_year": s.start_year, "money": s.money, "day_index": s.day_index, "hq_level": s.hq_level,
+		"difficulty_id": s.difficulty_id, "era_id": s.era_id, "start_year": s.start_year, "hr_seed": s.hr_seed, "money": s.money, "day_index": s.day_index, "hq_level": s.hq_level,
 		"speed": s.speed, "employees": s.employees.duplicate(true), "notifications": notes, "founding": s.founding}
 	return {"meta": meta, "data": data}
 
@@ -88,7 +89,8 @@ static func state_from_save(d: Dictionary) -> CompanyState:
 	s.speed = int(d.get("speed", 1)) if int(d.get("speed", 1)) in CompanyState.SPEEDS else 1
 	for e in d.get("employees", []):
 		if typeof(e) == TYPE_DICTIONARY:
-			s.employees.append({"id": String(e.get("id", "")), "name": String(e.get("name", "")), "role": String(e.get("role", ""))})
+			s.employees.append(_employee_from_save(e))
+	s.hr_seed = int(d.get("hr_seed", 0))
 	var maxid := 0
 	for n in d.get("notifications", []):
 		if typeof(n) == TYPE_DICTIONARY:
@@ -99,3 +101,17 @@ static func state_from_save(d: Dictionary) -> CompanyState:
 	var f: Variant = d.get("founding", {})
 	s.founding = f if typeof(f) == TYPE_DICTIONARY else {}
 	return s
+
+## Funcionário vindo do save, com todos os campos validados (nunca confia no arquivo).
+static func _employee_from_save(e: Dictionary) -> Dictionary:
+	var rid := String(e.get("role_id", ""))
+	var out := {"id": String(e.get("id", "")), "name": String(e.get("name", "")), "role": String(e.get("role", HrCatalog.role_name(rid)))}
+	if rid != "" and HrCatalog.has_role(rid):
+		out["role_id"] = rid
+	out["skill"] = clampf(float(e.get("skill", 0.0)), 0.0, 1.0)
+	out["salary"] = maxi(0, int(e.get("salary", 0)))
+	out["seat"] = int(e.get("seat", -1))
+	out["hired_day"] = maxi(0, int(e.get("hired_day", 0)))
+	var lk: Variant = e.get("look", {})
+	out["look"] = lk if typeof(lk) == TYPE_DICTIONARY else {}
+	return out

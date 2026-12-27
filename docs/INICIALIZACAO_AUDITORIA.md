@@ -73,3 +73,14 @@ pesquisa permita antecipar (cada 20% = 1 ano, até 5 anos; cada ano adiantado so
 `ResearchEfficiency` = 60% qualidade da equipe + 40% condições de trabalho. **Hoje é 0**: não há funcionários nem sistema de
 condições de trabalho; a interface mostra isso. Os pontos de ligação são `employees[].skill` e o parâmetro `conditions`.
 A árvore tecnológica visual (referência de Pesquisa e Desenvolvimento) fica para a próxima etapa.
+
+## v0.10.0 — Contratação (RH)
+
+A empresa fundada começa só com o jogador. Em **Equipe › Contratação e demissão** aparecem 8 candidatos por mês, gerados de
+forma determinística (`CandidatePool`: semente da campanha + mês; nada disso é guardado no save). Cada um tem papel, habilidade
+(0 a 1), salário mensal (`base do papel x (0,7 + 0,9 x habilidade)`) e aparência. Regras (`HrRules`, provisórias): taxa de
+contratação = 1 salário; rescisão = 1 salário; folha paga todo dia 1 do mês (só campanha fundada); limite = postos de trabalho
+da sede (48 mesas); o contratado ocupa a menor mesa livre (`seat`) e aparece sentado na cena 3D; demitir exige dois toques.
+A eficiência de pesquisa agora usa a equipe: qualidade (habilidade x peso do papel) x tamanho (meta de 6 pesquisadores
+equivalentes). Condições de trabalho continuam sem sistema (valem 0). `MoneyText` é o formatador de dinheiro do domínio;
+`HudFormat.usd` delega para ele. Pendente: bolinhas de progresso, sons, horário de trabalho, treinamento e satisfação.

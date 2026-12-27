@@ -51,7 +51,7 @@ static func summary_rows(id: String, st: CompanyState, world: Dictionary) -> Arr
 			rows = [["Visão geral", "", 0], ["Setores", str((world.get("sectors", []) as Array).size()), 2],
 				["Funcionários", HudFormat.count(st.employee_count()), 0], ["Capacidade", "%d postos" % seats, 1], ["Melhorias", "", 3]]
 		"equipe":
-			rows = [["Funcionários", HudFormat.count(st.employee_count()), 0], ["Contratação e demissão", "", 1], ["RH", "", 2], ["Departamentos e cargos", "", 7]]
+			rows = [["Funcionários", HudFormat.count(st.employee_count()), 0], ["Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st)), 0], ["Contratação e demissão", "", 1], ["RH", "", 2], ["Departamentos e cargos", "", 7]]
 		"produtos":
 			rows = [["Portfólio", "0 produtos", 0], ["Criação de produtos", "", 1], ["Lançamentos", "", 6]]
 		"tecnologia":
@@ -135,7 +135,7 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 				note = "A empresa ainda não tem capital aberto." if st.stock_price < 0.0 else ""
 		"financas":
 			if idx == 0:
-				rows = [["Saldo", HudFormat.usd(st.money)], ["Variação diária", HudFormat.usd_delta_per_day(st.daily_delta)]]
+				rows = [["Saldo", HudFormat.usd(st.money)], ["Variação diária", HudFormat.usd_delta_per_day(st.daily_delta)], ["Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st))]]
 				note = ""
 	return {"rows": rows, "note": note, "thumb": thumb}
 

@@ -118,6 +118,8 @@ func _wire() -> void:
 	dept_screen.back_requested.connect(func() -> void: navstate.back())
 	dept_screen.close_requested.connect(func() -> void: navstate.close())
 	dept_screen.section_requested.connect(func(idx: int) -> void: navstate.open_section(idx))
+	dept_screen.hire_requested.connect(func(id: String) -> void: session.cmd_hire(id))
+	dept_screen.fire_requested.connect(func(id: String) -> void: session.cmd_fire(id))
 	navstate.changed.connect(_on_nav_changed)
 	tab_right.pressed.connect(func() -> void:
 		right.visible = true

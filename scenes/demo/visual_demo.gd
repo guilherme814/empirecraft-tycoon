@@ -134,7 +134,11 @@ func _spawn_humans() -> void:
 		for h in humans:
 			if building.doors.size() > 0:
 				building.doors[0].targets.append(h)
-		_register_employees()
+		for e in session.state.employees:
+			_spawn_hired(e)
+		session.state.employee_added.connect(_spawn_hired)
+		session.state.employee_removed.connect(_remove_hired)
+		_publish_world_info()
 		return
 	# recepcionista sentada atrás do balcão, de frente para quem chega
 	humans[0].place_at(Vector3(-14.2, 0.02, -8.55), 0.2, "idle", 0.6)
@@ -174,6 +178,38 @@ func _visitor_route(h: Human) -> void:
 		{"p": Vector3(-11.0, 0.02, 9.0)},
 	], true)
 
+## Contratado entra na sede e senta na mesa que o RH reservou para ele (campo "seat").
+func _spawn_hired(e: Dictionary) -> void:
+	var si := int(e.get("seat", -1))
+	var seats := building.bench_seats
+	if si < 0 or si >= seats.size():
+		return
+	var spec := {"name": "F_" + String(e.id), "display": String(e.name).get_slice(" ", 0), "role": String(e.role), "employee": true,
+		"emp_id": String(e.id)}
+	spec.merge(e.get("look", {}), true)
+	var h := Human.new()
+	_world.add_child(h)
+	h.setup(spec, float(prof.human_hi_range))
+	humans.append(h)
+	var sd: Dictionary = seats[si]
+	var fwd := Vector3(sin(float(sd.yaw)), 0, cos(float(sd.yaw)))
+	h.sit_at(sd.pos + fwd * 0.10, float(sd.yaw), "sit_type", 0.37 * float(si % 7))
+	if building.doors.size() > 0:
+		building.doors[0].targets.append(h)
+	_publish_world_info()
+
+func _remove_hired(id: String) -> void:
+	for h in humans.duplicate():
+		if String(h.spec.get("emp_id", "")) == id:
+			humans.erase(h)
+			if building.doors.size() > 0:
+				building.doors[0].targets.erase(h)
+			h.queue_free()
+	_clear_ring()
+	if hud != null:
+		hud.clear_selection()
+	_publish_world_info()
+
 ## Os funcionários da sessão são os personagens que trabalham na sede (visitantes não contam).
 func _register_employees() -> void:
 	for h in humans:
@@ -182,6 +218,8 @@ func _register_employees() -> void:
 	_publish_world_info()
 
 func _publish_world_info() -> void:
+	if session != null:
+		session.seat_capacity = building.bench_seats.size()
 	if hud == null:
 		return
 	var occupied := 0
