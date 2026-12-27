@@ -39,6 +39,14 @@ static func cogs_rate(r: Dictionary) -> float:
 static func monthly_fixed_costs(r: Dictionary) -> float:
 	return payroll(r) + 2500.0 + float(r.get("staff", 0)) * 1250.0
 
+## Piso comum de liquidez: nenhum perfil pode comprometer menos de dois meses de custo fixo.
+## reserve_months do catálogo representa preferência acima desse piso, não permissão para operar sem caixa.
+static func operating_reserve_months(r: Dictionary) -> float:
+	return clampf(operating_reserve_months(r), 2.0, 12.0)
+
+static func operating_reserve(r: Dictionary) -> float:
+	return monthly_fixed_costs(r) * operating_reserve_months(r)
+
 static func dividend_payout(r: Dictionary) -> float:
 	match str(r.get("goal", "profitability")):
 		"cash_preservation", "market_dominance":
@@ -92,7 +100,7 @@ static func _choose_category(m: Market, r: Dictionary, day: int) -> String:
 	var goal := str(r.get("goal", "profitability"))
 	var cost := _dev_cost(r, kind_of(r))
 	var monthly_fixed := monthly_fixed_costs(r)
-	var reserve_months := float(r.get("reserve_months", 3.0))
+	var reserve_months := operating_reserve_months(r)
 	var available := RivalStrategy.available_after_reserve(float(r.cash), reserve_months, monthly_fixed)
 	if available < cost:
 		return ""
@@ -145,7 +153,7 @@ static func monthly(m: Market, day: int) -> void:
 ## Financiamento: reserva, crédito, juros e emissão de novas ações.
 static func _finance(m: Market, r: Dictionary) -> void:
 	var fixed := monthly_fixed_costs(r)
-	var reserve_months := maxf(2.0, float(r.get("reserve_months", 3.0)))
+	var reserve_months := operating_reserve_months(r)
 	var reserve := fixed * reserve_months
 	var debt := maxf(0.0, float(r.get("debt", 0.0)))
 	# Amortiza principal somente com dinheiro livre depois da reserva operacional.
@@ -400,7 +408,7 @@ static func _marketing(m: Market, r: Dictionary) -> void:
 		ratio = minf(ratio, 0.02)
 	var budget := RivalStrategy.budget_limit(
 		float(r.cash), monthly_revenue, ratio,
-		float(r.get("reserve_months", 3.0)), monthly_fixed_costs(r)
+		operating_reserve_months(r), monthly_fixed_costs(r)
 	)
 	var spend := minf(budget, monthly_revenue * ratio)
 	if spend <= 1.0:
