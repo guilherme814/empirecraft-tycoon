@@ -828,6 +828,7 @@ func _sell() -> void:
 			var a := attractiveness(p)
 			attr[p.id] = a
 			sum_mine += a
+		market.player_attr_by_cat[cat_id] = sum_mine
 		var denom := Rules.OUTSIDE_OPTION + sum_mine + comp
 		for i in comp_list.size():
 			var cp: Dictionary = comp_list[i]
