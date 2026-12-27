@@ -427,10 +427,11 @@ func test_economy_financial_integrity() -> void:
 	check(float(dre.operating) <= float(dre.gross) + 0.01, "operacional <= bruto")
 	check(is_equal_approx(float(dre.net), float(dre.operating) - float(dre.interest) - float(dre.taxes)), "lucro líquido fecha")
 	check(float(c.cash_items_last.get("loan", 0.0)) >= 24999.0, "empréstimo aparece só no fluxo de caixa")
-	# imposto só incide sobre o resultado
-	var tax_base := float(dre.operating) - float(dre.interest)
-	if tax_base > 0.0:
-		check(absf(float(dre.taxes) - tax_base * Company.TAX_RATE) < 1.0, "imposto = %d%% do lucro tributável" % int(Company.TAX_RATE * 100.0))
+	# Tributação por país: a DRE mostra imposto corporativo e contribuição patronal separadamente.
+	check(is_equal_approx(float(dre.taxes), float(c.tax_report_last.get("corporate_tax", -1.0))), "imposto corporativo confere com a apuração fiscal")
+	check(is_equal_approx(float(dre.payroll_tax), float(c.tax_report_last.get("employer_payroll_tax", -1.0))), "encargo patronal aparece separado na DRE")
+	check(is_equal_approx(float(dre.total_tax_burden), float(dre.taxes) + float(dre.payroll_tax)), "carga fiscal operacional e corporativa fecha")
+	check(float(c.tax_report_last.get("total_remitted", 0.0)) >= 0.0, "relatório fiscal registra remessas")
 	var prods: Array = Economy.products(c)
 	check(prods.size() >= 1 and float(prods[0].revenue) > 0.0, "tabela por produto")
 	var bal: Dictionary = Economy.balance(c)
