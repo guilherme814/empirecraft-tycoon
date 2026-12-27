@@ -123,12 +123,12 @@ O sistema existente já oferece carteira do jogador, IPO, recompra, preço, hist
 | Valor de mercado | preço por ação × ações em circulação |
 | Lucro por ação (EPS) | lucro atribuível aos acionistas / ações |
 | P/L | preço por ação / lucro por ação positivo |
-| Dividend yield | dividendos por ação / preço atual |
+| Dividend yield | dividendos mensais recentes anualizados / valor de mercado |
 | Dívida/valor | dívida financeira / valor de mercado |
 | Free float | percentual negociável no mercado |
 | Retorno total | valorização + dividendos − custos |
 
-Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico.
+O dividend yield do jogador usa o último pagamento mensal anualizado, não o total histórico acumulado. Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico. Retenções na fonte de dividendos devem ser registradas na arrecadação pública por país.
 
 ## 5. Testes e critérios de aceite
 
