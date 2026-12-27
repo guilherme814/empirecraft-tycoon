@@ -41,7 +41,7 @@ static func health(cash: float, monthly_revenue: float, monthly_costs: float, de
 ## Payload de leitura para o painel fiscal. Mantém valores apurados e pendências atuais separados.
 static func tax_summary(company: Company) -> Dictionary:
 	var report: Dictionary = company.tax_report_last
-	var revenue := maxf(0.0, float(company.last_income) + float(company.last_expense))
+	var revenue := maxf(0.0, float(company.last_income))
 	var corporate_tax := maxf(0.0, float(report.get("corporate_tax", 0.0)))
 	var payroll_tax := maxf(0.0, float(report.get("employer_payroll_tax", 0.0)))
 	var taxable_profit := maxf(0.0, float(report.get("taxable_profit_after_losses", 0.0)))
