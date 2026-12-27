@@ -267,7 +267,7 @@ static func _pipeline(m: Market, r: Dictionary, ri: int, day: int) -> void:
 		r.since_launch = int(r.since_launch) + 1
 		return
 	var cost := _dev_cost(r, k)
-	var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+	var reserve := monthly_fixed_costs(r) * operating_reserve_months(r)
 	if float(r.cash) - reserve < cost or m.rng.randf() > 0.5:
 		return
 	var cat_id := _choose_category(m, r, day)
@@ -329,7 +329,7 @@ static func _os(m: Market, r: Dictionary, ri: int) -> void:
 	r.os_months = int(r.os_months) + 1
 	var need := 8 + 2 * int(r.os_ver)
 	var os_cost := 300000.0 * (1.0 + float(r.os_ver) * 0.5)
-	var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+	var reserve := monthly_fixed_costs(r) * operating_reserve_months(r)
 	if int(r.os_months) >= need and float(r.cash) - reserve >= os_cost:
 		r.cash = float(r.cash) - os_cost
 		r.rd_month = float(r.get("rd_month", 0.0)) + os_cost
@@ -366,7 +366,7 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 		if pi >= 0:
 			var P: Dictionary = m.rivals[pi]
 			var fee := float(r.rev_year) / 12.0 * (OS_LICENSE_BASE + OS_LICENSE_PER_VER * float(P.os_ver))
-			var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+			var reserve := monthly_fixed_costs(r) * operating_reserve_months(r)
 			fee = minf(fee, maxf(0.0, float(r.cash) - reserve))
 			if fee <= 0.0:
 				return
@@ -380,7 +380,7 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 		var si := m.rival_index(sup)
 		if si >= 0:
 			var S: Dictionary = m.rivals[si]
-			var reserve2 := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+			var reserve2 := monthly_fixed_costs(r) * operating_reserve_months(r)
 			var fee2 := minf(float(r.rev_year) / 12.0 * CHIP_CONTRACT_RATE, maxf(0.0, float(r.cash) - reserve2))
 			if fee2 <= 0.0:
 				return
