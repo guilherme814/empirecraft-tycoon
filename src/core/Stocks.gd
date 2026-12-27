@@ -15,6 +15,7 @@ var price: float = 0.0            # ação da empresa do jogador
 var hist: Array = []
 var value: float = 0.0
 var dividends_paid: float = 0.0
+var dividends_received: float = 0.0
 
 func listed() -> bool:
 	return public_pct > 0.0
@@ -64,7 +65,12 @@ func buy(c: Company, name: String, qty: int) -> Dictionary:
 		return c._fail("Ação inválida")
 	if bool(c.market.rivals[i].get("owned", false)):
 		return c._fail("%s já é sua subsidiária" % name)
-	var unit := float(c.market.rivals[i].price) * (1.0 + FEE)
+	var rival: Dictionary = c.market.rivals[i]
+	var float_shares := int(floor(float(rival.get("shares_outstanding", Market.SHARES)) * clampf(float(rival.get("public_pct", 0.30)), 0.0, 1.0)))
+	var available := maxi(0, float_shares - holding(name))
+	if qty > available:
+		return c._fail("Apenas %d ações estão disponíveis no mercado" % available)
+	var unit := float(rival.price) * (1.0 + FEE)
 	var total := unit * float(qty)
 	if c.money < total:
 		return c._fail("Dinheiro insuficiente")
@@ -128,6 +134,20 @@ func buyback(c: Company, pct: float) -> Dictionary:
 
 func month_end(c: Company) -> void:
 	update_value(c)
+	# Dividendos de rivais são creditados líquidos do imposto retido na fonte.
+	for name in holdings.keys():
+		var i := c.market.rival_index(str(name))
+		if i < 0:
+			continue
+		var r: Dictionary = c.market.rivals[i]
+		var gross_dividend := float(holdings[name].n) * maxf(0.0, float(r.get("dividend_per_share", 0.0)))
+		if gross_dividend <= 0.0:
+			continue
+		var withholding := gross_dividend * float(Taxation.profile(str(r.get("country", "us"))).dividend_withholding)
+		var net_dividend := maxf(0.0, gross_dividend - withholding)
+		if net_dividend > 0.0:
+			c._cash_in(net_dividend, "stock_dividends")
+			dividends_received += net_dividend
 	if listed():
 		var profit := c.last_income - c.last_expense
 		if profit > 0.0:
@@ -138,9 +158,26 @@ func month_end(c: Company) -> void:
 			c.reputation = maxf(0.0, c.reputation - 0.5)
 			c.add_log("Acionistas insatisfeitos com o prejuízo", "bad")
 
+func metrics(c: Company) -> Dictionary:
+	var annual_profit := 12.0 * (c.last_income - c.last_expense)
+	var eps := annual_profit / Market.SHARES
+	var market_cap := value
+	return {
+		"market_cap": market_cap,
+		"share_price": price,
+		"shares_outstanding": Market.SHARES,
+		"public_float_pct": public_pct,
+		"public_shares": int(round(public_pct * Market.SHARES)),
+		"earnings_per_share": eps,
+		"price_to_earnings": price / eps if eps > 0.0 else INF,
+		"dividends_paid": dividends_paid,
+		"dividends_received": dividends_received
+	}
+
 func to_dict() -> Dictionary:
 	return {"holdings": holdings, "public": public_pct, "ipo_day": ipo_day, "ipo_price": ipo_price,
-		"price": price, "hist": hist, "value": value, "div": dividends_paid}
+		"price": price, "hist": hist, "value": value, "div": dividends_paid,
+		"div_received": dividends_received}
 
 func load_dict(d: Dictionary) -> void:
 	holdings = {}
@@ -154,3 +191,4 @@ func load_dict(d: Dictionary) -> void:
 	hist = d.get("hist", []).duplicate()
 	value = float(d.get("value", 0.0))
 	dividends_paid = float(d.get("div", 0.0))
+	dividends_received = float(d.get("div_received", 0.0))
