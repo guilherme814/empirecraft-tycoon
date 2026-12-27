@@ -30,6 +30,15 @@ static func split_gross_sale(gross_amount: float, country_id: String) -> Diction
 static func employer_payroll_tax(wages: float, country_id: String) -> float:
 	return maxf(0.0, wages) * float(profile(country_id).employer_payroll)
 
+## Crédito recuperável aproximado de imposto pago em componentes e serviços tributáveis.
+## O valor-base é custo bruto (com imposto); só a fração elegível gera crédito.
+static func input_tax_credit(gross_eligible_cost: float, country_id: String) -> float:
+	var p := profile(country_id)
+	var rate := float(p.vat)
+	var eligible := clampf(float(p.get("input_credit_ratio", 0.80)), 0.0, 1.0)
+	return maxf(0.0, gross_eligible_cost) * rate / (1.0 + rate) * eligible
+
+
 ## Lucro negativo vira prejuízo fiscal a compensar em meses futuros.
 ## O imposto corporativo só incide sobre lucro positivo após compensar perdas.
 static func corporate_assessment(taxable_profit: float, loss_carryforward: float, country_id: String) -> Dictionary:
@@ -59,7 +68,12 @@ static func corporate_assessment(taxable_profit: float, loss_carryforward: float
 ## contribuição patronal é despesa operacional dedutível; imposto corporativo é pós-resultado.
 static func settle_company(company: Company, gross_payroll: float) -> Dictionary:
 	var fiscal := profile(company.origin)
-	var vat := maxf(0.0, float(company.vat_due_month))
+	var vat_collected := maxf(0.0, float(company.vat_due_month))
+	var input_credit := maxf(0.0, float(company.vat_input_credit_month))
+	var available_credit := input_credit + maxf(0.0, float(company.vat_credit_carryforward))
+	var credit_used := minf(vat_collected, available_credit)
+	var vat_payable := maxf(0.0, vat_collected - credit_used)
+	var credit_carryforward := maxf(0.0, available_credit - credit_used)
 	var payroll_tax := employer_payroll_tax(gross_payroll, company.origin)
 	if payroll_tax > 0.0:
 		company._expense(payroll_tax, "payroll_tax")
@@ -72,15 +86,20 @@ static func settle_company(company: Company, gross_payroll: float) -> Dictionary
 	var corporate_tax := float(assessment.tax)
 	if corporate_tax > 0.0:
 		company._expense(corporate_tax, "taxes")
-	if vat > 0.0:
-		company._cash_out(vat, "vat_remittance")
+	if vat_payable > 0.0:
+		company._cash_out(vat_payable, "vat_remittance")
 	company.vat_due_month = 0.0
+	company.vat_input_credit_month = 0.0
+	company.vat_credit_carryforward = credit_carryforward
 	company.tax_loss_carryforward = float(assessment.loss_carryforward)
-	var total_remitted := vat + payroll_tax + corporate_tax
+	var total_remitted := vat_payable + payroll_tax + corporate_tax
 	company.tax_report_last = {
 		"country": company.origin if company.origin != "" else "br",
-		"gross_sales_tax_collected": vat,
-		"consumption_tax_remitted": vat,
+		"gross_sales_tax_collected": vat_collected,
+		"input_tax_credit_available": available_credit,
+		"input_tax_credit_used": credit_used,
+		"input_tax_credit_carryforward": credit_carryforward,
+		"consumption_tax_remitted": vat_payable,
 		"employer_payroll_tax": payroll_tax,
 		"corporate_tax": corporate_tax,
 		"total_remitted": total_remitted,
