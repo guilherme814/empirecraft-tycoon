@@ -12,9 +12,17 @@
    "price_mult": 1.45,
    "q_mult": 1.12,
    "tech": 1.18,
-   "value": 60000000.0,
+   "value": 60000000,
    "desc": "Premium: preço alto, qualidade e fidelidade de marca.",
-   "kind": "integrated"
+   "kind": "integrated",
+   "primary_focus": "phone",
+   "goal": "profitability",
+   "target_share": 0.28,
+   "risk_tolerance": 0.72,
+   "reserve_months": 0.1,
+   "rd_ratio": 0.06,
+   "marketing_ratio": 0.04,
+   "country": "us"
   },
   {
    "name": "Samsung",
@@ -26,11 +34,19 @@
     "laptop"
    ],
    "price_mult": 0.95,
-   "q_mult": 1.0,
+   "q_mult": 1,
    "tech": 1.1,
-   "value": 45000000.0,
+   "value": 45000000,
    "desc": "Volume: linha ampla em todas as faixas de preço.",
-   "kind": "integrated"
+   "kind": "integrated",
+   "primary_focus": "phone",
+   "goal": "market_dominance",
+   "target_share": 0.3,
+   "risk_tolerance": 0.78,
+   "reserve_months": 0.14,
+   "rd_ratio": 0.09,
+   "marketing_ratio": 0.08,
+   "country": "kr"
   },
   {
    "name": "Google",
@@ -43,9 +59,17 @@
    "price_mult": 1.1,
    "q_mult": 1.1,
    "tech": 1.1,
-   "value": 40000000.0,
+   "value": 40000000,
    "desc": "Software e IA à frente; lança menos, mas com inovação.",
-   "kind": "software"
+   "kind": "software",
+   "primary_focus": "phone",
+   "goal": "innovation",
+   "target_share": 0.2,
+   "risk_tolerance": 0.82,
+   "reserve_months": 0.28,
+   "rd_ratio": 0.06,
+   "marketing_ratio": 0.04,
+   "country": "us"
   },
   {
    "name": "Microsoft",
@@ -58,9 +82,17 @@
    "price_mult": 1.25,
    "q_mult": 1.05,
    "tech": 1.12,
-   "value": 55000000.0,
+   "value": 55000000,
    "desc": "Foco em produtividade e jogos; preço firme.",
-   "kind": "software"
+   "kind": "software",
+   "primary_focus": "laptop",
+   "goal": "profitability",
+   "target_share": 0.24,
+   "risk_tolerance": 0.58,
+   "reserve_months": 0.18,
+   "rd_ratio": 0.04,
+   "marketing_ratio": 0.04,
+   "country": "us"
   },
   {
    "name": "Xiaomi",
@@ -73,25 +105,41 @@
    ],
    "price_mult": 0.72,
    "q_mult": 0.93,
-   "tech": 1.0,
-   "value": 14000000.0,
+   "tech": 1,
+   "value": 14000000,
    "desc": "Custo-benefício agressivo: preço baixo e muitos lançamentos.",
-   "kind": "popular"
+   "kind": "popular",
+   "primary_focus": "phone",
+   "goal": "market_dominance",
+   "target_share": 0.28,
+   "risk_tolerance": 0.7,
+   "reserve_months": 0.1,
+   "rd_ratio": 0.1,
+   "marketing_ratio": 0.08,
+   "country": "cn"
   },
   {
    "name": "Huawei",
    "strategy": "innovator",
-   "aggr": 1.0,
+   "aggr": 1,
    "focus": [
     "phone",
     "watch"
    ],
-   "price_mult": 1.0,
+   "price_mult": 1,
    "q_mult": 1.05,
    "tech": 1.08,
-   "value": 16000000.0,
+   "value": 16000000,
    "desc": "Engenharia forte (câmera, bateria) e preços médios.",
-   "kind": "integrated"
+   "kind": "integrated",
+   "primary_focus": "phone",
+   "goal": "innovation",
+   "target_share": 0.23,
+   "risk_tolerance": 0.78,
+   "reserve_months": 0.24,
+   "rd_ratio": 0.07,
+   "marketing_ratio": 0.04,
+   "country": "cn"
   },
   {
    "name": "Sony",
@@ -104,9 +152,17 @@
    "price_mult": 1.2,
    "q_mult": 1.08,
    "tech": 1.1,
-   "value": 18000000.0,
+   "value": 18000000,
    "desc": "Entretenimento e áudio/vídeo de alto nível.",
-   "kind": "premium"
+   "kind": "premium",
+   "primary_focus": "console",
+   "goal": "profitability",
+   "target_share": 0.25,
+   "risk_tolerance": 0.58,
+   "reserve_months": 0.18,
+   "rd_ratio": 0.05,
+   "marketing_ratio": 0.04,
+   "country": "jp"
   },
   {
    "name": "Intel",
@@ -118,9 +174,17 @@
    "price_mult": 1.05,
    "q_mult": 1.04,
    "tech": 1.15,
-   "value": 20000000.0,
+   "value": 20000000,
    "desc": "Plataformas de notebook para todo o mercado.",
-   "kind": "hardware"
+   "kind": "hardware",
+   "primary_focus": "laptop",
+   "goal": "profitability",
+   "target_share": 0.24,
+   "risk_tolerance": 0.58,
+   "reserve_months": 0.28,
+   "rd_ratio": 0.04,
+   "marketing_ratio": 0.04,
+   "country": "us"
   },
   {
    "name": "NVIDIA",
@@ -133,9 +197,17 @@
    "price_mult": 1.35,
    "q_mult": 1.15,
    "tech": 1.2,
-   "value": 35000000.0,
+   "value": 35000000,
    "desc": "Desempenho gráfico líder, preço premium.",
-   "kind": "hardware"
+   "kind": "hardware",
+   "primary_focus": "laptop",
+   "goal": "innovation",
+   "target_share": 0.22,
+   "risk_tolerance": 0.86,
+   "reserve_months": 0.32,
+   "rd_ratio": 0.06,
+   "marketing_ratio": 0.04,
+   "country": "us"
   },
   {
    "name": "Nintendo",
@@ -146,10 +218,18 @@
    ],
    "price_mult": 0.9,
    "q_mult": 0.98,
-   "tech": 1.0,
-   "value": 12000000.0,
+   "tech": 1,
+   "value": 12000000,
    "desc": "Consoles acessíveis e criativos, ciclos longos.",
-   "kind": "premium"
+   "kind": "premium",
+   "primary_focus": "console",
+   "goal": "market_dominance",
+   "target_share": 0.3,
+   "risk_tolerance": 0.7,
+   "reserve_months": 0.12,
+   "rd_ratio": 0.07,
+   "marketing_ratio": 0.08,
+   "country": "jp"
   },
   {
    "name": "Nothing",
@@ -162,9 +242,17 @@
    "price_mult": 1.05,
    "q_mult": 1.07,
    "tech": 1.05,
-   "value": 9000000.0,
+   "value": 9000000,
    "desc": "Design transparente e ousado; lança pouco, mas chama atenção.",
-   "kind": "premium"
+   "kind": "premium",
+   "primary_focus": "phone",
+   "goal": "innovation",
+   "target_share": 0.18,
+   "risk_tolerance": 0.78,
+   "reserve_months": 0.2,
+   "rd_ratio": 0.08,
+   "marketing_ratio": 0.04,
+   "country": "uk"
   },
   {
    "name": "OnePlus",
@@ -177,9 +265,17 @@
    "price_mult": 0.85,
    "q_mult": 0.98,
    "tech": 1.02,
-   "value": 11000000.0,
+   "value": 11000000,
    "desc": "Desempenho rápido por um preço menor que os grandes.",
-   "kind": "popular"
+   "kind": "popular",
+   "primary_focus": "phone",
+   "goal": "market_dominance",
+   "target_share": 0.22,
+   "risk_tolerance": 0.72,
+   "reserve_months": 0.12,
+   "rd_ratio": 0.09,
+   "marketing_ratio": 0.08,
+   "country": "cn"
   },
   {
    "name": "Lenovo",
@@ -190,10 +286,18 @@
    ],
    "price_mult": 0.88,
    "q_mult": 0.97,
-   "tech": 1.0,
-   "value": 22000000.0,
+   "tech": 1,
+   "value": 22000000,
    "desc": "Notebooks para todos os bolsos, de escritório a gamer.",
-   "kind": "popular"
+   "kind": "popular",
+   "primary_focus": "laptop",
+   "goal": "market_dominance",
+   "target_share": 0.25,
+   "risk_tolerance": 0.62,
+   "reserve_months": 0.12,
+   "rd_ratio": 0.07,
+   "marketing_ratio": 0.08,
+   "country": "cn"
   },
   {
    "name": "Valve",
@@ -206,9 +310,17 @@
    "price_mult": 1.15,
    "q_mult": 1.08,
    "tech": 1.1,
-   "value": 15000000.0,
+   "value": 15000000,
    "desc": "Portáteis de jogos e plataforma própria; poucos lançamentos, muito fiéis.",
-   "kind": "software"
+   "kind": "software",
+   "primary_focus": "console",
+   "goal": "ecosystem",
+   "target_share": 0.22,
+   "risk_tolerance": 0.75,
+   "reserve_months": 0.22,
+   "rd_ratio": 0.05,
+   "marketing_ratio": 0.04,
+   "country": "us"
   }
  ],
  "kinds": {
@@ -240,7 +352,7 @@
    "price": 1.1,
    "dev_months": 5,
    "cadence": 13,
-   "cost": 1.0
+   "cost": 1
   },
   "popular": {
    "name": "Fabricante popular",
