@@ -57,7 +57,7 @@ func build() -> void:
 	# nível 2: subcategorias, uma por linha (só rola na vertical)
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.name = "Subcategorias"
-	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(_list_scroll)
 	_list_scroll.custom_minimum_size = Vector2(220, 0)
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_list_scroll)
@@ -73,7 +73,7 @@ func build() -> void:
 	# nível 3: conteúdo da subcategoria
 	var sc := ScrollContainer.new()
 	sc.name = "Conteudo"
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(sc)
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(sc)

@@ -25,6 +25,18 @@ var stock_change_pct: float = 0.0
 var research_active: Dictionary = {}    # {} = nenhuma; senão {name, progress 0..1}
 var research_count: int = 0
 var research_queue: Array[Dictionary] = []
+# --- campanha fundada pelo assistente (vazios no cenário de demonstração)
+var founded: bool = false         # true = empresa criada pelo assistente (começa só com o jogador)
+var slot: String = ""             # slot do save desta campanha ("" = ainda não gravada)
+var owner_name: String = ""
+var slogan: String = ""
+var logo_id: String = ""
+var color_id: String = ""
+var country_id: String = ""
+var region_id: String = ""
+var difficulty_id: String = ""
+var era_id: String = ""          # época escolhida na fundação (define start_year)
+var founding: Dictionary = {}     # escolhas do assistente, guardadas no save (a economia lê daqui no futuro)
 var notifications: Array[Dictionary] = []   # {id, title, text, day, read}
 var _next_note: int = 1
 

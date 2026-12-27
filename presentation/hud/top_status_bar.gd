@@ -109,6 +109,8 @@ func set_compact(c: bool) -> void:
 
 func refresh(st: CompanyState) -> void:
 	logo.set_company(st.company_name, "Sede Principal · Nível %d" % st.hq_level)
+	if st.founded:
+		logo.set_brand(st.logo_id, st.color_id)
 	chip_date.set_values(st.day_label(), st.month_label())
 	var dcol := HudTheme.MUTED
 	if st.daily_delta > 0:

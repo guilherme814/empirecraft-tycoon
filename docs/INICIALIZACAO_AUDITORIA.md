@@ -54,3 +54,22 @@ Limite: as bandeiras são aproximações vetoriais; os textos (por exemplo "Orde
 - **Aletas verticais claras** no andar de cima (ritmo de fachada) e material `charcoal` (especular baixo, não reflete o céu alaranjado).
 - **Câmera do menu** mais baixa e frontal, com o prédio à direita do painel de botões.
 - Limites: sem arte fotográfica; o realismo da referência depende de modelos/texturas de terceiros (aguardando arquivos CC0). Visual conferido só em captura de tela.
+
+## v0.9.0 — Fundação da empresa, rolagem por toque e época inicial
+
+**Rolagem só por toque.** Nenhuma tela mostra barra de rolagem: `TouchScroll.apply()` esconde a barra, desliga a horizontal e
+usa uma zona morta de 14 px para o toque simples continuar sendo clique. Vale para o assistente, os departamentos, as
+configurações e o menu. Um teste confere que toda rolagem do assistente é assim.
+
+**Assistente completo (4 etapas).** Identidade (dono, empresa 2–32 letras, slogan, 24 logotipos desenhados por código em 6
+categorias, 10 cores, prévia), Capital e regras (época, capital, dificuldade, regras da região) e Revisão. "Fundar empresa"
+cria a campanha com **zero funcionários**, grava em `SaveManager` e abre a sede. Menu: Continuar e Carregar reabrem o save.
+A dificuldade fica registrada, mas ainda não altera a economia (a tela avisa).
+
+**Época inicial.** O jogador escolhe 2013 ou 2020; o ano vira `start_year` da campanha e vai para o save (`era_id`).
+`data/tech/techs.json` tem 48 tecnologias em 8 categorias, cada uma com um ano de referência de jogo (não são dados oficiais).
+Regras (`TechAvailability`): até o ano da tecnologia ela está disponível; antes, está travada, a menos que a eficiência de
+pesquisa permita antecipar (cada 20% = 1 ano, até 5 anos; cada ano adiantado soma 35% ao custo e ao tempo).
+`ResearchEfficiency` = 60% qualidade da equipe + 40% condições de trabalho. **Hoje é 0**: não há funcionários nem sistema de
+condições de trabalho; a interface mostra isso. Os pontos de ligação são `employees[].skill` e o parâmetro `conditions`.
+A árvore tecnológica visual (referência de Pesquisa e Desenvolvimento) fica para a próxima etapa.

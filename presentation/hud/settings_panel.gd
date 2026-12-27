@@ -41,7 +41,7 @@ func build() -> void:
 	# o corpo rola na vertical e nunca passa da altura da tela (nada fica escondido atrás de outras barras)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Rolagem"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(_scroll)
 	outer.add_child(_scroll)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)

@@ -30,10 +30,11 @@ var _t_diag: float = 0.0
 @export var headless_build_only: bool = false
 ## Modo menu: só o mundo 3D como fundo (sem HUD, sem toque na cena) com órbita lenta da câmera.
 @export var menu_mode: bool = false
+var _last_save_day: int = -1
 var golden: float = 0.0   # 1 = luz de fim de tarde (menu principal)
 
 func _ready() -> void:
-	session = ScenarioLoader.load_session()
+	session = ScenarioLoader.load_session() if menu_mode else GameContext.take(ScenarioLoader.load_session())
 	_build_world()
 	if headless_build_only:
 		return
@@ -119,24 +120,25 @@ func _spawn_humans() -> void:
 		{"name": "Julia_Dev", "display": "Julia", "role": "Desenvolvedora", "female": true, "skin": "E3AE8B", "hair": "A5622E", "hair_style": "long", "top": "5C7A5A", "pants": "262A31", "height": 0.98},
 		{"name": "Rafael_Dev", "display": "Rafael", "role": "Desenvolvedor", "skin": "6B4430", "hair": "0A0707", "hair_style": "short", "top": "3B3F46", "pants": "20242B", "glasses": false, "height": 1.0},
 	]
+	var founded := session != null and session.state.founded
 	for s in specs:
+		# empresa fundada pelo assistente: começa só com o jogador, então nenhum funcionário aparece (só o visitante)
+		if founded and bool(s.get("employee", true)):
+			continue
 		var h := Human.new()
 		_world.add_child(h)
 		h.setup(s, hi)
 		humans.append(h)
+	if founded:
+		_visitor_route(humans[0])
+		for h in humans:
+			if building.doors.size() > 0:
+				building.doors[0].targets.append(h)
+		_register_employees()
+		return
 	# recepcionista sentada atrás do balcão, de frente para quem chega
 	humans[0].place_at(Vector3(-14.2, 0.02, -8.55), 0.2, "idle", 0.6)
-	# visitante: entra pela porta, conversa na recepção, vai até a sala de reunião e volta
-	humans[1].speed = 1.25
-	humans[1].start_route([
-		{"p": Vector3(-11.0, 0.02, 9.0)},
-		{"p": Vector3(-11.0, 0.02, 0.8)},
-		{"p": Vector3(-12.6, 0.02, -4.6), "wait": 12.0, "anim": "talk", "face": Vector3(-14.4, 0, -8.2)},
-		{"p": Vector3(-9.2, 0.02, -5.4), "wait": 3.0, "anim": "idle", "face": Vector3(-5.0, 0, -7.0)},
-		{"p": Vector3(-10.8, 0.02, -2.0)},
-		{"p": Vector3(-11.0, 0.02, 3.0)},
-		{"p": Vector3(-11.0, 0.02, 9.0)},
-	], true)
+	_visitor_route(humans[1])
 	# gerente circula pelo escritório
 	humans[2].speed = 1.15
 	humans[2].start_route([
@@ -158,6 +160,19 @@ func _spawn_humans() -> void:
 		if building.doors.size() > 0:
 			building.doors[0].targets.append(h)
 	_register_employees()
+
+## Rota do visitante: entra pela porta, conversa na recepção, vai até a sala de reunião e volta.
+func _visitor_route(h: Human) -> void:
+	h.speed = 1.25
+	h.start_route([
+		{"p": Vector3(-11.0, 0.02, 9.0)},
+		{"p": Vector3(-11.0, 0.02, 0.8)},
+		{"p": Vector3(-12.6, 0.02, -4.6), "wait": 12.0, "anim": "talk", "face": Vector3(-14.4, 0, -8.2)},
+		{"p": Vector3(-9.2, 0.02, -5.4), "wait": 3.0, "anim": "idle", "face": Vector3(-5.0, 0, -7.0)},
+		{"p": Vector3(-10.8, 0.02, -2.0)},
+		{"p": Vector3(-11.0, 0.02, 3.0)},
+		{"p": Vector3(-11.0, 0.02, 9.0)},
+	], true)
 
 ## Os funcionários da sessão são os personagens que trabalham na sede (visitantes não contam).
 func _register_employees() -> void:
@@ -304,6 +319,8 @@ func _process(delta: float) -> void:
 			cam.yaw += delta * 0.025
 		return
 	session.tick(delta)
+	if session.state.founded and session.state.day_index != _last_save_day and session.state.day_index % 7 == 0:
+		_autosave()
 	_follow_ring()
 	if hud and _diag_on:
 		_t_diag += delta
@@ -456,3 +473,19 @@ func _clear_ring() -> void:
 	_sel_target = null
 	if _ring != null and is_instance_valid(_ring):
 		_ring.visible = false
+
+
+# ------------------------------------------------------------------ gravação automática da campanha
+
+## Grava a campanha fundada (a cada 7 dias, ao pausar o app e ao fechar). Falha de gravação não derruba o jogo.
+func _autosave() -> void:
+	if session == null or not session.state.founded or menu_mode:
+		return
+	_last_save_day = session.state.day_index
+	var r := SessionStore.save(session, WorldDataLoader.load_catalog())
+	if not bool(r.ok):
+		push_warning("Gravação automática falhou: " + String(r.error))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_autosave()

@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	_hint = HudTheme.label("", HudTheme.FS_SMALL, HudTheme.MUTED)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.custom_minimum_size = Vector2(380, 0)
-	_hint.text = "" if has_save else "Continuar fica disponível depois que você criar e salvar uma empresa."
+	_hint.text = "" if has_save else "Continuar fica disponível depois que você fundar uma empresa."
 	_column.add_child(_hint)
 	# perfil local (canto superior direito)
 	_badge = PanelContainer.new()
@@ -173,7 +173,7 @@ func _build_ui() -> void:
 	ph.add_child(x)
 	pv.add_child(HudTheme.separator())
 	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(sc)
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(sc)
 	_panel_body = VBoxContainer.new()
@@ -242,7 +242,7 @@ func _on_option(id: String) -> void:
 	match id:
 		"new": _open_new_company()
 		"load": _open_load()
-		"continue": _open_load()   # a retomada da campanha entra junto com o carregamento (parte 5)
+		"continue": _start_slot(String(_latest.get("slot", "")))
 		"options": _open_options()
 		"tutorial": _open_tutorial()
 		"credits": _open_credits()
@@ -284,8 +284,35 @@ func _open_new_company() -> void:
 		_root.add_child(_wizard)
 		_wizard.setup(_catalog)
 		_wizard.closed.connect(_close_wizard)
+		_wizard.found_requested.connect(_found_company)
 	_wizard.visible = true
 	_layout()
+
+## Cria a empresa a partir do assistente, grava a campanha e abre o jogo. Se algo falhar, o erro aparece no assistente.
+func _found_company() -> void:
+	var st := CompanyFounding.create_state(_wizard.state, _catalog)
+	if st == null:
+		_wizard.show_error("As escolhas estão incompletas. Volte e confira as etapas.")
+		return
+	var gs := GameSession.new()
+	gs.state = st
+	var r := SessionStore.save(gs, _catalog, saves)
+	if not bool(r.ok):
+		_wizard.show_error("Não foi possível gravar a campanha: %s" % String(r.error))
+		return
+	GameContext.set_pending(gs)
+	open_demo()
+
+## Abre uma campanha salva (Carregar Jogo e Continuar).
+func _start_slot(slot: String) -> void:
+	var r := SessionStore.load_slot(slot, saves)
+	if not bool(r.ok):
+		var b := _open_panel("Carregar Jogo")
+		b.add_child(_para("Não foi possível abrir esta campanha.", HudTheme.AMBER))
+		b.add_child(_para(String(r.error)))
+		return
+	GameContext.set_pending(r.session)
+	open_demo()
 
 func _close_wizard() -> void:
 	if _wizard != null:
@@ -304,7 +331,7 @@ func _open_load() -> void:
 	var list := saves.list()
 	if list.is_empty():
 		b.add_child(_para("Nenhum jogo salvo ainda."))
-		b.add_child(_para("As campanhas aparecem aqui depois que você criar e salvar uma empresa."))
+		b.add_child(_para("As campanhas aparecem aqui depois que você fundar uma empresa."))
 		return
 	for e in list:
 		var meta: Dictionary = e.meta
@@ -316,7 +343,13 @@ func _open_load() -> void:
 		var where := " · ".join(parts)
 		var when := Time.get_datetime_string_from_unix_time(int(e.saved_at), true) if int(e.saved_at) > 0 else "data desconhecida"
 		if bool(e.valid):
-			b.add_child(HudRow.make(name_s, "%s  ·  %s" % [where, when] if where != "" else when, false, 56.0))
+			var row := HudButton.make("", "%s\n%s" % [name_s, "%s  ·  %s" % [where, when] if where != "" else when], HudButton.Layout.TEXT_LEFT, Vector2(0, 66))
+			row.radius = 14
+			row.outlined = true
+			row.font_size = HudTheme.FS_BODY
+			var slot_id := String(e.slot)
+			row.pressed.connect(func() -> void: _start_slot(slot_id))
+			b.add_child(row)
 		else:
 			b.add_child(HudRow.make(String(e.slot), "inválido: " + String(e.error), false, 56.0))
 

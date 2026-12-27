@@ -64,6 +64,22 @@ func set_compact(v: bool) -> void:
 		_name.add_theme_font_size_override("font_size", 17 if v else 24)
 		_name.custom_minimum_size = Vector2(96 if v else 200, 0)
 
+## Logotipo escolhido no assistente (biblioteca de marcas). Sem escolha, mantém o espaço reservado.
+func set_brand(logo_id: String, color_id: String) -> void:
+	if logo_id == "" or not BrandCatalog.has_logo(logo_id):
+		return
+	var old := get_node_or_null("LogoPlaceholder")
+	if old != null:
+		remove_child(old)
+		old.queue_free()
+	var lv := get_node_or_null("LogoMarca") as LogoView
+	if lv == null:
+		lv = LogoView.make(logo_id, 56.0, BrandCatalog.color(color_id), true)
+		lv.name = "LogoMarca"
+		add_child(lv)
+		move_child(lv, 0)
+	lv.set_logo(logo_id, BrandCatalog.color(color_id))
+
 func set_company(name_s: String, sub_s: String) -> void:
 	if _name.text != name_s:
 		_name.text = name_s

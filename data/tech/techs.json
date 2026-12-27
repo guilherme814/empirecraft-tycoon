@@ -1,0 +1,465 @@
+{
+ "schema_version": 1,
+ "data_status": "gameplay_reference",
+ "notice": "Os anos são referências de jogo para quando cada tecnologia se torna comum. Não são dados oficiais e podem ser ajustados.",
+ "categories": [
+  {
+   "id": "processadores",
+   "label": "Processadores",
+   "icon": "cpu"
+  },
+  {
+   "id": "tela",
+   "label": "Tela e Display",
+   "icon": "screen"
+  },
+  {
+   "id": "bateria",
+   "label": "Bateria e Energia",
+   "icon": "battery"
+  },
+  {
+   "id": "cameras",
+   "label": "Câmeras",
+   "icon": "camera"
+  },
+  {
+   "id": "conectividade",
+   "label": "Conectividade",
+   "icon": "wifi"
+  },
+  {
+   "id": "materiais",
+   "label": "Materiais",
+   "icon": "layers"
+  },
+  {
+   "id": "software_ia",
+   "label": "Software e IA",
+   "icon": "brain"
+  },
+  {
+   "id": "producao",
+   "label": "Produção",
+   "icon": "factory"
+  }
+ ],
+ "techs": [
+  {
+   "id": "cpu_28nm",
+   "name": "Arquitetura 28 nm",
+   "category": "processadores",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "cpu_20nm",
+   "name": "Arquitetura 20 nm",
+   "category": "processadores",
+   "year": 2014,
+   "requires": [
+    "cpu_28nm"
+   ]
+  },
+  {
+   "id": "cpu_14nm",
+   "name": "Arquitetura 14 nm",
+   "category": "processadores",
+   "year": 2016,
+   "requires": [
+    "cpu_20nm"
+   ]
+  },
+  {
+   "id": "cpu_10nm",
+   "name": "Arquitetura 10 nm",
+   "category": "processadores",
+   "year": 2017,
+   "requires": [
+    "cpu_14nm"
+   ]
+  },
+  {
+   "id": "cpu_7nm",
+   "name": "Arquitetura 7 nm",
+   "category": "processadores",
+   "year": 2018,
+   "requires": [
+    "cpu_10nm"
+   ]
+  },
+  {
+   "id": "cpu_5nm",
+   "name": "Arquitetura 5 nm",
+   "category": "processadores",
+   "year": 2020,
+   "requires": [
+    "cpu_7nm"
+   ]
+  },
+  {
+   "id": "cpu_3nm",
+   "name": "Arquitetura 3 nm",
+   "category": "processadores",
+   "year": 2023,
+   "requires": [
+    "cpu_5nm"
+   ]
+  },
+  {
+   "id": "cpu_2nm",
+   "name": "Arquitetura 2 nm",
+   "category": "processadores",
+   "year": 2025,
+   "requires": [
+    "cpu_3nm"
+   ]
+  },
+  {
+   "id": "scr_lcd",
+   "name": "LCD IPS Full HD",
+   "category": "tela",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "scr_amoled",
+   "name": "AMOLED",
+   "category": "tela",
+   "year": 2013,
+   "requires": [
+    "scr_lcd"
+   ]
+  },
+  {
+   "id": "scr_oled90",
+   "name": "OLED de 90 Hz",
+   "category": "tela",
+   "year": 2018,
+   "requires": [
+    "scr_amoled"
+   ]
+  },
+  {
+   "id": "scr_fold",
+   "name": "Tela dobrável",
+   "category": "tela",
+   "year": 2019,
+   "requires": [
+    "scr_amoled"
+   ]
+  },
+  {
+   "id": "scr_ltpo",
+   "name": "LTPO de 120 Hz",
+   "category": "tela",
+   "year": 2021,
+   "requires": [
+    "scr_oled90"
+   ]
+  },
+  {
+   "id": "scr_udc",
+   "name": "Câmera sob a tela",
+   "category": "tela",
+   "year": 2022,
+   "requires": [
+    "scr_ltpo"
+   ]
+  },
+  {
+   "id": "bat_li",
+   "name": "Íon-lítio de alta densidade",
+   "category": "bateria",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "bat_fast18",
+   "name": "Carga rápida de 18 W",
+   "category": "bateria",
+   "year": 2016,
+   "requires": [
+    "bat_li"
+   ]
+  },
+  {
+   "id": "bat_wireless",
+   "name": "Carga sem fio",
+   "category": "bateria",
+   "year": 2017,
+   "requires": [
+    "bat_li"
+   ]
+  },
+  {
+   "id": "bat_fast65",
+   "name": "Carga rápida de 65 W",
+   "category": "bateria",
+   "year": 2020,
+   "requires": [
+    "bat_fast18"
+   ]
+  },
+  {
+   "id": "bat_sicarbon",
+   "name": "Ânodo de silício-carbono",
+   "category": "bateria",
+   "year": 2023,
+   "requires": [
+    "bat_fast65"
+   ]
+  },
+  {
+   "id": "bat_solid",
+   "name": "Bateria de estado sólido",
+   "category": "bateria",
+   "year": 2028,
+   "requires": [
+    "bat_sicarbon"
+   ]
+  },
+  {
+   "id": "cam_8mp",
+   "name": "Sensor de 8 MP",
+   "category": "cameras",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "cam_ois",
+   "name": "Estabilização óptica (OIS)",
+   "category": "cameras",
+   "year": 2015,
+   "requires": [
+    "cam_8mp"
+   ]
+  },
+  {
+   "id": "cam_dual",
+   "name": "Câmera dupla",
+   "category": "cameras",
+   "year": 2016,
+   "requires": [
+    "cam_ois"
+   ]
+  },
+  {
+   "id": "cam_48mp",
+   "name": "Sensor de 48 MP",
+   "category": "cameras",
+   "year": 2019,
+   "requires": [
+    "cam_dual"
+   ]
+  },
+  {
+   "id": "cam_periscope",
+   "name": "Lente periscópica",
+   "category": "cameras",
+   "year": 2020,
+   "requires": [
+    "cam_48mp"
+   ]
+  },
+  {
+   "id": "cam_200mp",
+   "name": "Sensor de 200 MP",
+   "category": "cameras",
+   "year": 2022,
+   "requires": [
+    "cam_periscope"
+   ]
+  },
+  {
+   "id": "con_4g",
+   "name": "4G LTE",
+   "category": "conectividade",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "con_wifi5",
+   "name": "Wi-Fi 5",
+   "category": "conectividade",
+   "year": 2014,
+   "requires": [
+    "con_4g"
+   ]
+  },
+  {
+   "id": "con_wifi6",
+   "name": "Wi-Fi 6",
+   "category": "conectividade",
+   "year": 2019,
+   "requires": [
+    "con_wifi5"
+   ]
+  },
+  {
+   "id": "con_5g",
+   "name": "5G",
+   "category": "conectividade",
+   "year": 2020,
+   "requires": [
+    "con_4g"
+   ]
+  },
+  {
+   "id": "con_sat",
+   "name": "Mensagens por satélite",
+   "category": "conectividade",
+   "year": 2022,
+   "requires": [
+    "con_5g"
+   ]
+  },
+  {
+   "id": "con_wifi7",
+   "name": "Wi-Fi 7",
+   "category": "conectividade",
+   "year": 2024,
+   "requires": [
+    "con_wifi6"
+   ]
+  },
+  {
+   "id": "mat_poly",
+   "name": "Policarbonato",
+   "category": "materiais",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "mat_alu",
+   "name": "Alumínio unibody",
+   "category": "materiais",
+   "year": 2013,
+   "requires": [
+    "mat_poly"
+   ]
+  },
+  {
+   "id": "mat_glass",
+   "name": "Vidro e metal",
+   "category": "materiais",
+   "year": 2016,
+   "requires": [
+    "mat_alu"
+   ]
+  },
+  {
+   "id": "mat_ceramic",
+   "name": "Cerâmica reforçada",
+   "category": "materiais",
+   "year": 2019,
+   "requires": [
+    "mat_glass"
+   ]
+  },
+  {
+   "id": "mat_titan",
+   "name": "Titânio",
+   "category": "materiais",
+   "year": 2023,
+   "requires": [
+    "mat_ceramic"
+   ]
+  },
+  {
+   "id": "mat_recycled",
+   "name": "Metais reciclados avançados",
+   "category": "materiais",
+   "year": 2025,
+   "requires": [
+    "mat_titan"
+   ]
+  },
+  {
+   "id": "sw_voice",
+   "name": "Assistente de voz",
+   "category": "software_ia",
+   "year": 2014,
+   "requires": []
+  },
+  {
+   "id": "sw_ml",
+   "name": "Aprendizado de máquina no aparelho",
+   "category": "software_ia",
+   "year": 2017,
+   "requires": [
+    "sw_voice"
+   ]
+  },
+  {
+   "id": "sw_npu",
+   "name": "Unidade neural (NPU)",
+   "category": "software_ia",
+   "year": 2018,
+   "requires": [
+    "sw_ml"
+   ]
+  },
+  {
+   "id": "sw_genai",
+   "name": "IA generativa no aparelho",
+   "category": "software_ia",
+   "year": 2023,
+   "requires": [
+    "sw_npu"
+   ]
+  },
+  {
+   "id": "sw_agent",
+   "name": "Agentes de IA pessoais",
+   "category": "software_ia",
+   "year": 2025,
+   "requires": [
+    "sw_genai"
+   ]
+  },
+  {
+   "id": "prod_manual",
+   "name": "Linha de montagem manual",
+   "category": "producao",
+   "year": 2012,
+   "requires": []
+  },
+  {
+   "id": "prod_auto",
+   "name": "Linha automatizada",
+   "category": "producao",
+   "year": 2015,
+   "requires": [
+    "prod_manual"
+   ]
+  },
+  {
+   "id": "prod_robot",
+   "name": "Robótica avançada",
+   "category": "producao",
+   "year": 2019,
+   "requires": [
+    "prod_auto"
+   ]
+  },
+  {
+   "id": "prod_smart",
+   "name": "Fábrica inteligente",
+   "category": "producao",
+   "year": 2022,
+   "requires": [
+    "prod_robot"
+   ]
+  },
+  {
+   "id": "prod_aiqa",
+   "name": "Controle de qualidade por IA",
+   "category": "producao",
+   "year": 2024,
+   "requires": [
+    "prod_smart"
+   ]
+  }
+ ]
+}

@@ -57,7 +57,7 @@ func setup(st: WizardState, cat: CountryCatalog) -> void:
 	left.add_child(_filter_box)
 	_build_filters()
 	_list_scroll = ScrollContainer.new()
-	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(_list_scroll)
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(_list_scroll)
 	_list = VBoxContainer.new()
@@ -72,7 +72,7 @@ func setup(st: WizardState, cat: CountryCatalog) -> void:
 	# coluna direita (detalhe)
 	var sc := ScrollContainer.new()
 	sc.name = "Detalhe"
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.apply(sc)
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(sc)
@@ -202,35 +202,9 @@ func refresh() -> void:
 		_detail.add_child(hint)
 		return
 	_detail.add_child(HudTheme.label("Indicadores da região", HudTheme.FS_SMALL, HudTheme.MUTED))
-	var panel := PanelContainer.new()
-	panel.name = "Indicadores"
-	panel.add_theme_stylebox_override("panel", HudTheme.chip(18))
-	_detail.add_child(panel)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 2)
-	panel.add_child(grid)
-	var vals: Dictionary = reg.values
-	for ind in catalog.indicators:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(HudIconView.make(String(ind.icon), 26, HudTheme.CYAN))
-		var hr := HudRow.make(String(ind.label), IndicatorFormat.text(catalog, ind, float(vals[ind.id])), false, 44.0)
-		hr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hr.custom_minimum_size.x = 240.0
-		hr.value_color = HudTheme.TEXT
-		row.add_child(hr)
-		grid.add_child(row)
+	_detail.add_child(IndicatorGrid.build(catalog, reg))
 	if catalog.is_provisional():
-		var n := HudTheme.label(catalog.notice, HudTheme.FS_SMALL, HudTheme.AMBER)
-		n.name = "AvisoProvisorio"
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n.custom_minimum_size = Vector2(240, 0)
-		_detail.add_child(n)
+		_detail.add_child(IndicatorGrid.notice(catalog))
 
 func _empty_hint() -> Control:
 	var b := VBoxContainer.new()

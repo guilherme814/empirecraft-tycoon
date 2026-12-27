@@ -99,6 +99,25 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 			if idx == 0:
 				rows = [["Pesquisas em andamento", str(st.research_count)], ["Fila de P&D", str(st.research_queue.size())]]
 				note = ""
+			elif idx == 1:
+				var tc := TechDataLoader.load_catalog()
+				if tc.is_valid():
+					var y := st.date_today().x
+					var eff := ResearchEfficiency.from_state(st)
+					var ef := float(eff.total)
+					rows.append(["Ano atual", str(y)])
+					rows.append(["Eficiência de pesquisa", "%d%%" % int(round(ef * 100.0))])
+					rows.append(["Antecipação possível", "%d ano(s)" % TechAvailability.early_reach(ef)])
+					for c in tc.categories:
+						var n := tc.counts(y, ef, String(c.id))
+						var txt := "%d disponíveis" % int(n.available)
+						if int(n.early) > 0:
+							txt += " · %d antecipáveis" % int(n.early)
+						txt += " · %d futuras" % int(n.locked)
+						rows.append([String(c.label), txt])
+					note = "Contrate pesquisadores e melhore as condições de trabalho para antecipar tecnologias. A árvore completa chega na próxima etapa."
+				else:
+					note = "Catálogo de tecnologias indisponível."
 		"produtos":
 			if idx == 0:
 				rows = [["Produtos no portfólio", "0"]]
