@@ -80,6 +80,8 @@ var market_stats: Dictionary = {}  # último dia por categoria: {size, mine, riv
 var cash_start: float = Rules.START_MONEY  # caixa no início do mês (fluxo de caixa)
 var cash_flow_last: float = 0.0   # fluxo de caixa do mês passado
 var vat_due_month: float = 0.0 # imposto sobre consumo arrecadado e ainda não repassado
+var vat_input_credit_month: float = 0.0 # crédito fiscal estimado sobre insumos consumidos
+var vat_credit_carryforward: float = 0.0 # crédito de imposto sobre consumo não utilizado
 var tax_loss_carryforward: float = 0.0 # prejuízo fiscal acumulado para compensação futura
 var tax_report_last: Dictionary = {} # apuração fiscal detalhada do último fechamento
 
@@ -799,6 +801,8 @@ func _book_sale(p: Product, units: int, cat_id: String) -> int:
 	if consumption_tax > 0.0:
 		_cash_in(consumption_tax, "vat_collected")
 		vat_due_month += consumption_tax
+	# Custo contabilizado das unidades vendidas gera crédito de entrada estimado.
+	vat_input_credit_month += Taxation.input_tax_credit(cost, origin)
 	var comm := revenue * deal_commission(cat_id)
 	if comm > 0.0:
 		_expense(comm, "commission")
@@ -1632,7 +1636,8 @@ func to_dict() -> Dictionary:
 		"campaigns": campaigns, "lab_jobs": lab_jobs, "chips": chips, "chip_dev": chip_dev, "requests": requests,
 		"loyalty": loyalty, "loyalty_log": loyalty_log, "cash_start": cash_start, "cash_flow_last": cash_flow_last,
 		"cash_items": cash_items, "cash_items_last": cash_items_last,
-		"vat_due_month": vat_due_month, "tax_loss_carryforward": tax_loss_carryforward,
+		"vat_due_month": vat_due_month, "vat_input_credit_month": vat_input_credit_month,
+		"vat_credit_carryforward": vat_credit_carryforward, "tax_loss_carryforward": tax_loss_carryforward,
 		"tax_report_last": tax_report_last, "stores": stores, "logo": logo, "decor": decor,
 		"sandbox": sandbox, "origin": origin, "difficulty": difficulty, "founder": founder, "focus": focus,
 		"buzz": buzz, "presentations": presentations, "acquired": acquired, "acq_offers": acq_offers, "last_acq": last_acq, "last_presentation": last_presentation, "mods": mods, "pending_decision": pending_decision, "decision_log": decision_log, "last_decision_day": last_decision_day,
@@ -1707,6 +1712,8 @@ static func from_dict(d: Dictionary) -> Company:
 	c.last_income = float(d.get("last_income", 0.0))
 	c.last_expense = float(d.get("last_expense", 0.0))
 	c.vat_due_month = maxf(0.0, float(d.get("vat_due_month", 0.0)))
+	c.vat_input_credit_month = maxf(0.0, float(d.get("vat_input_credit_month", 0.0)))
+	c.vat_credit_carryforward = maxf(0.0, float(d.get("vat_credit_carryforward", 0.0)))
 	c.tax_loss_carryforward = maxf(0.0, float(d.get("tax_loss_carryforward", 0.0)))
 	c.tax_report_last = (d.get("tax_report_last", {}) as Dictionary).duplicate(true)
 	c.stocks.load_dict(d.get("stocks", {}))
