@@ -16,6 +16,7 @@ var hist: Array = []
 var value: float = 0.0
 var dividends_paid: float = 0.0
 var dividends_received: float = 0.0
+var dividend_tax_withheld: float = 0.0
 
 func listed() -> bool:
 	return public_pct > 0.0
@@ -146,6 +147,9 @@ func month_end(c: Company) -> void:
 			continue
 		var withholding := gross_dividend * float(Taxation.profile(str(r.get("country", "us"))).dividend_withholding)
 		var net_dividend := maxf(0.0, gross_dividend - withholding)
+		if withholding > 0.0:
+			c.market.record_tax_revenue(str(r.get("country", "us")), "dividend_withholding", withholding)
+			dividend_tax_withheld += withholding
 		if net_dividend > 0.0:
 			c._cash_in(net_dividend, "stock_dividends")
 			dividends_received += net_dividend
@@ -153,8 +157,13 @@ func month_end(c: Company) -> void:
 		var profit := c.last_income - c.last_expense
 		if profit > 0.0:
 			var div := public_pct * profit * 0.25
-			# Dividendos são distribuição de lucro (financiamento), não despesa operacional.
+			var withholding_rate := float(Taxation.profile(c.origin).dividend_withholding)
+			var withholding := div * withholding_rate
+			# A empresa desembolsa o dividendo bruto; o imposto retido é remetido ao governo.
 			c._cash_out(div, "dividends")
+			if withholding > 0.0:
+				c.market.record_tax_revenue(c.origin, "dividend_withholding", withholding)
+				dividend_tax_withheld += withholding
 			dividends_paid += div
 		elif profit < 0.0:
 			c.reputation = maxf(0.0, c.reputation - 0.5)
@@ -176,12 +185,13 @@ func metrics(c: Company) -> Dictionary:
 		"debt": c.loan,
 		"debt_to_equity": c.loan / maxf(market_cap, 1.0),
 		"dividends_paid": dividends_paid,
-		"dividends_received": dividends_received
+		"dividends_received": dividends_received,
+		"dividend_tax_withheld": dividend_tax_withheld
 	}
 func to_dict() -> Dictionary:
 	return {"holdings": holdings, "public": public_pct, "ipo_day": ipo_day, "ipo_price": ipo_price,
 		"price": price, "hist": hist, "value": value, "div": dividends_paid,
-		"div_received": dividends_received}
+		"div_received": dividends_received, "div_tax": dividend_tax_withheld}
 
 func load_dict(d: Dictionary) -> void:
 	holdings = {}
@@ -196,3 +206,4 @@ func load_dict(d: Dictionary) -> void:
 	value = float(d.get("value", 0.0))
 	dividends_paid = float(d.get("div", 0.0))
 	dividends_received = float(d.get("div_received", 0.0))
+	dividend_tax_withheld = float(d.get("div_tax", 0.0))
