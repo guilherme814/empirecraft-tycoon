@@ -132,6 +132,44 @@ func test_rival_competition_and_stocks() -> int:
 	var metrics := company.stocks.metrics(company)
 	failures += check("stock market exposes valuation metrics",
 		metrics.has("market_cap") and metrics.has("earnings_per_share") and metrics.has("public_float_pct"))
+	# Financiamento rival: crédito protege a reserva operacional.
+	var finance_market := Market.new(RandomNumberGenerator.new())
+	var finance_rival: Dictionary = finance_market.rivals[finance_market.rival_index("Apple")]
+	finance_market._ensure_rival(finance_rival)
+	finance_rival["staff"] = 4
+	finance_rival["cash"] = 0.0
+	finance_rival["value"] = 5000000.0
+	finance_rival["rev_year"] = 1200000.0
+	finance_rival["debt"] = 0.0
+	finance_rival["goal"] = "market_dominance"
+	finance_rival["reserve_months"] = 2.0
+	RivalAI._finance(finance_market, finance_rival)
+	var reserve_target := RivalAI.monthly_fixed_costs(finance_rival) * 2.0
+	failures += check("rival credit line protects operating reserve",
+		float(finance_rival.cash) >= reserve_target - 1.0 and float(finance_rival.debt) > 0.0)
+	# Sem crédito livre, a empresa em crescimento capta equity e dilui as ações existentes.
+	var old_shares := float(finance_rival.shares_outstanding)
+	var old_public := float(finance_rival.public_pct)
+	finance_rival["cash"] = 0.0
+	finance_rival["debt"] = float(finance_rival.credit_limit)
+	RivalAI._finance(finance_market, finance_rival)
+	failures += check("rival equity issuance increases shares and free float",
+		float(finance_rival.shares_outstanding) > old_shares and float(finance_rival.public_pct) > old_public)
+	failures += check("rival equity issuance raises operating cash",
+		float(finance_rival.cash) > 0.0)
+	# Dividendos da própria companhia saem do caixa, não da DRE operacional.
+	var listed_company := Company.new(993)
+	listed_company.money = 100000.0
+	listed_company.last_income = 10000.0
+	listed_company.last_expense = 5000.0
+	listed_company.stocks.public_pct = 0.20
+	var expense_before := listed_company.expense_month
+	var cash_before := listed_company.money
+	listed_company.stocks.month_end(listed_company)
+	failures += check("own-company dividends do not reduce operating profit",
+		is_equal_approx(listed_company.expense_month, expense_before))
+	failures += check("own-company dividends are recorded as financing cash outflow",
+		listed_company.money < cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
 	return failures
 
 func check(label: String, passed: bool) -> int:
