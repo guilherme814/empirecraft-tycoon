@@ -42,7 +42,7 @@ static func monthly_fixed_costs(r: Dictionary) -> float:
 ## Piso comum de liquidez: nenhum perfil pode comprometer menos de dois meses de custo fixo.
 ## reserve_months do catálogo representa preferência acima desse piso, não permissão para operar sem caixa.
 static func operating_reserve_months(r: Dictionary) -> float:
-	return clampf(operating_reserve_months(r), 2.0, 12.0)
+	return clampf(maxf(2.0, float(r.get("reserve_months", 3.0))), 2.0, 12.0)
 
 static func operating_reserve(r: Dictionary) -> float:
 	return monthly_fixed_costs(r) * operating_reserve_months(r)
@@ -222,7 +222,7 @@ static func _staff(m: Market, r: Dictionary) -> void:
 	r.payroll_month = float(r.get("payroll_month", 0.0)) + pay
 	r.overhead_month = float(r.get("overhead_month", 0.0)) + 2500.0 + float(r.staff) * 1250.0
 	var target := 3 + int(float(r.value) / 5.0e6)
-	var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+	var reserve := operating_reserve(r)
 	if int(r.staff) < target and float(r.cash) - reserve > pay * 2.0 + 200000.0 and m.rng.randf() < 0.35:
 		r.staff = int(r.staff) + 1
 		if m.rng.randf() < 0.3:
@@ -236,7 +236,7 @@ static func _staff(m: Market, r: Dictionary) -> void:
 static func _research(m: Market, r: Dictionary) -> void:
 	var k := kind_of(r)
 	var desired := minf(float(r.cash) * 0.03, float(r.rev_year) / 12.0 * float(k.rd) * 0.3 + 10000.0) * float(k.rd) * 2.0
-	var reserve_months := float(r.get("reserve_months", 2.0))
+	var reserve_months := operating_reserve_months(r)
 	var max_spend := RivalStrategy.budget_limit(
 		float(r.cash),
 		float(r.rev_year) / 12.0,
