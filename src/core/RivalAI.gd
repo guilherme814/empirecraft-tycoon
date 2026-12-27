@@ -133,6 +133,7 @@ static func monthly(m: Market, day: int) -> void:
 		m._ensure_rival(r)
 		if bool(r.get("owned", false)):
 			continue
+		_finance(m, r)
 		_staff(m, r)
 		_research(m, r)
 		_pipeline(m, r, i, day)
@@ -141,9 +142,68 @@ static func monthly(m: Market, day: int) -> void:
 		_marketing(m, r)
 		_plan(m, r)
 
+## Financiamento: reserva, crédito, juros e emissão de novas ações.
+static func _finance(m: Market, r: Dictionary) -> void:
+	var fixed := monthly_fixed_costs(r)
+	var reserve_months := maxf(2.0, float(r.get("reserve_months", 3.0)))
+	var reserve := fixed * reserve_months
+	var debt := maxf(0.0, float(r.get("debt", 0.0)))
+	var interest := debt * 0.012
+	if interest > 0.0:
+		var paid_interest := minf(maxf(0.0, float(r.cash)), interest)
+		r.cash = maxf(0.0, float(r.cash) - paid_interest)
+		if paid_interest < interest:
+			debt += interest - paid_interest
+		r.interest_month = float(r.get("interest_month", 0.0)) + interest
+		r["debt"] = debt
+	# Quita salários atrasados somente com caixa excedente à reserva.
+	var arrears := maxf(0.0, float(r.get("payroll_arrears", 0.0)))
+	var arrears_payment := minf(arrears, maxf(0.0, float(r.cash) - reserve))
+	if arrears_payment > 0.0:
+		r.cash = float(r.cash) - arrears_payment
+		r.payroll_arrears = arrears - arrears_payment
+	# Limite de crédito cresce com valor e receita, mas não é infinito.
+	var monthly_revenue := maxf(0.0, float(r.get("rev_year", 0.0)) / 12.0)
+	var credit_limit := minf(maxf(0.0, float(r.value)) * 0.20,
+		maxf(monthly_revenue * 3.0, fixed * 8.0))
+	r.credit_limit = credit_limit
+	var credit_available := maxf(0.0, credit_limit - debt)
+	var shortfall := maxf(0.0, reserve - float(r.cash))
+	var draw := minf(shortfall, credit_available)
+	if draw > 0.0:
+		r.cash = float(r.cash) + draw
+		debt += draw
+		r.debt = debt
+		_say(m, r, "%s utilizou crédito empresarial de %s para proteger as operações" % [
+			r.name, Fmt.money(draw)], "info")
+	# Empresa voltada a crescimento pode captar capital próprio quando a dívida já não basta.
+	var growth_goal := str(r.get("goal", "")) in ["market_dominance", "innovation", "ecosystem"]
+	if growth_goal and float(r.cash) < reserve * 0.70 and debt >= credit_limit * 0.85:
+		var old_shares := maxf(1.0, float(r.get("shares_outstanding", Market.SHARES)))
+		var public_shares := old_shares * clampf(float(r.get("public_pct", 0.30)), 0.0, 0.49)
+		var max_issue := maxf(0.0, (0.49 * old_shares - public_shares) / 0.51)
+		var issue_shares := minf(old_shares * 0.04, max_issue)
+		if issue_shares > 1.0:
+			var issue_price := maxf(0.05, float(r.get("price", float(r.value) / old_shares)))
+			var proceeds := issue_shares * issue_price * 0.97
+			r.cash = float(r.cash) + proceeds
+			r.shares_outstanding = old_shares + issue_shares
+			r.public_pct = (public_shares + issue_shares) / (old_shares + issue_shares)
+			r.price = maxf(0.05, float(r.value) / float(r.shares_outstanding))
+			m.publish("bolsa", "%s emite novas ações para financiar a expansão" % r.name,
+				"A empresa capta %s. O caixa aumenta e os acionistas existentes sofrem diluição proporcional." % Fmt.money(proceeds),
+				str(r.name), "", -1.0, "info",
+				"Captação de capital próprio: +%s em caixa; participação acionária diluída." % Fmt.money(proceeds))
+			r.log.append({"day":m._today,"text":"Captou %s emitindo ações novas" % Fmt.money(proceeds)})
+			while r.log.size() > 12:
+				r.log.pop_front()
+
 static func _staff(m: Market, r: Dictionary) -> void:
 	var pay := payroll(r)
-	r.cash = float(r.cash) - pay
+	var cash_available := maxf(0.0, float(r.cash))
+	var paid := minf(cash_available, pay)
+	r.cash = cash_available - paid
+	r.payroll_arrears = float(r.get("payroll_arrears", 0.0)) + (pay - paid)
 	r.payroll_month = float(r.get("payroll_month", 0.0)) + pay
 	r.overhead_month = float(r.get("overhead_month", 0.0)) + 2500.0 + float(r.staff) * 1250.0
 	var target := 3 + int(float(r.value) / 5.0e6)
@@ -154,7 +214,7 @@ static func _staff(m: Market, r: Dictionary) -> void:
 			_say(m, r, "%s contratou especialistas para reforçar a engenharia" % r.name, "info")
 		else:
 			_say(m, r, "Contratou mais um engenheiro", "", false)
-	elif float(r.cash) < monthly_fixed_costs(r) * 1.5 and int(r.staff) > 3:
+	elif (float(r.cash) < monthly_fixed_costs(r) * 1.5 or float(r.payroll_arrears) > pay) and int(r.staff) > 3:
 		r.staff = int(r.staff) - 1
 		m.publish("crise", "%s corta vagas para segurar o caixa" % r.name, "Caixa insuficiente para sustentar a equipe no ritmo atual.", str(r.name), "", -3.0, "good")
 
