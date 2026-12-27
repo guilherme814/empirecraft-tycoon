@@ -86,6 +86,7 @@ func test_tax_engine() -> int:
 func test_rival_competition_and_stocks() -> int:
 	var failures := 0
 	var market := Market.new(RandomNumberGenerator.new())
+	market.seed_rivals()
 	var apple_index := market.rival_index("Apple")
 	if apple_index < 0:
 		return failures + check("seeded rival exists for finance tests", false)
