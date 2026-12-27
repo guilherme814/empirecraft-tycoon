@@ -40,8 +40,9 @@ func portfolio_cost() -> float:
 ## Valor da empresa do jogador (mesma fórmula dos rivais).
 func update_value(c: Company) -> void:
 	var annual_profit := 12.0 * (c.last_income - c.last_expense)
-	value = maxf(0.0, c.money) + 10.0 * maxf(0.0, annual_profit) + 2.0 * 12.0 * c.last_income \
+	var gross_value := maxf(0.0, c.money) + 10.0 * maxf(0.0, annual_profit) + 2.0 * 12.0 * c.last_income \
 		+ portfolio_value(c.market) + Acquisitions.group_value(c) + 1500.0 * c.reputation
+	value = maxf(0.0, gross_value - maxf(0.0, c.loan))
 	var target := value / Market.SHARES * c.market.macro
 	if price <= 0.0:
 		price = target
@@ -152,7 +153,8 @@ func month_end(c: Company) -> void:
 		var profit := c.last_income - c.last_expense
 		if profit > 0.0:
 			var div := public_pct * profit * 0.25
-			c._expense(div)
+			# Dividendos são distribuição de lucro (financiamento), não despesa operacional.
+			c._cash_out(div, "dividends")
 			dividends_paid += div
 		elif profit < 0.0:
 			c.reputation = maxf(0.0, c.reputation - 0.5)
@@ -170,10 +172,12 @@ func metrics(c: Company) -> Dictionary:
 		"public_shares": int(round(public_pct * Market.SHARES)),
 		"earnings_per_share": eps,
 		"price_to_earnings": price / eps if eps > 0.0 else INF,
+		"dividend_yield": dividends_paid / maxf(market_cap, 1.0),
+		"debt": c.loan,
+		"debt_to_equity": c.loan / maxf(market_cap, 1.0),
 		"dividends_paid": dividends_paid,
 		"dividends_received": dividends_received
 	}
-
 func to_dict() -> Dictionary:
 	return {"holdings": holdings, "public": public_pct, "ipo_day": ipo_day, "ipo_price": ipo_price,
 		"price": price, "hist": hist, "value": value, "div": dividends_paid,
