@@ -15,6 +15,7 @@ var price: float = 0.0            # ação da empresa do jogador
 var hist: Array = []
 var value: float = 0.0
 var dividends_paid: float = 0.0
+var dividends_paid_last_month: float = 0.0
 var dividends_received: float = 0.0
 var dividend_tax_withheld: float = 0.0
 
@@ -136,6 +137,7 @@ func buyback(c: Company, pct: float) -> Dictionary:
 
 func month_end(c: Company) -> void:
 	update_value(c)
+	dividends_paid_last_month = 0.0
 	# Dividendos de rivais são creditados líquidos do imposto retido na fonte.
 	for name in holdings.keys():
 		var i := c.market.rival_index(str(name))
@@ -165,6 +167,7 @@ func month_end(c: Company) -> void:
 				c.market.record_tax_revenue(c.origin, "dividend_withholding", withholding)
 				dividend_tax_withheld += withholding
 			dividends_paid += div
+			dividends_paid_last_month = div
 		elif profit < 0.0:
 			c.reputation = maxf(0.0, c.reputation - 0.5)
 			c.add_log("Acionistas insatisfeitos com o prejuízo", "bad")
@@ -181,7 +184,7 @@ func metrics(c: Company) -> Dictionary:
 		"public_shares": int(round(public_pct * Market.SHARES)),
 		"earnings_per_share": eps,
 		"price_to_earnings": price / eps if eps > 0.0 else INF,
-		"dividend_yield": dividends_paid / maxf(market_cap, 1.0),
+		"dividend_yield": (dividends_paid_last_month * 12.0) / maxf(market_cap, 1.0),
 		"debt": c.loan,
 		"debt_to_equity": c.loan / maxf(market_cap, 1.0),
 		"dividends_paid": dividends_paid,
@@ -191,7 +194,7 @@ func metrics(c: Company) -> Dictionary:
 func to_dict() -> Dictionary:
 	return {"holdings": holdings, "public": public_pct, "ipo_day": ipo_day, "ipo_price": ipo_price,
 		"price": price, "hist": hist, "value": value, "div": dividends_paid,
-		"div_received": dividends_received, "div_tax": dividend_tax_withheld}
+		"div_received": dividends_received, "div_tax": dividend_tax_withheld, "div_last": dividends_paid_last_month}
 
 func load_dict(d: Dictionary) -> void:
 	holdings = {}
@@ -207,3 +210,4 @@ func load_dict(d: Dictionary) -> void:
 	dividends_paid = float(d.get("div", 0.0))
 	dividends_received = float(d.get("div_received", 0.0))
 	dividend_tax_withheld = float(d.get("div_tax", 0.0))
+	dividends_paid_last_month = float(d.get("div_last", 0.0))
