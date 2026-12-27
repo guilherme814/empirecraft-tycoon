@@ -148,6 +148,12 @@ static func _finance(m: Market, r: Dictionary) -> void:
 	var reserve_months := maxf(2.0, float(r.get("reserve_months", 3.0)))
 	var reserve := fixed * reserve_months
 	var debt := maxf(0.0, float(r.get("debt", 0.0)))
+	# Amortiza principal somente com dinheiro livre depois da reserva operacional.
+	var repayment := minf(debt, maxf(0.0, float(r.cash) - reserve) * 0.35)
+	if repayment > 0.0:
+		r.cash = float(r.cash) - repayment
+		debt -= repayment
+		r.debt = debt
 	var interest := debt * 0.012
 	if interest > 0.0:
 		var paid_interest := minf(maxf(0.0, float(r.cash)), interest)
@@ -187,6 +193,7 @@ static func _finance(m: Market, r: Dictionary) -> void:
 			var issue_price := maxf(0.05, float(r.get("price", float(r.value) / old_shares)))
 			var proceeds := issue_shares * issue_price * 0.97
 			r.cash = float(r.cash) + proceeds
+			r.value = float(r.value) + proceeds
 			r.shares_outstanding = old_shares + issue_shares
 			r.public_pct = (public_shares + issue_shares) / (old_shares + issue_shares)
 			r.price = maxf(0.05, float(r.value) / float(r.shares_outstanding))
@@ -313,8 +320,9 @@ static func _os(m: Market, r: Dictionary, ri: int) -> void:
 	var k := kind_of(r)
 	r.os_months = int(r.os_months) + 1
 	var need := 8 + 2 * int(r.os_ver)
-	if int(r.os_months) >= need and float(r.cash) > 400000.0 * (1.0 + float(r.os_ver)):
-		var os_cost := 300000.0 * (1.0 + float(r.os_ver) * 0.5)
+	var os_cost := 300000.0 * (1.0 + float(r.os_ver) * 0.5)
+	var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+	if int(r.os_months) >= need and float(r.cash) - reserve >= os_cost:
 		r.cash = float(r.cash) - os_cost
 		r.rd_month = float(r.get("rd_month", 0.0)) + os_cost
 		r.os_ver = int(r.os_ver) + 1
@@ -350,7 +358,10 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 		if pi >= 0:
 			var P: Dictionary = m.rivals[pi]
 			var fee := float(r.rev_year) / 12.0 * (OS_LICENSE_BASE + OS_LICENSE_PER_VER * float(P.os_ver))
-			fee = minf(fee, float(r.cash))
+			var reserve := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+			fee = minf(fee, maxf(0.0, float(r.cash) - reserve))
+			if fee <= 0.0:
+				return
 			r.cash = float(r.cash) - fee
 			r.contract_month = float(r.get("contract_month", 0.0)) + fee
 			P.cash = float(P.cash) + fee
@@ -361,7 +372,10 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 		var si := m.rival_index(sup)
 		if si >= 0:
 			var S: Dictionary = m.rivals[si]
-			var fee2 := minf(float(r.rev_year) / 12.0 * CHIP_CONTRACT_RATE, float(r.cash))
+			var reserve2 := monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+			var fee2 := minf(float(r.rev_year) / 12.0 * CHIP_CONTRACT_RATE, maxf(0.0, float(r.cash) - reserve2))
+			if fee2 <= 0.0:
+				return
 			r.cash = float(r.cash) - fee2
 			r.contract_month = float(r.get("contract_month", 0.0)) + fee2
 			S.cash = float(S.cash) + fee2
