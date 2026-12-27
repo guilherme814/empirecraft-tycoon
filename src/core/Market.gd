@@ -15,6 +15,7 @@ var fashion: Dictionary = {}    # cor da moda: {color, until}
 var news: Array = []            # notícias dos rivais a publicar: {text, kind}
 var headlines: Array = []       # jornal: {day, kind, title, body, impact, who, cat, tone}
 var perception: Dictionary = {} # percepção pública de cada marca (0–100, neutra em 50)
+var player_attr_by_cat: Dictionary = {} # atratividade agregada do jogador para calcular market share dos rivais
 var media_flags: Dictionary = {}
 var _next_id: int = 1
 var _today: int = 0
@@ -156,11 +157,21 @@ func seed_rivals() -> void:
 func _make_rival(d: Dictionary) -> Dictionary:
 	var value: float = float(d.get("value", rng.randf_range(4.0e6, 11.0e6))) * rng.randf_range(0.9, 1.1)
 	return {"name": d.name, "kind": str(d.get("kind", "popular")), "aggr": float(d.aggr), "focus": d.focus, "strategy": d.get("strategy", ""),
+		"primary_focus": str(d.get("primary_focus", "")), "goal": str(d.get("goal", "profitability")),
+		"target_share": float(d.get("target_share", 0.20)), "risk_tolerance": float(d.get("risk_tolerance", 0.55)),
+		"reserve_months": float(d.get("reserve_months", 3.0)), "rd_ratio": float(d.get("rd_ratio", 0.12)),
+		"marketing_ratio": float(d.get("marketing_ratio", 0.04)), "country": str(d.get("country", "us")),
 		"price_mult": float(d.get("price_mult", 1.0)), "q_mult": float(d.get("q_mult", 1.0)), "desc": d.get("desc", ""),
 		"tech": float(d.get("tech", 1.0)), "cash": value * 0.25,
 		"value": value, "rev_year": value / 6.0, "rev_month": 0.0, "shock": 0.0,
 		"price": value / SHARES, "hist": [value / SHARES],
-		"launches": [], "star": {}, "rivalry": 0.0, "war_until": 0}
+		"launches": [], "star": {}, "rivalry": 0.0, "war_until": 0,
+		"cogs_month": 0.0, "payroll_month": 0.0, "overhead_month": 0.0,
+		"rd_month": 0.0, "marketing_month": 0.0, "contract_month": 0.0,
+		"vat_due_month": 0.0, "tax_loss_carryforward": 0.0, "tax_last": {},
+		"profit_last": 0.0, "market_share": 0.0, "share_by_cat": {},
+		"shares_outstanding": 1000000.0, "public_pct": 0.30,
+		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0}
 
 ## Garante os campos novos em rivais de saves antigos.
 func _ensure_rival(r: Dictionary) -> void:
@@ -192,6 +203,20 @@ func _ensure_rival(r: Dictionary) -> void:
 		r["rd_total"] = 0.0
 		r["plan"] = ""
 		r["log"] = []
+	var defaults := {
+		"primary_focus": "", "goal": "profitability", "target_share": 0.20,
+		"risk_tolerance": 0.55, "reserve_months": 3.0, "rd_ratio": 0.12,
+		"marketing_ratio": 0.04, "country": "us", "cogs_month": 0.0,
+		"payroll_month": 0.0, "overhead_month": 0.0, "rd_month": 0.0,
+		"marketing_month": 0.0, "contract_month": 0.0, "vat_due_month": 0.0,
+		"tax_loss_carryforward": 0.0, "tax_last": {}, "profit_last": 0.0,
+		"market_share": 0.0, "share_by_cat": {}, "shares_outstanding": 1000000.0,
+		"public_pct": 0.30, "shares_held_by_player": 0, "dividend_per_share": 0.0,
+		"distress_months": 0
+	}
+	for key in defaults:
+		if not r.has(key):
+			r[key] = defaults[key]
 
 ## Rivais novos do catálogo entram em saves antigos (sempre no fim: os índices não mudam).
 func sync_rivals() -> void:
@@ -234,9 +259,15 @@ func comp_attr(c: Dictionary, day: int) -> float:
 	var pf := clampf(pow(fair / maxf(float(c.get("price", fair)), 1.0), 2.2), 0.0, 4.0)
 	return qf * pf * decay(day - int(c.born), float(cat.lifetime)) * perception_factor(str(c.get("company", "")))
 
-func add_rival_revenue(ri: int, rev: float) -> void:
-	if ri >= 0 and ri < rivals.size():
-		rivals[ri].rev_month = float(rivals[ri].rev_month) + rev
+func add_rival_revenue(ri: int, gross_revenue: float) -> void:
+	if ri < 0 or ri >= rivals.size() or gross_revenue <= 0.0:
+		return
+	var r: Dictionary = rivals[ri]
+	var split := Taxation.split_gross_sale(gross_revenue, str(r.get("country", "us")))
+	var net_revenue := float(split.net_revenue)
+	r.rev_month = float(r.rev_month) + net_revenue
+	r.vat_due_month = float(r.get("vat_due_month", 0.0)) + float(split.consumption_tax)
+	r.cogs_month = float(r.get("cogs_month", 0.0)) + net_revenue * RivalAI.cogs_rate(r)
 
 ## Fim de mês: lucro, caixa, tecnologia e valor de cada rival.
 func month_end() -> void:
@@ -246,14 +277,60 @@ func month_end() -> void:
 	supply_chain = clampf(supply_chain + (1.0 - supply_chain) * 0.15 + rng.randf_range(-0.05, 0.05), 0.7, 1.35)
 	for r in rivals:
 		var rev := float(r.rev_month)
+		var vat_due := maxf(0.0, float(r.get("vat_due_month", 0.0)))
+		var cogs := maxf(0.0, float(r.get("cogs_month", 0.0)))
+		var payroll := maxf(0.0, float(r.get("payroll_month", 0.0)))
+		var overhead := maxf(0.0, float(r.get("overhead_month", 0.0)))
+		var rd := maxf(0.0, float(r.get("rd_month", 0.0)))
+		var marketing := maxf(0.0, float(r.get("marketing_month", 0.0)))
+		var contracts := maxf(0.0, float(r.get("contract_month", 0.0)))
+		var payroll_tax := Taxation.employer_payroll_tax(payroll, str(r.get("country", "us")))
+		var profit_before_tax := rev - cogs - payroll - overhead - rd - marketing - contracts - payroll_tax
+		var assessment := Taxation.corporate_assessment(
+			profit_before_tax, float(r.get("tax_loss_carryforward", 0.0)), str(r.get("country", "us")))
+		var corporate_tax := float(assessment.tax)
+		var profit := profit_before_tax - corporate_tax
+		# Recebe o preço bruto, paga COGS, encargos patronais, imposto corporativo e repassa VAT.
+		r.cash = float(r.cash) + rev + vat_due - cogs - overhead - payroll_tax - corporate_tax - vat_due
 		r["rev_last"] = rev
+		r["profit_last"] = profit
+		r["tax_loss_carryforward"] = float(assessment.loss_carryforward)
+		r["tax_last"] = {"vat": vat_due, "payroll": payroll_tax, "corporate": corporate_tax, "total": vat_due + payroll_tax + corporate_tax}
 		r.rev_year = lerpf(float(r.rev_year), rev * 12.0, 0.25)
-		var profit := rev * 0.32 * float(r.tech) - 10000.0
-		r.cash = maxf(0.0, float(r.cash) + profit)
-		var target := float(r.cash) + 10.0 * maxf(0.0, profit * 12.0) + 2.0 * float(r.rev_year)
-		r.value = lerpf(float(r.value), target, 0.2)
-		r.tech = float(r.tech) + 0.004 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0)
-		r.rev_month = 0.0
+		var shares_by_cat: Dictionary = {}
+		var weighted_share := 0.0
+		var total_market := 0.0
+		for cat_data in GameData.categories():
+			var cat_id := str(cat_data.id)
+			var share := rival_market_share(str(r.name), cat_id, _today)
+			shares_by_cat[cat_id] = share
+			var market_size_value := market_size(cat_id, _today)
+			weighted_share += share * market_size_value
+			total_market += market_size_value
+		r["share_by_cat"] = shares_by_cat
+		r["market_share"] = weighted_share / total_market if total_market > 0.0 else 0.0
+		if profit < 0.0 or float(r.cash) < payroll * 1.0:
+			r["distress_months"] = int(r.get("distress_months", 0)) + 1
+		else:
+			r["distress_months"] = maxi(0, int(r.get("distress_months", 0)) - 1)
+		var target := maxf(100000.0, maxf(0.0, float(r.cash)) + 8.0 * maxf(0.0, profit * 12.0)
+			+ 1.5 * maxf(0.0, float(r.rev_year)) + 1200.0 * perception_of(str(r.name)))
+		r.value = lerpf(maxf(100000.0, float(r.value)), target, 0.20)
+		r.tech = maxf(0.25, float(r.tech) + 0.003 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0))
+		var payout_ratio := RivalAI.dividend_payout(r)
+		var reserve := RivalAI.monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+		var dividend_total := minf(maxf(0.0, profit) * payout_ratio, maxf(0.0, float(r.cash) - reserve) * 0.20)
+		var outstanding := maxf(1.0, float(r.get("shares_outstanding", SHARES)))
+		r["dividend_per_share"] = dividend_total / outstanding
+		r.cash = float(r.cash) - dividend_total
+		r["vat_due_month"] = 0.0
+		r["rev_month"] = 0.0
+		r["cogs_month"] = 0.0
+		r["payroll_month"] = 0.0
+		r["overhead_month"] = 0.0
+		r["rd_month"] = 0.0
+		r["marketing_month"] = 0.0
+		r["contract_month"] = 0.0
 		_ensure_rival(r)
 		r.rivalry = float(r.rivalry) * 0.9
 		if rng.randf() < 0.08:
@@ -350,6 +427,27 @@ func rival_shares(cat_id: String, day: int, my_attr: float = 0.0) -> Array:
 	res.sort_custom(func(a, b): return float(a.share) > float(b.share))
 	return res
 
+## Participação efetiva de mercado do rival, incluindo a opção externa e o produto do jogador.
+func rival_market_share(company_name: String, cat_id: String, day: int) -> float:
+	var own_attractiveness := 0.0
+	for product in comp_products:
+		if str(product.company) == company_name and str(product.cat) == cat_id:
+			own_attractiveness += comp_attr(product, day)
+	var total := Rules.OUTSIDE_OPTION + maxf(0.0, float(player_attr_by_cat.get(cat_id, 0.0)))
+	for product in comp_products:
+		if str(product.cat) == cat_id:
+			total += comp_attr(product, day)
+	return own_attractiveness / total if total > 0.0 else 0.0
+
+## Ranking de participação real por categoria.
+func market_leaders(cat_id: String, day: int) -> Array:
+	var result: Array = []
+	for rival in rivals:
+		result.append({"name": str(rival.name), "share": rival_market_share(str(rival.name), cat_id, day),
+			"goal": str(rival.get("goal", "profitability")), "primary_focus": str(rival.get("primary_focus", ""))})
+	result.sort_custom(func(a, b): return float(a.share) > float(b.share))
+	return result
+
 ## Preço das ações: tende ao valor da empresa, com ruído, humor geral e choques.
 func price_tick() -> void:
 	for r in rivals:
@@ -385,7 +483,8 @@ func tick(day: int) -> void:
 func to_dict() -> Dictionary:
 	return {"comp": comp_products, "trends": trends, "next": _next_id, "rivals": rivals, "macro": macro, "fashion": fashion,
 		"sentiment": sentiment, "inflation": inflation, "supply_chain": supply_chain,
-		"headlines": headlines, "perception": perception, "media_flags": media_flags}
+		"headlines": headlines, "perception": perception, "media_flags": media_flags,
+		"player_attr_by_cat": player_attr_by_cat}
 
 func load_dict(d: Dictionary) -> void:
 	comp_products = d.get("comp", []).duplicate(true)
@@ -399,6 +498,7 @@ func load_dict(d: Dictionary) -> void:
 	headlines = d.get("headlines", []).duplicate(true)
 	perception = d.get("perception", {}).duplicate()
 	media_flags = d.get("media_flags", {}).duplicate()
+	player_attr_by_cat = d.get("player_attr_by_cat", {}).duplicate()
 	rivals = d.get("rivals", []).duplicate(true)
 	if rivals.is_empty():
 		seed_rivals()
