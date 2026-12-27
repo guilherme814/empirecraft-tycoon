@@ -3,7 +3,7 @@ extends RefCounted
 ## Central econômica: demonstrativo (DRE), fluxo de caixa, desempenho por produto e equilíbrio
 ## do mercado. Só lê o estado da empresa; a UI apenas exibe estes números.
 
-const OPEX_OTHER := ["dev", "research", "hiring", "training", "commission", "fees", "tests", "recall", "events", "integration", "other"]
+const OPEX_OTHER := ["dev", "research", "hiring", "training", "commission", "fees", "tests", "recall", "events", "integration", "payroll_tax", "other"]
 
 static func _g(led: Dictionary, k: String) -> float:
 	return float(led.get(k, 0.0))
@@ -17,14 +17,16 @@ static func dre(led: Dictionary, cash_items: Dictionary) -> Dictionary:
 	var structure := -_g(led, "rent")
 	var other := 0.0
 	for k in OPEX_OTHER:
-		other += -_g(led, k)
+		if k != "payroll_tax":
+			other += -_g(led, k)
+	var payroll_tax := -_g(led, "payroll_tax")
 	# qualquer categoria desconhecida cai em "outras", para o DRE sempre fechar com o ledger
 	var known := ["sales", "cogs", "marketing", "payroll", "rent", "interest", "taxes", "subsidiaries", "royalties", "integration"] + OPEX_OTHER
 	for k in led:
 		if not known.has(k):
 			other += -float(led[k])
 	var gross := revenue - cogs
-	var operating := gross - marketing - payroll - structure - other
+	var operating := gross - marketing - payroll - structure - payroll_tax - other
 	var interest := -_g(led, "interest")
 	var taxes := -_g(led, "taxes")
 	var net := operating - interest - taxes
@@ -32,7 +34,8 @@ static func dre(led: Dictionary, cash_items: Dictionary) -> Dictionary:
 	for k in cash_items:
 		invest += float(cash_items[k])
 	return {"revenue": revenue, "cogs": cogs, "gross": gross, "marketing": marketing, "payroll": payroll,
-		"structure": structure, "other": other, "operating": operating, "interest": interest, "taxes": taxes,
+		"structure": structure, "payroll_tax": payroll_tax, "other": other, "operating": operating,
+		"interest": interest, "taxes": taxes, "total_tax_burden": payroll_tax + taxes,
 		"net": net, "non_result": invest, "cash_flow": net + invest + cogs + (-_g(led, "writeoff")),
 		"margin": operating / revenue if revenue > 0.0 else 0.0}
 
