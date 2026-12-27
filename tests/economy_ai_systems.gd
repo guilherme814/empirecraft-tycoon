@@ -75,7 +75,21 @@ func test_tax_engine() -> int:
 		is_equal_approx(float(report.total_remitted), 297.2))
 	failures += check("input tax carryforward persists after settlement",
 		is_equal_approx(company.vat_credit_carryforward, 0.0))
+	var government_report := company.market.tax_revenue_summary("br")
+	failures += check("government tax revenue is recorded by country and type",
+		is_equal_approx(float(government_report.total), 297.2)
+		and is_equal_approx(float(government_report.consumption), 12.0)
+		and is_equal_approx(float(government_report.employer_payroll), 20.0)
+		and is_equal_approx(float(government_report.corporate), 265.2))
+	company.last_income = 1000.0
+	var fiscal_ui := FinanceInsights.tax_summary(company)
+	failures += check("tax dashboard exposes remitted, effective and pending metrics",
+		is_equal_approx(float(fiscal_ui.total_remitted), 297.2)
+		and fiscal_ui.has("effective_corporate_rate") and fiscal_ui.has("pending_consumption_tax"))
 	var restored := Company.from_dict(company.to_dict())
+	var restored_government := restored.market.tax_revenue_summary("br")
+	failures += check("government tax revenue survives save/load",
+		is_equal_approx(float(restored_government.total), 297.2))
 	failures += check("tax liabilities and losses survive save/load",
 		restored != null and is_equal_approx(restored.tax_loss_carryforward, company.tax_loss_carryforward)
 		and is_equal_approx(restored.vat_credit_carryforward, company.vat_credit_carryforward)
