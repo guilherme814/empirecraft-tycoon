@@ -168,7 +168,8 @@ func _make_rival(d: Dictionary) -> Dictionary:
 		"launches": [], "star": {}, "rivalry": 0.0, "war_until": 0,
 		"cogs_month": 0.0, "payroll_month": 0.0, "overhead_month": 0.0,
 		"rd_month": 0.0, "marketing_month": 0.0, "contract_month": 0.0,
-		"vat_due_month": 0.0, "tax_loss_carryforward": 0.0, "tax_last": {},
+		"vat_due_month": 0.0, "vat_input_credit_month": 0.0, "vat_credit_carryforward": 0.0,
+		"tax_loss_carryforward": 0.0, "tax_last": {},
 		"profit_last": 0.0, "market_share": 0.0, "share_by_cat": {},
 		"shares_outstanding": 1000000.0, "public_pct": 0.30,
 		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0}
@@ -209,7 +210,7 @@ func _ensure_rival(r: Dictionary) -> void:
 		"marketing_ratio": 0.04, "country": "us", "cogs_month": 0.0,
 		"payroll_month": 0.0, "overhead_month": 0.0, "rd_month": 0.0,
 		"marketing_month": 0.0, "contract_month": 0.0, "vat_due_month": 0.0,
-		"tax_loss_carryforward": 0.0, "tax_last": {}, "profit_last": 0.0,
+		"vat_input_credit_month": 0.0, "vat_credit_carryforward": 0.0, "tax_loss_carryforward": 0.0, "tax_last": {}, "profit_last": 0.0,
 		"market_share": 0.0, "share_by_cat": {}, "shares_outstanding": 1000000.0,
 		"public_pct": 0.30, "shares_held_by_player": 0, "dividend_per_share": 0.0,
 		"distress_months": 0
@@ -267,7 +268,9 @@ func add_rival_revenue(ri: int, gross_revenue: float) -> void:
 	var net_revenue := float(split.net_revenue)
 	r.rev_month = float(r.rev_month) + net_revenue
 	r.vat_due_month = float(r.get("vat_due_month", 0.0)) + float(split.consumption_tax)
-	r.cogs_month = float(r.get("cogs_month", 0.0)) + net_revenue * RivalAI.cogs_rate(r)
+	var cogs := net_revenue * RivalAI.cogs_rate(r)
+	r.cogs_month = float(r.get("cogs_month", 0.0)) + cogs
+	r.vat_input_credit_month = float(r.get("vat_input_credit_month", 0.0)) + Taxation.input_tax_credit(cogs, str(r.get("country", "us")))
 
 ## Fim de mês: lucro, caixa, tecnologia e valor de cada rival.
 func month_end() -> void:
@@ -278,6 +281,11 @@ func month_end() -> void:
 	for r in rivals:
 		var rev := float(r.rev_month)
 		var vat_due := maxf(0.0, float(r.get("vat_due_month", 0.0)))
+		var vat_input_credit := maxf(0.0, float(r.get("vat_input_credit_month", 0.0)))
+		var available_vat_credit := vat_input_credit + maxf(0.0, float(r.get("vat_credit_carryforward", 0.0)))
+		var vat_credit_used := minf(vat_due, available_vat_credit)
+		var vat_payable := maxf(0.0, vat_due - vat_credit_used)
+		var vat_credit_carryforward := maxf(0.0, available_vat_credit - vat_credit_used)
 		var cogs := maxf(0.0, float(r.get("cogs_month", 0.0)))
 		var payroll := maxf(0.0, float(r.get("payroll_month", 0.0)))
 		var overhead := maxf(0.0, float(r.get("overhead_month", 0.0)))
@@ -295,7 +303,10 @@ func month_end() -> void:
 		r["rev_last"] = rev
 		r["profit_last"] = profit
 		r["tax_loss_carryforward"] = float(assessment.loss_carryforward)
-		r["tax_last"] = {"vat": vat_due, "payroll": payroll_tax, "corporate": corporate_tax, "total": vat_due + payroll_tax + corporate_tax}
+		r["tax_last"] = {"vat_collected": vat_due, "vat_input_credit": vat_credit_used,
+			"vat": vat_payable, "payroll": payroll_tax, "corporate": corporate_tax,
+			"total": vat_payable + payroll_tax + corporate_tax}
+		r["vat_credit_carryforward"] = vat_credit_carryforward
 		r.rev_year = lerpf(float(r.rev_year), rev * 12.0, 0.25)
 		var shares_by_cat: Dictionary = {}
 		var weighted_share := 0.0
@@ -324,6 +335,7 @@ func month_end() -> void:
 		r["dividend_per_share"] = dividend_total / outstanding
 		r.cash = float(r.cash) - dividend_total
 		r["vat_due_month"] = 0.0
+		r["vat_input_credit_month"] = 0.0
 		r["rev_month"] = 0.0
 		r["cogs_month"] = 0.0
 		r["payroll_month"] = 0.0
