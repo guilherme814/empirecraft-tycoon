@@ -35,8 +35,104 @@ func _initialize() -> void:
 	failures += check("news briefing", int(Newsroom.briefing(m).counts.mercado) == 1)
 	m.publish("crise", "Falha de produto rival", "Recall público.", "Rival X", "", -8.0, "bad")
 	failures += check("news event changes public perception", is_equal_approx(m.perception_of("Rival X"), 42.0))
+	failures += test_tax_engine()
+	failures += test_rival_competition_and_stocks()
 	print("Economy/AI/Newsroom checks: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+
+func test_tax_engine() -> int:
+	var failures := 0
+	var sale := Taxation.split_gross_sale(117.0, "br")
+	failures += check("gross price split into net sales and Brazilian consumption tax",
+		is_equal_approx(float(sale.net_revenue), 100.0) and is_equal_approx(float(sale.consumption_tax), 17.0))
+	failures += check("input tax credit excludes ineligible share",
+		is_equal_approx(Taxation.input_tax_credit(117.0, "br"), 12.75))
+	var assessment := Taxation.corporate_assessment(1000.0, 300.0, "br")
+	failures += check("corporate tax offsets prior losses",
+		is_equal_approx(float(assessment.taxable_profit), 700.0) and is_equal_approx(float(assessment.tax), 238.0))
+	var loss := Taxation.corporate_assessment(-200.0, 0.0, "br")
+	failures += check("tax loss is carried forward", is_equal_approx(float(loss.loss_carryforward), 200.0))
+	var recovery := Taxation.corporate_assessment(100.0, float(loss.loss_carryforward), "br")
+	failures += check("carried losses offset later positive profit",
+		is_equal_approx(float(recovery.tax), 0.0) and is_equal_approx(float(recovery.loss_carryforward), 100.0))
+	var company := Company.new(991)
+	company.origin = "br"
+	company.money = 10000.0
+	company.income_month = 1000.0
+	company.expense_month = 200.0
+	company.vat_due_month = 17.0
+	company.vat_input_credit_month = 5.0
+	var report := Taxation.settle_company(company, 100.0)
+	failures += check("monthly tax settlement deducts input VAT credit",
+		is_equal_approx(float(report.consumption_tax_remitted), 12.0))
+	failures += check("monthly tax settlement charges employer levy",
+		is_equal_approx(float(report.employer_payroll_tax), 20.0))
+	failures += check("monthly tax settlement assesses corporate profit",
+		is_equal_approx(float(report.corporate_tax), 265.2))
+	failures += check("monthly report reconciles total remittance",
+		is_equal_approx(float(report.total_remitted), 297.2))
+	failures += check("input tax carryforward persists after settlement",
+		is_equal_approx(company.vat_credit_carryforward, 0.0))
+	var restored := Company.from_dict(company.to_dict())
+	failures += check("tax liabilities and losses survive save/load",
+		restored != null and is_equal_approx(restored.tax_loss_carryforward, company.tax_loss_carryforward)
+		and is_equal_approx(restored.vat_credit_carryforward, company.vat_credit_carryforward)
+		and is_equal_approx(float(restored.tax_report_last.total_remitted), 297.2))
+	return failures
+
+
+func test_rival_competition_and_stocks() -> int:
+	var failures := 0
+	var market := Market.new(RandomNumberGenerator.new())
+	var apple_index := market.rival_index("Apple")
+	if apple_index < 0:
+		return failures + check("seeded rival exists for finance tests", false)
+	var apple: Dictionary = market.rivals[apple_index]
+	apple["country"] = "br"
+	market.add_rival_revenue(apple_index, 117.0)
+	failures += check("rival sales use net revenue after indirect tax",
+		is_equal_approx(float(apple.rev_month), 100.0))
+	failures += check("rival sales accrue consumption tax separately",
+		is_equal_approx(float(apple.vat_due_month), 17.0))
+	failures += check("rival ledger estimates eligible input tax credit",
+		float(apple.vat_input_credit_month) > 0.0 and float(apple.vat_input_credit_month) < 17.0)
+	market.comp_products.append({"company":"Apple", "rival":apple_index, "cat":"phone",
+		"quality":100.0, "price":500.0, "born":0})
+	market.player_attr_by_cat["phone"] = 0.5
+	var share := market.rival_market_share("Apple", "phone", 0)
+	failures += check("rival market share includes player and outside option", share > 0.0 and share < 1.0)
+	var leader_list := market.market_leaders("phone", 0)
+	failures += check("market leader ranking is populated and ordered", leader_list.size() == market.rivals.size())
+	var high_gap_score := RivalStrategy.strategic_score(1000.0, 0.05, 0.30, 1.2, 0.60, 0.8, 0.7, "market_dominance")
+	var satisfied_score := RivalStrategy.strategic_score(1000.0, 0.35, 0.30, 1.2, 0.60, 0.8, 0.7, "market_dominance")
+	failures += check("market-dominance AI prioritizes missing target share", high_gap_score > satisfied_score)
+	var conservative_budget := RivalStrategy.available_after_reserve(10000.0, 3.0, 2000.0)
+	failures += check("rival reserve is protected from discretionary spending", is_equal_approx(conservative_budget, 4000.0))
+	var company := Company.new(992)
+	var rival_index := company.market.rival_index("Apple")
+	var rival: Dictionary = company.market.rivals[rival_index]
+	rival["country"] = "us"
+	rival["price"] = 10.0
+	rival["public_pct"] = 0.01
+	rival["shares_outstanding"] = 100000.0
+	failures += check("stock purchase cannot exceed available public float",
+		not company.stocks.buy(company, "Apple", 1001).ok)
+	var cash_before := company.money
+	failures += check("stock purchase within public float succeeds",
+		company.stocks.buy(company, "Apple", 100).ok and company.money < cash_before)
+	rival["dividend_per_share"] = 1.25
+	var cash_after_buy := company.money
+	company.stocks.month_end(company)
+	failures += check("rival shareholding pays after withholding tax",
+		is_equal_approx(company.money - cash_after_buy, 106.25))
+	failures += check("stock portfolio tracks net dividends received",
+		is_equal_approx(company.stocks.dividends_received, 106.25))
+	var metrics := company.stocks.metrics(company)
+	failures += check("stock market exposes valuation metrics",
+		metrics.has("market_cap") and metrics.has("earnings_per_share") and metrics.has("public_float_pct"))
+	return failures
 
 func check(label: String, passed: bool) -> int:
 	print("%s: %s" % ["PASS" if passed else "FAIL", label])
