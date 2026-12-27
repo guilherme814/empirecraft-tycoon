@@ -95,6 +95,9 @@ static func settle_company(company: Company, gross_payroll: float) -> Dictionary
 	company.vat_credit_carryforward = credit_carryforward
 	company.tax_loss_carryforward = float(assessment.loss_carryforward)
 	var total_remitted := vat_payable + payroll_tax + corporate_tax
+	company.market.record_tax_revenue(company.origin, "consumption", vat_payable)
+	company.market.record_tax_revenue(company.origin, "employer_payroll", payroll_tax)
+	company.market.record_tax_revenue(company.origin, "corporate", corporate_tax)
 	company.tax_report_last = {
 		"country": company.origin if company.origin != "" else "br",
 		"gross_sales_tax_collected": vat_collected,
