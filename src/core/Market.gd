@@ -299,7 +299,7 @@ func month_end() -> void:
 		var corporate_tax := float(assessment.tax)
 		var profit := profit_before_tax - corporate_tax
 		# Recebe o preço bruto, paga COGS, encargos patronais, imposto corporativo e repassa VAT.
-		r.cash = float(r.cash) + rev + vat_due - cogs - overhead - payroll_tax - corporate_tax - vat_due
+		r.cash = float(r.cash) + rev + vat_due - cogs - overhead - payroll_tax - corporate_tax - vat_payable
 		r["rev_last"] = rev
 		r["profit_last"] = profit
 		r["tax_loss_carryforward"] = float(assessment.loss_carryforward)
