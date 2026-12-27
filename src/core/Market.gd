@@ -279,7 +279,8 @@ func month_end() -> void:
 	inflation = clampf(inflation + (0.025 - inflation) * 0.08 + (macro - 1.0) * 0.01 + rng.randf_range(-0.004, 0.006), 0.01, 0.12)
 	supply_chain = clampf(supply_chain + (1.0 - supply_chain) * 0.15 + rng.randf_range(-0.05, 0.05), 0.7, 1.35)
 	for r in rivals:
-		var rev := float(r.rev_month)
+		_ensure_rival(r) # migra campos de saves antigos antes de fechar a contabilidade
+		var rev := float(r.get("rev_month", 0.0))
 		var vat_due := maxf(0.0, float(r.get("vat_due_month", 0.0)))
 		var vat_input_credit := maxf(0.0, float(r.get("vat_input_credit_month", 0.0)))
 		var available_vat_credit := vat_input_credit + maxf(0.0, float(r.get("vat_credit_carryforward", 0.0)))
