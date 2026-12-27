@@ -17,6 +17,10 @@ var headlines: Array = []       # jornal: {day, kind, title, body, impact, who, 
 var perception: Dictionary = {} # percepção pública de cada marca (0–100, neutra em 50)
 var player_attr_by_cat: Dictionary = {} # atratividade agregada do jogador para calcular market share dos rivais
 var media_flags: Dictionary = {}
+var tax_revenue_total: float = 0.0 # arrecadação pública cumulativa, não é caixa da empresa
+var tax_revenue_by_country: Dictionary = {}
+var tax_revenue_by_type: Dictionary = {}
+var tax_history: Array = []
 var _next_id: int = 1
 var _today: int = 0
 
@@ -310,6 +314,9 @@ func month_end() -> void:
 		r["tax_last"] = {"vat_collected": vat_due, "vat_input_credit": vat_credit_used,
 			"vat": vat_payable, "payroll": payroll_tax, "corporate": corporate_tax,
 			"total": vat_payable + payroll_tax + corporate_tax}
+		record_tax_revenue(str(r.get("country", "us")), "consumption", vat_payable)
+		record_tax_revenue(str(r.get("country", "us")), "employer_payroll", payroll_tax)
+		record_tax_revenue(str(r.get("country", "us")), "corporate", corporate_tax)
 		r["vat_credit_carryforward"] = vat_credit_carryforward
 		r.rev_year = lerpf(float(r.rev_year), rev * 12.0, 0.25)
 		var shares_by_cat: Dictionary = {}
@@ -447,6 +454,35 @@ func rival_shares(cat_id: String, day: int, my_attr: float = 0.0) -> Array:
 	res.sort_custom(func(a, b): return float(a.share) > float(b.share))
 	return res
 
+
+## Registra remessa fiscal de uma empresa na arrecadação pública simulada.
+func record_tax_revenue(country_id: String, tax_type: String, amount: float) -> void:
+	var paid := maxf(0.0, amount)
+	if paid <= 0.0:
+		return
+	var country := country_id if country_id != "" else "br"
+	tax_revenue_total += paid
+	var country_totals: Dictionary = tax_revenue_by_country.get(country, {
+		"total": 0.0, "consumption": 0.0, "employer_payroll": 0.0, "corporate": 0.0
+	})
+	country_totals["total"] = float(country_totals.get("total", 0.0)) + paid
+	country_totals[tax_type] = float(country_totals.get(tax_type, 0.0)) + paid
+	tax_revenue_by_country[country] = country_totals
+	tax_revenue_by_type[tax_type] = float(tax_revenue_by_type.get(tax_type, 0.0)) + paid
+	tax_history.append({"day": _today, "country": country, "type": tax_type, "amount": paid})
+	while tax_history.size() > 240:
+		tax_history.pop_front()
+
+## Métrica do governo: arrecadação cumulativa total ou por país.
+func tax_revenue_summary(country_id: String = "") -> Dictionary:
+	if country_id == "":
+		return {"total": tax_revenue_total, "by_country": tax_revenue_by_country.duplicate(true),
+			"by_type": tax_revenue_by_type.duplicate(true), "history": tax_history.duplicate(true)}
+	var country_data: Dictionary = tax_revenue_by_country.get(country_id, {
+		"total": 0.0, "consumption": 0.0, "employer_payroll": 0.0, "corporate": 0.0
+	})
+	return country_data.duplicate(true)
+
 ## Participação efetiva de mercado do rival, incluindo a opção externa e o produto do jogador.
 func rival_market_share(company_name: String, cat_id: String, day: int) -> float:
 	var own_attractiveness := 0.0
@@ -505,7 +541,9 @@ func to_dict() -> Dictionary:
 	return {"comp": comp_products, "trends": trends, "next": _next_id, "rivals": rivals, "macro": macro, "fashion": fashion,
 		"sentiment": sentiment, "inflation": inflation, "supply_chain": supply_chain,
 		"headlines": headlines, "perception": perception, "media_flags": media_flags,
-		"player_attr_by_cat": player_attr_by_cat}
+		"player_attr_by_cat": player_attr_by_cat,
+		"tax_revenue_total": tax_revenue_total, "tax_revenue_by_country": tax_revenue_by_country,
+		"tax_revenue_by_type": tax_revenue_by_type, "tax_history": tax_history}
 
 func load_dict(d: Dictionary) -> void:
 	comp_products = d.get("comp", []).duplicate(true)
@@ -520,6 +558,10 @@ func load_dict(d: Dictionary) -> void:
 	perception = d.get("perception", {}).duplicate()
 	media_flags = d.get("media_flags", {}).duplicate()
 	player_attr_by_cat = d.get("player_attr_by_cat", {}).duplicate()
+	tax_revenue_total = maxf(0.0, float(d.get("tax_revenue_total", 0.0)))
+	tax_revenue_by_country = d.get("tax_revenue_by_country", {}).duplicate(true)
+	tax_revenue_by_type = d.get("tax_revenue_by_type", {}).duplicate()
+	tax_history = d.get("tax_history", []).duplicate(true)
 	rivals = d.get("rivals", []).duplicate(true)
 	if rivals.is_empty():
 		seed_rivals()
