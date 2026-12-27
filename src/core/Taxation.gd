@@ -7,7 +7,8 @@ const DEFAULT_PROFILE := {
 	"corporate": 0.25,
 	"employer_payroll": 0.12,
 	"vat": 0.10,
-	"dividend_withholding": 0.15
+	"dividend_withholding": 0.15,
+	"input_credit_ratio": 0.80
 }
 
 static func profile(country_id: String) -> Dictionary:
@@ -17,6 +18,7 @@ static func profile(country_id: String) -> Dictionary:
 	var result := DEFAULT_PROFILE.duplicate()
 	for key in result:
 		result[key] = clampf(float(raw.get(key, result[key])), 0.0, 0.60)
+	result["input_credit_ratio"] = clampf(float(raw.get("input_credit_ratio", result.input_credit_ratio)), 0.0, 1.0)
 	return result
 
 ## Preço ao consumidor é bruto (inclui IVA/VAT ou imposto sobre consumo).
