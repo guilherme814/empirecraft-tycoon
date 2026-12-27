@@ -185,6 +185,10 @@ func test_rival_competition_and_stocks() -> int:
 		is_equal_approx(listed_company.expense_month, expense_before))
 	failures += check("own-company dividends are recorded as financing cash outflow",
 		listed_company.money < own_cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
+	var listed_metrics := listed_company.stocks.metrics(listed_company)
+	failures += check("dividend yield uses latest monthly payout annualized",
+		is_equal_approx(float(listed_metrics.dividend_yield),
+			listed_company.stocks.dividends_paid_last_month * 12.0 / maxf(listed_company.stocks.value, 1.0)))
 	return failures
 
 func check(label: String, passed: bool) -> int:
