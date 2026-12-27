@@ -179,12 +179,12 @@ func test_rival_competition_and_stocks() -> int:
 	listed_company.last_expense = 5000.0
 	listed_company.stocks.public_pct = 0.20
 	var expense_before := listed_company.expense_month
-	var cash_before := listed_company.money
+	var own_cash_before := listed_company.money
 	listed_company.stocks.month_end(listed_company)
 	failures += check("own-company dividends do not reduce operating profit",
 		is_equal_approx(listed_company.expense_month, expense_before))
 	failures += check("own-company dividends are recorded as financing cash outflow",
-		listed_company.money < cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
+		listed_company.money < own_cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
 	return failures
 
 func check(label: String, passed: bool) -> int:
