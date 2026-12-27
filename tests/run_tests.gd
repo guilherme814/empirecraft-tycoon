@@ -728,6 +728,10 @@ func _sim_market(seed_v: int, years: int) -> Market:
 	return m
 
 func test_rival_ai() -> void:
+	# Perfis de catálogo não podem reduzir a reserva mínima operacional.
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 0.1}), 2.0), "reserva rival tem piso de dois meses")
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 4.0}), 4.0), "reserva rival respeita perfil acima do piso")
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 99.0}), 12.0), "reserva rival tem teto defensivo de doze meses")
 	var m := _sim_market(5, 8)
 	var made := 0
 	var providers := 0
