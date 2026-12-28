@@ -7,6 +7,10 @@ on:
     branches: ["remake/**"]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -57,6 +61,7 @@ jobs:
           fi
 
   android:
+    if: github.event_name != 'pull_request'
     name: APK Android (demonstração)
     needs: test
     runs-on: ubuntu-latest
