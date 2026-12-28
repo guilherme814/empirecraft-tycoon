@@ -103,36 +103,48 @@ func sell(c: Company, name: String, qty: int) -> Dictionary:
 func can_ipo(c: Company) -> String:
 	if c.research_level("res_capital") < 1:
 		return "Pesquise Mercado de Capitais"
-	if value < IPO_MIN_VALUE:
+	if not is_finite(value) or value < IPO_MIN_VALUE:
 		return "Valor mínimo %s" % Fmt.money(IPO_MIN_VALUE)
 	if public_pct >= MAX_PUBLIC - 0.001:
 		return "Limite de 49% atingido"
 	return ""
 
 func ipo(c: Company, pct: float) -> Dictionary:
+	if not is_finite(pct) or pct <= 0.0:
+		return c._fail("Percentual de abertura inválido")
+	update_value(c)
 	var why := can_ipo(c)
 	if why != "":
 		return c._fail(why)
-	pct = minf(pct, MAX_PUBLIC - public_pct)
-	update_value(c)
+	var available_pct := maxf(0.0, MAX_PUBLIC - clampf(public_pct, 0.0, MAX_PUBLIC))
+	pct = minf(pct, available_pct)
+	if pct <= 0.0:
+		return c._fail("Não há participação disponível para emissão")
 	var raise := pct * value * 0.95
+	if not is_finite(raise) or raise <= 0.0:
+		return c._fail("Captação inválida")
 	c._cash_in(raise, "stocks")
 	if public_pct == 0.0:
 		ipo_day = c.day
 		ipo_price = price
-	public_pct += pct
+	public_pct = clampf(public_pct + pct, 0.0, MAX_PUBLIC)
 	c.add_log("%s vendeu %d%% da empresa na bolsa e captou %s" % [c.company_name, int(pct * 100.0), Fmt.money(raise)], "good", "success")
 	return c._ok()
 
+## Recompra só usa o caixa livre depois de preservar dois meses de folha e aluguel.
 func buyback(c: Company, pct: float) -> Dictionary:
-	pct = minf(pct, public_pct)
-	if pct <= 0.0:
-		return c._fail("Nada para recomprar")
+	if not is_finite(pct) or pct <= 0.0 or public_pct <= 0.0:
+		return c._fail("Percentual de recompra inválido")
+	pct = minf(pct, clampf(public_pct, 0.0, MAX_PUBLIC))
 	var cost := pct * value * 1.05
-	if c.money < cost:
-		return c._fail("Dinheiro insuficiente (%s)" % Fmt.money(cost))
+	var operating_reserve := 2.0 * (c.monthly_payroll() + c.monthly_rent())
+	var available_cash := maxf(0.0, c.money - operating_reserve)
+	if not is_finite(cost) or cost <= 0.0:
+		return c._fail("Custo de recompra inválido")
+	if available_cash < cost:
+		return c._fail("Caixa livre insuficiente: preserve %s de reserva" % Fmt.money(operating_reserve))
 	c._cash_out(cost, "stocks")
-	public_pct -= pct
+	public_pct = clampf(public_pct - pct, 0.0, MAX_PUBLIC)
 	return c._ok("Recomprou %d%% das ações" % int(pct * 100.0))
 
 func month_end(c: Company) -> void:
@@ -158,16 +170,20 @@ func month_end(c: Company) -> void:
 	if listed():
 		var profit := c.last_income - c.last_expense
 		if profit > 0.0:
-			var div := public_pct * profit * 0.25
+			var operating_reserve := 2.0 * (c.monthly_payroll() + c.monthly_rent())
+			var free_cash := maxf(0.0, c.money - operating_reserve)
+			var requested_dividend := clampf(public_pct, 0.0, MAX_PUBLIC) * profit * 0.25
+			var div := minf(requested_dividend, free_cash)
 			var withholding_rate := float(Taxation.profile(c.origin).dividend_withholding)
 			var withholding := div * withholding_rate
-			# A empresa desembolsa o dividendo bruto; o imposto retido é remetido ao governo.
-			c._cash_out(div, "dividends")
-			if withholding > 0.0:
-				c.market.record_tax_revenue(c.origin, "dividend_withholding", withholding)
-				dividend_tax_withheld += withholding
-			dividends_paid += div
-			dividends_paid_last_month = div
+			# A empresa desembolsa dividendo bruto, sem invadir sua reserva operacional.
+			if div > 0.0:
+				c._cash_out(div, "dividends")
+				if withholding > 0.0:
+					c.market.record_tax_revenue(c.origin, "dividend_withholding", withholding)
+					dividend_tax_withheld += withholding
+				dividends_paid += div
+				dividends_paid_last_month = div
 		elif profit < 0.0:
 			c.reputation = maxf(0.0, c.reputation - 0.5)
 			c.add_log("Acionistas insatisfeitos com o prejuízo", "bad")
@@ -184,12 +200,13 @@ func metrics(c: Company) -> Dictionary:
 		"public_shares": int(round(public_pct * Market.SHARES)),
 		"earnings_per_share": eps,
 		"price_to_earnings": price / eps if eps > 0.0 else INF,
-		"dividend_yield": (dividends_paid_last_month * 12.0) / maxf(market_cap, 1.0),
+		"dividend_yield": (dividends_paid_last_month * 12.0) / maxf(market_cap * clampf(public_pct, 0.0, MAX_PUBLIC), 1.0) if listed() else 0.0,
 		"debt": c.loan,
 		"debt_to_equity": c.loan / maxf(market_cap, 1.0),
 		"dividends_paid": dividends_paid,
 		"dividends_received": dividends_received,
-		"dividend_tax_withheld": dividend_tax_withheld
+		"dividend_tax_withheld": dividend_tax_withheld,
+		"dividend_payout_ratio": dividends_paid_last_month / maxf(c.last_income - c.last_expense, 1.0)
 	}
 func to_dict() -> Dictionary:
 	return {"holdings": holdings, "public": public_pct, "ipo_day": ipo_day, "ipo_price": ipo_price,
