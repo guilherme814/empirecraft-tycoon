@@ -15,7 +15,9 @@ var fashion: Dictionary = {}    # cor da moda: {color, until}
 var news: Array = []            # notícias dos rivais a publicar: {text, kind}
 var headlines: Array = []       # jornal: {day, kind, title, body, impact, who, cat, tone}
 var perception: Dictionary = {} # percepção pública de cada marca (0–100, neutra em 50)
-var player_attr_by_cat: Dictionary = {} # atratividade agregada do jogador para calcular market share dos rivais
+var player_attr_by_cat: Dictionary = {} # atratividade agregada do jogador para calcular market share potencial
+var player_units_sold_month: Dictionary = {}
+var player_units_sold_last_month: Dictionary = {}
 var media_flags: Dictionary = {}
 var tax_revenue_total: float = 0.0 # arrecadação pública cumulativa, não é caixa da empresa
 var tax_revenue_by_country: Dictionary = {}
@@ -177,7 +179,9 @@ func _make_rival(d: Dictionary) -> Dictionary:
 		"tax_loss_carryforward": 0.0, "tax_last": {},
 		"profit_last": 0.0, "market_share": 0.0, "share_by_cat": {},
 		"shares_outstanding": 1000000.0, "public_pct": 0.30,
-		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0}
+		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0,\
+\t\t"units_sold_month": {}, "units_lost_month": {}, "units_sold_last_month": {}, "units_lost_last_month": {},\
+\t\t"contract_income_month": 0.0, "contract_income_last": 0.0}
 
 ## Garante os campos novos em rivais de saves antigos.
 func _ensure_rival(r: Dictionary) -> void:
@@ -278,15 +282,96 @@ func add_rival_revenue(ri: int, gross_revenue: float) -> void:
 	r.cogs_month = float(r.get("cogs_month", 0.0)) + cogs
 	r.vat_input_credit_month = float(r.get("vat_input_credit_month", 0.0)) + Taxation.input_tax_credit(cogs, str(r.get("country", "us")))
 
+## Capacidade diária por produto; marcas com linhas amplas dividem equipe e estrutura entre elas.
+## O limite impede que atratividade teórica seja convertida em vendas ilimitadas.
+func rival_product_daily_capacity(ri: int, cat_id: String) -> float:
+	if ri < 0 or ri >= rivals.size():
+		return 0.0
+	var r: Dictionary = rivals[ri]
+	_ensure_rival(r)
+	var cat := GameData.category(cat_id)
+	if cat.is_empty():
+		return 0.0
+	var product_lines := 0
+	for product in comp_products:
+		if int(product.get("rival", -1)) == ri and str(product.get("cat", "")) == cat_id:
+			product_lines += 1
+	var active_categories := {}
+	for product in comp_products:
+		if int(product.get("rival", -1)) == ri:
+			active_categories[str(product.get("cat", ""))] = true
+	var line_count := maxi(1, active_categories.size())
+	var kind_factor := 1.0
+	match str(r.get("kind", "popular")):
+		"integrated": kind_factor = 1.25
+		"hardware": kind_factor = 1.15
+		"premium": kind_factor = 1.05
+		"software": kind_factor = 0.85
+		_: kind_factor = 0.95
+	var scale := sqrt(maxf(0.0, float(r.get("value", 0.0))) / 1000000.0)
+	var complexity := sqrt(maxf(0.5, float(cat.get("complexity", 1.0))))
+	var company_capacity := (float(r.get("staff", 3)) + scale * 2.5) * kind_factor
+	return maxf(1.0, company_capacity / float(line_count) / float(maxi(1, product_lines)) / complexity)
+
+## Registra unidades entregues e procura perdida por capacidade insuficiente.
+func fulfill_rival_demand(ri: int, cat_id: String, requested_units: float, unit_price: float) -> Dictionary:
+	if ri < 0 or ri >= rivals.size() or requested_units <= 0.0 or unit_price <= 0.0:
+		return {"requested": maxf(0.0, requested_units), "sold": 0.0, "lost": maxf(0.0, requested_units), "capacity": 0.0}
+	var r: Dictionary = rivals[ri]
+	var capacity := rival_product_daily_capacity(ri, cat_id)
+	var sold := minf(maxf(0.0, requested_units), capacity)
+	var lost := maxf(0.0, requested_units - sold)
+	if sold > 0.0:
+		add_rival_revenue(ri, sold * unit_price)
+	var sold_map: Dictionary = r.get("units_sold_month", {})
+	var lost_map: Dictionary = r.get("units_lost_month", {})
+	sold_map[cat_id] = float(sold_map.get(cat_id, 0.0)) + sold
+	lost_map[cat_id] = float(lost_map.get(cat_id, 0.0)) + lost
+	r["units_sold_month"] = sold_map
+	r["units_lost_month"] = lost_map
+	return {"requested": requested_units, "sold": sold, "lost": lost, "capacity": capacity}
+
+func record_player_sale(cat_id: String, units: float) -> void:
+	if units <= 0.0:
+		return
+	player_units_sold_month[cat_id] = float(player_units_sold_month.get(cat_id, 0.0)) + units
+
+## Participação baseada em unidades efetivamente entregues no último mês, não só em atratividade.
+func rival_sales_share(company_name: String, cat_id: String) -> float:
+	var total := float(player_units_sold_last_month.get(cat_id, 0.0))
+	var own := 0.0
+	for r in rivals:
+		var units: Dictionary = r.get("units_sold_last_month", {})
+		var value := float(units.get(cat_id, 0.0))
+		total += value
+		if str(r.get("name", "")) == company_name:
+			own = value
+	return own / total if total > 0.0 else 0.0
+
 ## Fim de mês: lucro, caixa, tecnologia e valor de cada rival.
 func month_end() -> void:
+	# Congela unidades efetivamente entregues para a IA decidir com base no último mês fechado.
+	player_units_sold_last_month = player_units_sold_month.duplicate(true)
+	player_units_sold_month.clear()
+	for rival in rivals:
+		rival["units_sold_last_month"] = (rival.get("units_sold_month", {}) as Dictionary).duplicate(true)
+		rival["units_lost_last_month"] = (rival.get("units_lost_month", {}) as Dictionary).duplicate(true)
+		rival["units_sold_month"] = {}
+		rival["units_lost_month"] = {}
+	var total_units_by_category: Dictionary = player_units_sold_last_month.duplicate(true)
+	for rival in rivals:
+		var sold: Dictionary = rival.get("units_sold_last_month", {})
+		for cat_id in sold:
+			total_units_by_category[cat_id] = float(total_units_by_category.get(cat_id, 0.0)) + float(sold[cat_id])
 	macro = clampf(macro + (1.0 - macro) * 0.12 + rng.randf_range(-0.09, 0.09), 0.65, 1.45)
 	sentiment = clampf(sentiment + (1.0 - sentiment) * 0.10 + rng.randf_range(-0.07, 0.07), 0.7, 1.4)
 	inflation = clampf(inflation + (0.025 - inflation) * 0.08 + (macro - 1.0) * 0.01 + rng.randf_range(-0.004, 0.006), 0.01, 0.12)
 	supply_chain = clampf(supply_chain + (1.0 - supply_chain) * 0.15 + rng.randf_range(-0.05, 0.05), 0.7, 1.35)
 	for r in rivals:
 		_ensure_rival(r) # migra campos de saves antigos antes de fechar a contabilidade
-		var rev := float(r.get("rev_month", 0.0))
+		var sales_revenue := float(r.get("rev_month", 0.0))
+		var contract_income := maxf(0.0, float(r.get("contract_income_month", 0.0)))
+		var rev := sales_revenue + contract_income
 		var vat_due := maxf(0.0, float(r.get("vat_due_month", 0.0)))
 		var vat_input_credit := maxf(0.0, float(r.get("vat_input_credit_month", 0.0)))
 		var available_vat_credit := vat_input_credit + maxf(0.0, float(r.get("vat_credit_carryforward", 0.0)))
@@ -309,6 +394,7 @@ func month_end() -> void:
 		# Recebe o preço bruto, paga COGS, encargos patronais, imposto corporativo e repassa VAT.
 		r.cash = float(r.cash) + rev + vat_due - cogs - overhead - payroll_tax - corporate_tax - vat_payable
 		r["rev_last"] = rev
+		r["sales_revenue_last"] = sales_revenue
 		r["profit_last"] = profit
 		r["tax_loss_carryforward"] = float(assessment.loss_carryforward)
 		r["tax_last"] = {"vat_collected": vat_due, "vat_input_credit": vat_credit_used,
@@ -321,16 +407,18 @@ func month_end() -> void:
 		r.rev_year = lerpf(float(r.rev_year), rev * 12.0, 0.25)
 		var shares_by_cat: Dictionary = {}
 		var weighted_share := 0.0
-		var total_market := 0.0
+		var total_served := 0.0
+		var sold_last: Dictionary = r.get("units_sold_last_month", {})
 		for cat_data in GameData.categories():
 			var cat_id := str(cat_data.id)
-			var share := rival_market_share(str(r.name), cat_id, _today)
+			var served := float(total_units_by_category.get(cat_id, 0.0))
+			var share := float(sold_last.get(cat_id, 0.0)) / served if served > 0.0 else 0.0
 			shares_by_cat[cat_id] = share
-			var market_size_value := market_size(cat_id, _today)
-			weighted_share += share * market_size_value
-			total_market += market_size_value
+			weighted_share += share * served
+			total_served += served
 		r["share_by_cat"] = shares_by_cat
-		r["market_share"] = weighted_share / total_market if total_market > 0.0 else 0.0
+		r["market_share"] = weighted_share / total_served if total_served > 0.0 else 0.0
+		r["contract_income_last"] = contract_income
 		if profit < 0.0 or float(r.cash) < payroll * 1.0:
 			r["distress_months"] = int(r.get("distress_months", 0)) + 1
 		else:
@@ -357,6 +445,7 @@ func month_end() -> void:
 		r["rd_month"] = 0.0
 		r["marketing_month"] = 0.0
 		r["contract_month"] = 0.0
+		r["contract_income_month"] = 0.0
 		r["interest_month"] = 0.0
 		_ensure_rival(r)
 		r.rivalry = float(r.rivalry) * 0.9
@@ -541,7 +630,8 @@ func to_dict() -> Dictionary:
 	return {"comp": comp_products, "trends": trends, "next": _next_id, "rivals": rivals, "macro": macro, "fashion": fashion,
 		"sentiment": sentiment, "inflation": inflation, "supply_chain": supply_chain,
 		"headlines": headlines, "perception": perception, "media_flags": media_flags,
-		"player_attr_by_cat": player_attr_by_cat,
+		"player_attr_by_cat": player_attr_by_cat, "player_units_sold_month": player_units_sold_month,
+		"player_units_sold_last_month": player_units_sold_last_month,
 		"tax_revenue_total": tax_revenue_total, "tax_revenue_by_country": tax_revenue_by_country,
 		"tax_revenue_by_type": tax_revenue_by_type, "tax_history": tax_history}
 
@@ -558,6 +648,8 @@ func load_dict(d: Dictionary) -> void:
 	perception = d.get("perception", {}).duplicate()
 	media_flags = d.get("media_flags", {}).duplicate()
 	player_attr_by_cat = d.get("player_attr_by_cat", {}).duplicate()
+	player_units_sold_month = d.get("player_units_sold_month", {}).duplicate()
+	player_units_sold_last_month = d.get("player_units_sold_last_month", {}).duplicate()
 	tax_revenue_total = maxf(0.0, float(d.get("tax_revenue_total", 0.0)))
 	tax_revenue_by_country = d.get("tax_revenue_by_country", {}).duplicate(true)
 	tax_revenue_by_type = d.get("tax_revenue_by_type", {}).duplicate()
