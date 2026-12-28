@@ -179,9 +179,9 @@ func _make_rival(d: Dictionary) -> Dictionary:
 		"tax_loss_carryforward": 0.0, "tax_last": {},
 		"profit_last": 0.0, "market_share": 0.0, "share_by_cat": {},
 		"shares_outstanding": 1000000.0, "public_pct": 0.30,
-		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0,\
-\t\t"units_sold_month": {}, "units_lost_month": {}, "units_sold_last_month": {}, "units_lost_last_month": {},\
-\t\t"contract_income_month": 0.0, "contract_income_last": 0.0}
+		"shares_held_by_player": 0, "dividend_per_share": 0.0, "distress_months": 0,
+		"units_sold_month": {}, "units_lost_month": {}, "units_sold_last_month": {}, "units_lost_last_month": {},
+		"contract_income_month": 0.0, "contract_income_last": 0.0}
 
 ## Garante os campos novos em rivais de saves antigos.
 func _ensure_rival(r: Dictionary) -> void:
@@ -223,7 +223,9 @@ func _ensure_rival(r: Dictionary) -> void:
 		"vat_input_credit_month": 0.0, "vat_credit_carryforward": 0.0, "tax_loss_carryforward": 0.0, "tax_last": {}, "profit_last": 0.0,
 		"market_share": 0.0, "share_by_cat": {}, "shares_outstanding": 1000000.0,
 		"public_pct": 0.30, "shares_held_by_player": 0, "dividend_per_share": 0.0,
-		"distress_months": 0
+		"distress_months": 0, "units_sold_month": {}, "units_lost_month": {},
+		"units_sold_last_month": {}, "units_lost_last_month": {},
+		"contract_income_month": 0.0, "contract_income_last": 0.0
 	}
 	for key in defaults:
 		if not r.has(key):
