@@ -58,6 +58,12 @@ func _headline_card(h: Dictionary) -> Control:
 	row.add_child(v)
 	var top := UI.hbox(10)
 	v.add_child(top)
+	var who := str(h.get("who", ""))
+	if who != "":
+		if who == company.company_name:
+			top.add_child(LogoView.new().setup(company.logo, 28.0))
+		else:
+			top.add_child(LogoView.new().setup(Identity.brand_logo(who), 28.0))
 	top.add_child(UI.label(str(k.name).to_upper(), 19, k.color))
 	top.add_child(UI.label(Fmt.date(int(h.day)), 19, Palette.MUTED))
 	v.add_child(UI.wrap(str(h.title), 28, Palette.TEXT))
@@ -81,6 +87,10 @@ func _rankings() -> void:
 	for i in mini(rank.size(), 10):
 		var e: Dictionary = rank[i]
 		var r := UI.hbox(10)
+		if bool(e.mine):
+			r.add_child(LogoView.new().setup(c.logo, 30.0))
+		else:
+			r.add_child(LogoView.new().setup(Identity.brand_logo(str(e.name)), 30.0))
 		var nm := UI.label("%d. %s" % [i + 1, e.name], 24, Palette.ACCENT if e.mine else Palette.TEXT)
 		nm.custom_minimum_size = Vector2(300, 0)
 		r.add_child(nm)
@@ -109,6 +119,10 @@ func _rankings() -> void:
 	for i in tops.size():
 		var t: Dictionary = tops[i]
 		var r2 := UI.hbox(10)
+		if bool(t.mine):
+			r2.add_child(LogoView.new().setup(c.logo, 30.0))
+		else:
+			r2.add_child(LogoView.new().setup(Identity.brand_logo(str(t.company)), 30.0))
 		var tl := UI.vbox(0)
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r2.add_child(tl)

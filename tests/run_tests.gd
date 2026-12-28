@@ -273,7 +273,14 @@ func test_v3_systems() -> void:
 	check(c.stocks.buy(c, "Xiaomi", 100).ok and c.stocks.holding("Xiaomi") == 100, "compra ações")
 	check(c.money < m0, "compra custa dinheiro")
 	check(c.stocks.sell(c, "Xiaomi", 100).ok and c.stocks.holding("Xiaomi") == 0, "vende ações")
-	check(c.money < m0 + 1.0, "ida e volta nas ações perde taxas")
+	check(c.money < m0, "ida e volta nas ações perde taxas")
+	check(c.stocks.buy(c, "Xiaomi", 100).ok and c.stocks.holding("Xiaomi") == 100, "recompra ações para testar dividendos")
+	var xi_index := c.market.rival_index("Xiaomi")
+	c.market.rivals[xi_index]["dividend_per_share"] = 10.0
+	var tax_before_dividend := c.market.tax_revenue_total
+	c.stocks.month_end(c)
+	check(c.stocks.dividends_received > 0.0, "dividendo de ações entra líquido no caixa")
+	check(c.stocks.dividend_tax_withheld > 0.0 and c.market.tax_revenue_total > tax_before_dividend, "retenção sobre dividendos entra na arrecadação pública")
 	# acordos e empréstimo
 	c.reputation = 60.0
 	check(c.sign_deal("retail").ok and c.deal_sales_bonus("phone") > 0.0, "acordo comercial ativo")
@@ -427,10 +434,11 @@ func test_economy_financial_integrity() -> void:
 	check(float(dre.operating) <= float(dre.gross) + 0.01, "operacional <= bruto")
 	check(is_equal_approx(float(dre.net), float(dre.operating) - float(dre.interest) - float(dre.taxes)), "lucro líquido fecha")
 	check(float(c.cash_items_last.get("loan", 0.0)) >= 24999.0, "empréstimo aparece só no fluxo de caixa")
-	# imposto só incide sobre o resultado
-	var tax_base := float(dre.operating) - float(dre.interest)
-	if tax_base > 0.0:
-		check(absf(float(dre.taxes) - tax_base * Company.TAX_RATE) < 1.0, "imposto = %d%% do lucro tributável" % int(Company.TAX_RATE * 100.0))
+	# Tributação por país: a DRE mostra imposto corporativo e contribuição patronal separadamente.
+	check(is_equal_approx(float(dre.taxes), float(c.tax_report_last.get("corporate_tax", -1.0))), "imposto corporativo confere com a apuração fiscal")
+	check(is_equal_approx(float(dre.payroll_tax), float(c.tax_report_last.get("employer_payroll_tax", -1.0))), "encargo patronal aparece separado na DRE")
+	check(is_equal_approx(float(dre.total_tax_burden), float(dre.taxes) + float(dre.payroll_tax)), "carga fiscal operacional e corporativa fecha")
+	check(float(c.tax_report_last.get("total_remitted", 0.0)) >= 0.0, "relatório fiscal registra remessas")
 	var prods: Array = Economy.products(c)
 	check(prods.size() >= 1 and float(prods[0].revenue) > 0.0, "tabela por produto")
 	var bal: Dictionary = Economy.balance(c)
@@ -555,6 +563,18 @@ func test_identity_and_rivals() -> void:
 	var rc := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(rc.logo.symbol == "crown" and rc.logo.c1 == "4cd18a" and rc.decor.chair == "executive" and rc.decor.desk == "wood", "identidade sobrevive ao save/load")
 	check(Company.from_dict({"version": 5}).logo == Identity.default_logo(), "save antigo ganha logotipo padrão")
+	# Logotipos vetoriais exclusivos das 14 marcas concorrentes.
+	var brand_catalog: Dictionary = GameData.brand_logos().get("brands", {})
+	check(brand_catalog.size() == 14, "catálogo contém 14 logotipos de concorrentes")
+	var brand_symbols := {}
+	for brand_name in brand_catalog:
+		var brand_logo: Dictionary = Identity.brand_logo(str(brand_name))
+		var brand_symbol := str(brand_logo.get("symbol", ""))
+		check(not brand_symbol.is_empty(), "marca %s tem símbolo" % str(brand_name))
+		check(Geometry2D.triangulate_polygon(Identity.points(brand_symbol)).size() >= 3,
+			"logotipo %s tem geometria vetorial válida" % str(brand_name))
+		check(not brand_symbols.has(brand_symbol), "marca %s tem símbolo exclusivo" % str(brand_name))
+		brand_symbols[brand_symbol] = true
 	# concorrentes reais
 	var mrng := RandomNumberGenerator.new()
 	mrng.seed = 5
@@ -727,6 +747,10 @@ func _sim_market(seed_v: int, years: int) -> Market:
 	return m
 
 func test_rival_ai() -> void:
+	# Perfis de catálogo não podem reduzir a reserva mínima operacional.
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 0.1}), 2.0), "reserva rival tem piso de dois meses")
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 4.0}), 4.0), "reserva rival respeita perfil acima do piso")
+	check(is_equal_approx(RivalAI.operating_reserve_months({"reserve_months": 99.0}), 12.0), "reserva rival tem teto defensivo de doze meses")
 	var m := _sim_market(5, 8)
 	var made := 0
 	var providers := 0
@@ -902,6 +926,17 @@ func test_rival_reactions() -> void:
 		news.append_array(m.react_to_launch("phone", 400.0, 500.0, 200 + i))
 	check(not news.is_empty(), "rivais reagem a um lançamento muito forte")
 	check(m.react_to_launch("phone", 1.0, 100.0, 300).is_empty(), "produto fraco não provoca reação")
+	var attribution_ok := true
+	for product in m.comp_products:
+		var owner_index := int(product.get("rival", -1))
+		if owner_index < 0 or owner_index >= m.rivals.size():
+			attribution_ok = false
+			break
+		var owner_name := str(m.rivals[owner_index].get("name", ""))
+		if owner_name != str(product.get("company", "")) or not str(product.get("pname", "")).begins_with(owner_name + " "):
+			attribution_ok = false
+			break
+	check(attribution_ok, "reações de mercado atribuem o produto e histórico à empresa correta")
 	var mx := 0.0
 	for rv in m.rivals:
 		mx = maxf(mx, float(rv.rivalry))
@@ -921,6 +956,8 @@ func test_rival_reactions() -> void:
 	var m2 := Market.new(r)
 	m2.load_dict(old)
 	check(m2.rivals.size() == 14 and m2.rivals[0].has("launches") and m2.rivals[0].has("war_until"), "save antigo ganha rivais novos e campos")
+	check(m2.rivals[0].has("units_sold_month") and m2.rivals[0].has("units_sold_last_month")
+		and m2.rivals[0].has("contract_income_month"), "save antigo migra métricas de oferta e contratos")
 
 func test_store_country_summary() -> void:
 	var c := staffed(21)

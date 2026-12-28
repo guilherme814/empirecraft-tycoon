@@ -87,7 +87,7 @@ func rebuild() -> void:
 			grid.add_child(_rival_card(r))
 	_body.add_child(UI.wrap("Preços seguem o valor da empresa (vendas e lucro), com ruído e o humor geral do mercado. Cada compra/venda paga 1% de corretagem.", 21))
 
-## Distintivo: logotipo da sua empresa ou inicial colorida da marca rival.
+## Distintivo: logotipo customizável do jogador ou marca vetorial do concorrente.
 func _badge(it: Dictionary, pos: int) -> Control:
 	var box := UI.hbox(8)
 	var pl := UI.label("%d" % pos, 22, Palette.MUTED)
@@ -96,16 +96,8 @@ func _badge(it: Dictionary, pos: int) -> Control:
 	if bool(it.me):
 		box.add_child(LogoView.new().setup(company.logo, 40.0))
 	else:
-		var nm := str(it.name)
-		var col := Identity.brand_color(nm)
-		var pc := PanelContainer.new()
-		pc.custom_minimum_size = Vector2(40, 40)
-		pc.add_theme_stylebox_override("panel", Palette.box(col.darkened(0.55), 10, 0))
-		var lt := UI.label(nm.substr(0, 1), 24, col)
-		lt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		pc.add_child(lt)
-		box.add_child(pc)
+		var nm := str(it.name).replace(" (subsidiária)", "")
+		box.add_child(LogoView.new().setup(Identity.brand_logo(nm), 40.0))
 	return box
 
 func _rival_card(r: Dictionary) -> Control:
@@ -117,8 +109,10 @@ func _rival_card(r: Dictionary) -> Control:
 	card.add_child(v)
 	var head := UI.hbox(8)
 	var fcs: Variant = r.focus
-	var ficon: String = str((fcs as Array)[0]) if fcs is Array else str(fcs)
-	head.add_child(UI.icon_label(ficon, name, 28, Palette.TEXT, Palette.ACCENT))
+	var ficon: String = str((fcs as Array)[0]) if fcs is Array and not (fcs as Array).is_empty() else str(fcs)
+	head.add_child(LogoView.new().setup(Identity.brand_logo(name), 34.0))
+	head.add_child(UI.label(name, 28, Palette.TEXT))
+	head.add_child(UI.label("Foco: %s" % ficon, 18, Palette.MUTED))
 	head.add_child(UI.spacer())
 	var chg := UI.label("", 26)
 	head.add_child(chg)

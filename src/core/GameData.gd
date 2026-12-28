@@ -121,3 +121,6 @@ static func store_opt(group: String, id: String) -> Dictionary:
 
 static func identity() -> Dictionary:
 	return _load("identity")
+
+static func brand_logos() -> Dictionary:
+	return _load("brand_logos")

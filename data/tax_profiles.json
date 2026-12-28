@@ -1,0 +1,100 @@
+{
+  "br": {
+    "corporate": 0.34,
+    "employer_payroll": 0.2,
+    "vat": 0.17,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.75
+  },
+  "ar": {
+    "corporate": 0.35,
+    "employer_payroll": 0.25,
+    "vat": 0.21,
+    "dividend_withholding": 0.07,
+    "input_credit_ratio": 0.8
+  },
+  "mx": {
+    "corporate": 0.3,
+    "employer_payroll": 0.25,
+    "vat": 0.16,
+    "dividend_withholding": 0.1,
+    "input_credit_ratio": 0.8
+  },
+  "us": {
+    "corporate": 0.25,
+    "employer_payroll": 0.1,
+    "vat": 0.08,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "ca": {
+    "corporate": 0.27,
+    "employer_payroll": 0.08,
+    "vat": 0.05,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "uk": {
+    "corporate": 0.25,
+    "employer_payroll": 0.15,
+    "vat": 0.2,
+    "dividend_withholding": 0.1,
+    "input_credit_ratio": 0.8
+  },
+  "de": {
+    "corporate": 0.3,
+    "employer_payroll": 0.2,
+    "vat": 0.19,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "fr": {
+    "corporate": 0.25,
+    "employer_payroll": 0.25,
+    "vat": 0.2,
+    "dividend_withholding": 0.12,
+    "input_credit_ratio": 0.8
+  },
+  "jp": {
+    "corporate": 0.3,
+    "employer_payroll": 0.15,
+    "vat": 0.1,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "kr": {
+    "corporate": 0.25,
+    "employer_payroll": 0.1,
+    "vat": 0.1,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "cn": {
+    "corporate": 0.25,
+    "employer_payroll": 0.2,
+    "vat": 0.13,
+    "dividend_withholding": 0.1,
+    "input_credit_ratio": 0.8
+  },
+  "in": {
+    "corporate": 0.25,
+    "employer_payroll": 0.15,
+    "vat": 0.18,
+    "dividend_withholding": 0.1,
+    "input_credit_ratio": 0.8
+  },
+  "au": {
+    "corporate": 0.3,
+    "employer_payroll": 0.12,
+    "vat": 0.1,
+    "dividend_withholding": 0.15,
+    "input_credit_ratio": 0.8
+  },
+  "ae": {
+    "corporate": 0.09,
+    "employer_payroll": 0.12,
+    "vat": 0.05,
+    "dividend_withholding": 0,
+    "input_credit_ratio": 0.8
+  }
+}
