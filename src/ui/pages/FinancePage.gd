@@ -147,7 +147,6 @@ func _ledger_card(title: String, led: Dictionary) -> Control:
 func _tax_card() -> Control:
 	var c := company
 	var fiscal := FinanceInsights.tax_summary(c)
-	var report := c.tax_report_last
 	var public_tax: Dictionary = c.market.tax_revenue_summary(str(fiscal.country))
 	var card := UI.card(Palette.PANEL, 18)
 	var v := UI.vbox(6)
@@ -157,7 +156,7 @@ func _tax_card() -> Control:
 	v.add_child(UI.kv("IVA/VAT remetido após créditos", Fmt.money(float(fiscal.consumption_tax_remitted)), Palette.INFO, 22))
 	v.add_child(UI.kv("Contribuição patronal", Fmt.money(float(fiscal.employer_payroll_tax)), Palette.TEXT, 22))
 	v.add_child(UI.kv("Imposto corporativo", Fmt.money(float(fiscal.corporate_tax)), Palette.TEXT, 22))
-	v.add_child(UI.kv("Retenção de dividendos", Fmt.money(float(c.stocks.dividend_tax_withheld)), Palette.TEXT, 22))
+	v.add_child(UI.kv("Retenção de dividendos acumulada", Fmt.money(float(c.stocks.dividend_tax_withheld)), Palette.TEXT, 22))
 	v.add_child(UI.kv("Total remetido pela empresa no último mês", Fmt.money(float(fiscal.total_remitted)), Palette.ACCENT, 26))
 	v.add_child(HSeparator.new())
 	v.add_child(UI.label("Posição fiscal do mês atual", 22, Palette.MUTED))
@@ -178,6 +177,7 @@ func _tax_card() -> Control:
 		Fmt.money(float(public_tax.get("consumption", 0.0))),
 		Fmt.money(float(public_tax.get("employer_payroll", 0.0))),
 		Fmt.money(float(public_tax.get("corporate", 0.0)))], Palette.TEXT, 20))
+	v.add_child(UI.kv("Retenção de dividendos observada", Fmt.money(float(public_tax.get("dividend_withholding", 0.0))), Palette.TEXT, 20))
 	v.add_child(UI.wrap("IVA/VAT é cobrado do consumidor e repassado após créditos elegíveis. Encargos patronais são custo da empresa; imposto corporativo incide sobre lucro tributável após compensação de prejuízos. As alíquotas são parâmetros aproximados de gameplay.", 20, Palette.MUTED))
 	return card
 
