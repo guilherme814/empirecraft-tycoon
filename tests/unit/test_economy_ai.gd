@@ -1,0 +1,134 @@
+extends RefCounted
+## Economia, mercado, bolsa, pesquisa e decisões da IA. Dados fictícios e versionados.
+
+static func _state(data: Dictionary) -> CompanyState:
+	var st := CompanyState.new()
+	st.founded = true
+	st.company_name = "Nova Tech"
+	st.start_year = 2020
+	st.money = 1000000
+	EconomySimulation.ensure_state(st, data, TechDataLoader.load_catalog())
+	return st
+
+static func run(t) -> void:
+	var bundle := EconomyDataLoader.load_bundle()
+	t.ok(bool(bundle.ok), "JSON de mercado e concorrentes válido: " + str(bundle.errors))
+	if not bool(bundle.ok):
+		return
+	var data: Dictionary = bundle.data
+	t.eq((data.categories as Array).size(), 2, "categorias de smartphone e microfone")
+	t.eq((data.rivals as Array).size(), 5, "cinco empresas rivais")
+
+	var st := _state(data)
+	st.market_products.append({"id":"test_phone","name":"Teste Phone","category":"smartphone","price":600,
+		"unit_cost":300,"quality":100.0,"capacity":5,"awareness":1.0,"marketing":0.0,"active":true})
+	var report := MarketSimulation.run_day(st, data.categories)
+	t.ok(int(report.player_units) <= 5, "vendas respeitam capacidade")
+	t.eq(int(report.player_units), 5, "capacidade cinco entrega cinco unidades")
+	t.ok(int(report.lost_demand) > 0, "demanda não atendida vira venda perdida")
+	t.eq(int(st.economy.month.revenue), 3000, "receita considera só unidades entregues")
+	t.eq(int(st.economy.month.cogs), 1500, "custo acompanha unidades entregues")
+	t.ok(float(report.market_share) > 0.0 and float(report.market_share) < 1.0, "participação usa vendas realizadas")
+	t.eq(int(st.market_products[0].last_units), 5, "produto registra unidades do dia")
+
+	var innovator: Dictionary = {}
+	for item in data.rivals:
+		if String(item.strategy) == "innovator":
+			innovator = (item as Dictionary).duplicate(true)
+			break
+	var finance_state := _state(data)
+	finance_state.money = 100000
+	EconomyLedger.post(finance_state, "overhead", 1000, "Custo diário")
+	var finance_metrics := FinanceModel.metrics(finance_state)
+	t.eq(int(finance_metrics.burn_per_month), 30000, "burn mensal projeta o custo diário por trinta dias")
+	t.near(float(finance_metrics.runway_days), 100.0, "runway usa o ritmo diário de caixa")
+	var reserve := RivalAI.reserve(innovator)
+	innovator["cash"] = reserve + 10000
+	var context := {"market_share": 0.08, "market_units": 1000, "rival_units_by_id": {}}
+	var d1 := RivalAI.decide(innovator, context, 7)
+	var d2 := RivalAI.decide(innovator, context, 7)
+	t.eq(d1.action, d2.action, "decisão da IA é determinística")
+	t.eq(d1.spend, d2.spend, "gasto da IA é determinístico")
+	t.ok(int(d1.spend) <= 10000, "IA não gasta acima do caixa excedente")
+	 t.ok(int(d1.rival.cash) >= reserve, "IA preserva reserva operacional")
+	var specialist: Dictionary = innovator.duplicate(true)
+	var specialist_products: Array = specialist.products
+	specialist_products[0]["last_units"] = int(specialist_products[0].capacity)
+	specialist_products[1]["last_units"] = 0
+	specialist["products"] = specialist_products
+	var mic_decision := RivalAI.decide(specialist, context, 14)
+	t.ok(float(mic_decision.rival.products[1].quality) > float(specialist_products[1].quality),
+		"IA seleciona e melhora o microfone subutilizado")
+
+	var stock_state := _state(data)
+	var invalid_ipo := StockMarket.open_ipo(stock_state, 0.90)
+	t.ok(not bool(invalid_ipo.ok), "IPO acima de 49% é recusado")
+	var revenue_before_ipo := int(stock_state.economy.month.revenue)
+	var ipo := StockMarket.open_ipo(stock_state, 0.30)
+	t.ok(bool(ipo.ok), "IPO válido é aberto")
+	t.eq(int(stock_state.economy.month.revenue), revenue_before_ipo, "captação de ações não é contabilizada como faturamento")
+	t.ok(int(ipo.shares) <= int(stock_state.economy.stock.shares_outstanding * 0.49), "free float respeita 49%")
+	t.near(StockMarket.market_cap(stock_state), float(stock_state.economy.stock.shares_outstanding) * float(stock_state.economy.stock.price), "capitalização por ações em circulação")
+	var buyback := StockMarket.buyback(stock_state, 1000)
+	t.ok(bool(buyback.ok), "recompra respeita reserva e funciona")
+	t.ok(int(stock_state.economy.stock.shares_float) < int(ipo.shares), "recompra reduz free float")
+	EconomyLedger.post(stock_state, "sales_revenue", 100000, "Receita de teste")
+	EconomyLedger.post(stock_state, "cogs", 10000, "Custo de teste")
+	EconomySimulation.close_month(stock_state, {"settings":{"corporate_tax_rate":0.0,"employer_contribution_rate":0.0}})
+	t.ok(int(stock_state.economy.retained_earnings) > 0, "lucro líquido acumula resultado retido")
+	var div := StockMarket.pay_dividend(stock_state, 200000)
+	t.ok(bool(div.ok) and int(div.amount) <= 54000, "dividendo respeita payout máximo de 60% do lucro mensal")
+	var expenses_before_distribution := int(stock_state.economy.month.expenses)
+	t.eq(expenses_before_distribution, 0, "dividendos e recompras não reduzem lucro operacional")
+
+	var tax_state := _state(data)
+	EconomyLedger.post(tax_state, "sales_revenue", 10000, "Vendas")
+	EconomyLedger.post(tax_state, "cogs", 2000, "CMV")
+	EconomyLedger.post(tax_state, "payroll", 1000, "Folha")
+	EconomyLedger.post(tax_state, "overhead", 1000, "Operação")
+	var tax_report := EconomySimulation.close_month(tax_state, {"settings":{"corporate_tax_rate":0.18,"employer_contribution_rate":0.08}})
+	t.eq(int(tax_report.taxes), 1160, "imposto corporativo e contribuição patronal calculados no fechamento")
+	t.eq(int(tax_report.net_profit), 4840, "resultado líquido mensal considera impostos")
+
+	var techs := TechDataLoader.load_catalog()
+	var research_state := _state(data)
+	var blocked := ResearchSimulation.estimate(research_state, techs, "cpu_3nm")
+	t.ok(not bool(blocked.ok), "sem equipe não antecipa tecnologia")
+	for i in 6:
+		research_state.employees.append({"id":"r%d" % i,"name":"Pesquisador","role":"Pesquisador",
+			"role_id":"researcher","skill":1.0,"salary":3600})
+	var estimate := ResearchSimulation.estimate(research_state, techs, "cpu_3nm")
+	t.ok(bool(estimate.ok), "equipe libera projeto futuro com pré-requisitos")
+	var started := ResearchSimulation.start(research_state, techs, "cpu_3nm")
+	t.ok(bool(started.ok), "P&D inicia")
+	var before_cash := research_state.money
+	t.ok(int(research_state.research_active.cost) > 0 and research_state.money < before_cash, "investimento em P&D é debitado")
+	for i in 250:
+		ResearchSimulation.advance_day(research_state, techs)
+	t.ok(research_state.research_active.is_empty() and research_state.researched_technologies.has("cpu_3nm"), "pesquisa conclui e persiste tecnologia")
+
+	var save_state := _state(data)
+	save_state.market_products.append({"id":"save_mic","name":"Mic","category":"microphone","price":120,
+		"unit_cost":40,"quality":70.0,"capacity":20})
+	save_state.researched_technologies.append("cpu_3nm")
+	EconomyLedger.post(save_state, "sales_revenue", 1234, "Persistência")
+	var pack := CompanyFounding.to_save(save_state)
+	var restored := CompanyFounding.state_from_save(pack.data)
+	t.ok(restored != null, "save com economia é carregado")
+	t.eq(restored.market_products.size(), 1, "ofertas são persistidas")
+	t.ok(restored.researched_technologies.has("cpu_3nm"), "tecnologias pesquisadas são persistidas")
+	t.eq(int(restored.economy.month.revenue), 1234, "livro-caixa é persistido")
+	var legacy: Dictionary = pack.data.duplicate(true)
+	for key in ["economy","market_products","rival_companies","market_report","researched_technologies","research_active",
+		"research_count","research_queue","stock_price","stock_change_pct"]:
+		legacy.erase(key)
+	var old_loaded := CompanyFounding.state_from_save(legacy)
+	t.ok(old_loaded != null and old_loaded.economy.has("month"), "save v1 antigo ganha estrutura econômica padrão")
+
+	var session := GameSession.new()
+	session.state.founded = true
+	session.state.money = 100000
+	session.tick(3.1)
+	t.eq(session.state.rival_companies.size(), 5, "sessão carrega concorrentes ao iniciar")
+	t.eq(session.state.day_index, 1, "simulação integrada ao relógio")
+	t.ok(session.state.money < 100000, "operação diária desconta do caixa")

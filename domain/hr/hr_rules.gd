@@ -40,7 +40,7 @@ static func hire(st: CompanyState, cand: Dictionary, capacity: int) -> Dictionar
 	var why := hire_block(st, cand, capacity)
 	if why != "":
 		return {"ok": false, "error": why}
-	st.money -= hire_fee(cand)
+	EconomyLedger.post(st, "hiring_fee", hire_fee(cand), "Taxa de contratação: " + String(cand.name))
 	st.add_employee({"id": String(cand.id), "name": String(cand.name), "role": String(cand.role), "role_id": String(cand.role_id),
 		"skill": float(cand.skill), "salary": int(cand.salary), "seat": free_seat(st, capacity), "look": (cand.look as Dictionary).duplicate(),
 		"hired_day": st.day_index + 1})
@@ -55,7 +55,7 @@ static func fire(st: CompanyState, id: String) -> Dictionary:
 	var emp := st.employee(id)
 	if emp.is_empty():
 		return {"ok": false, "error": "Funcionário não encontrado."}
-	st.money -= fire_cost(emp)
+	EconomyLedger.post(st, "severance", fire_cost(emp), "Rescisão: " + String(emp.name))
 	st.remove_employee(id)
 	st.notify("Demissão", "%s deixou a empresa. Rescisão: %s." % [String(emp.name), MoneyText.usd(fire_cost(emp))])
 	return {"ok": true, "error": ""}

@@ -6,6 +6,18 @@ var state: CompanyState = CompanyState.new()
 var seconds_per_day: float = 3.0   # duração de um dia a 1x
 var _acc: float = 0.0
 var seat_capacity: int = 0          # postos de trabalho da sede (a cena informa); limita a contratação
+var _economy_state: CompanyState = null
+var _economy_data: Dictionary = {}
+var _tech_catalog: TechCatalog = null
+
+func _ensure_economy() -> void:
+	if _economy_state == state:
+		return
+	var bundle := EconomyDataLoader.load_bundle()
+	_economy_data = bundle.data if bool(bundle.get("ok", false)) else {}
+	_tech_catalog = TechDataLoader.load_catalog()
+	EconomySimulation.ensure_state(state, _economy_data, _tech_catalog)
+	_economy_state = state
 
 # --- RH
 
@@ -14,9 +26,12 @@ func tick(delta: float) -> void:
 	if state.paused:
 		return
 	_acc += delta * float(state.speed)
+	_ensure_economy()
 	while _acc >= seconds_per_day:
 		_acc -= seconds_per_day
+		EconomySimulation.before_day(state, _economy_data)
 		state.advance_day()
+		EconomySimulation.after_day(state, _economy_data, _tech_catalog)
 
 # --- comandos (a interface nunca muda o estado por fora)
 func cmd_toggle_pause() -> void:
@@ -33,6 +48,69 @@ func cmd_hire(candidate_id: String) -> Dictionary:
 
 func cmd_fire(employee_id: String) -> Dictionary:
 	return HrRules.fire(state, employee_id)
+
+## API de mercado para a futura etapa de protótipo e fabricação do Studio.
+func cmd_publish_product(offer: Dictionary) -> Dictionary:
+	_ensure_economy()
+	return EconomySimulation.publish_product(state, offer, _economy_data)
+
+func cmd_retire_product(product_id: String) -> bool:
+	_ensure_economy()
+	return EconomySimulation.retire_product(state, product_id)
+
+func cmd_set_marketing_budget(daily_amount: int) -> Dictionary:
+	_ensure_economy()
+	return EconomySimulation.set_marketing_budget(state, daily_amount)
+
+func cmd_start_research(tech_id: String) -> Dictionary:
+	_ensure_economy()
+	return ResearchSimulation.start(state, _tech_catalog, tech_id)
+
+func cmd_cancel_research() -> Dictionary:
+	_ensure_economy()
+	var result := ResearchSimulation.cancel(state)
+	state.changed.emit()
+	return result
+
+func cmd_open_ipo(free_float: float = 0.20) -> Dictionary:
+	_ensure_economy()
+	var shares := int(_economy_data.get("settings", {}).get("starting_shares", StockMarket.DEFAULT_SHARES))
+	var result := StockMarket.open_ipo(state, free_float, shares)
+	state.changed.emit()
+	return result
+
+func cmd_buyback(shares: int) -> Dictionary:
+	_ensure_economy()
+	var result := StockMarket.buyback(state, shares)
+	state.changed.emit()
+	return result
+
+func cmd_pay_dividend(amount: int) -> Dictionary:
+	_ensure_economy()
+	var result := StockMarket.pay_dividend(state, amount)
+	state.changed.emit()
+	return result
+
+## Consultas imutáveis para painéis financeiros e de mercado.
+func query_finance_metrics() -> Dictionary:
+	_ensure_economy()
+	return FinanceModel.metrics(state)
+
+func query_stock_market() -> Dictionary:
+	_ensure_economy()
+	return StockMarket.snapshot(state)
+
+func query_market_report() -> Dictionary:
+	_ensure_economy()
+	return state.market_report.duplicate(true)
+
+func query_rivals() -> Array:
+	_ensure_economy()
+	return state.rival_companies.duplicate(true)
+
+func query_monthly_history() -> Array:
+	_ensure_economy()
+	return state.economy.get("months", []).duplicate(true)
 
 ## Rascunhos de smartphone. O catálogo vem de quem chama (a interface), para a sessão não ler arquivo.
 func cmd_save_draft(d: SmartphoneDraft, cat: SmartphoneCatalog) -> Dictionary:
