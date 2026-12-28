@@ -191,16 +191,20 @@ func month_end(c: Company) -> void:
 func metrics(c: Company) -> Dictionary:
 	var annual_profit := 12.0 * (c.last_income - c.last_expense)
 	var eps := annual_profit / Market.SHARES
-	var market_cap := value
+	var public_shares := int(round(clampf(public_pct, 0.0, MAX_PUBLIC) * Market.SHARES))
+	var market_cap := maxf(0.0, price) * Market.SHARES
+	var public_market_cap := maxf(0.0, price) * float(public_shares)
 	return {
 		"market_cap": market_cap,
+		"estimated_company_value": value,
 		"share_price": price,
 		"shares_outstanding": Market.SHARES,
 		"public_float_pct": public_pct,
-		"public_shares": int(round(public_pct * Market.SHARES)),
+		"public_shares": public_shares,
+		"public_market_cap": public_market_cap,
 		"earnings_per_share": eps,
 		"price_to_earnings": price / eps if eps > 0.0 else INF,
-		"dividend_yield": (dividends_paid_last_month * 12.0) / maxf(market_cap * clampf(public_pct, 0.0, MAX_PUBLIC), 1.0) if listed() else 0.0,
+		"dividend_yield": (dividends_paid_last_month * 12.0) / maxf(public_market_cap, 1.0) if listed() else 0.0,
 		"debt": c.loan,
 		"debt_to_equity": c.loan / maxf(market_cap, 1.0),
 		"dividends_paid": dividends_paid,
