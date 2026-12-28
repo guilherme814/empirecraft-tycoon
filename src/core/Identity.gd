@@ -115,6 +115,34 @@ static func points(symbol: String) -> PackedVector2Array:
 			return _pts([-0.95, 0.8, -0.35, -0.5, 0, 0.05, 0.35, -0.95, 0.95, 0.8])
 		"crown":
 			return PackedVector2Array([Vector2(-0.9, 0.7), Vector2(-0.9, -0.5), Vector2(-0.45, 0.0), Vector2(0, -0.8), Vector2(0.45, 0.0), Vector2(0.9, -0.5), Vector2(0.9, 0.7)])
+		"apple_mark":
+			return _pts([-0.08, -0.78, 0.10, -0.98, 0.42, -0.92, 0.25, -0.68, 0.56, -0.72, 0.84, -0.36, 0.80, 0.28, 0.54, 0.78, 0.16, 0.94, 0.00, 0.82, -0.18, 0.94, -0.56, 0.78, -0.82, 0.28, -0.84, -0.34, -0.58, -0.70, -0.28, -0.70])
+		"orbit_mark":
+			return _pts([-0.95, -0.35, -0.76, -0.74, 0.72, 0.28, 0.95, 0.35, 0.76, 0.74, -0.72, -0.28])
+		"spark_mark":
+			return _pts([0.0, -1.0, 0.22, -0.22, 0.95, 0.0, 0.22, 0.22, 0.0, 1.0, -0.22, 0.22, -0.95, 0.0, -0.22, -0.22])
+		"window_mark":
+			return _pts([-0.9, -0.9, -0.08, -0.9, -0.08, -0.08, 0.9, -0.08, 0.9, 0.9, 0.08, 0.9, 0.08, 0.08, -0.9, 0.08])
+		"mi_mark":
+			return _pts([-0.95, 0.9, -0.95, -0.9, -0.48, -0.9, 0.0, -0.12, 0.42, -0.9, 0.95, -0.9, 0.95, 0.9, 0.48, 0.9, 0.48, -0.12, 0.0, 0.72, -0.48, -0.12, -0.48, 0.9])
+		"petal_mark":
+			return _pts([0.0, -0.98, 0.22, -0.54, 0.62, -0.78, 0.53, -0.28, 0.98, 0.0, 0.53, 0.28, 0.62, 0.78, 0.22, 0.54, 0.0, 0.98, -0.22, 0.54, -0.62, 0.78, -0.53, 0.28, -0.98, 0.0, -0.53, -0.28, -0.62, -0.78, -0.22, -0.54])
+		"wave_mark":
+			return _pts([-0.95, -0.18, -0.65, -0.68, -0.28, -0.25, 0.0, -0.68, 0.32, -0.25, 0.68, -0.68, 0.95, -0.18, 0.58, 0.48, 0.3, 0.02, 0.0, 0.48, -0.3, 0.02, -0.58, 0.48])
+		"circuit_mark":
+			return _pts([-0.52, -0.9, 0.52, -0.9, 0.9, -0.52, 0.9, 0.52, 0.52, 0.9, -0.52, 0.9, -0.9, 0.52, -0.9, -0.52])
+		"eye_mark":
+			return _pts([-1.0, 0.0, -0.62, -0.52, 0.0, -0.82, 0.62, -0.52, 1.0, 0.0, 0.62, 0.52, 0.0, 0.82, -0.62, 0.52])
+		"controller_mark":
+			return _pts([-0.95, -0.12, -0.72, -0.62, -0.22, -0.66, -0.08, -0.36, 0.08, -0.36, 0.22, -0.66, 0.72, -0.62, 0.95, -0.12, 0.78, 0.68, 0.45, 0.78, 0.2, 0.38, -0.2, 0.38, -0.45, 0.78, -0.78, 0.68])
+		"pixel_mark":
+			return _pts([-0.9, -0.9, -0.18, -0.9, -0.18, -0.42, 0.18, -0.42, 0.18, -0.9, 0.9, -0.9, 0.9, -0.18, 0.42, -0.18, 0.42, 0.18, 0.9, 0.18, 0.9, 0.9, 0.18, 0.9, 0.18, 0.42, -0.18, 0.42, -0.18, 0.9, -0.9, 0.9, -0.9, 0.18, -0.42, 0.18, -0.42, -0.18, -0.9, -0.18])
+		"plus_mark":
+			return _pts([-0.28, -0.95, 0.28, -0.95, 0.28, -0.28, 0.95, -0.28, 0.95, 0.28, 0.28, 0.28, 0.28, 0.95, -0.28, 0.95, -0.28, 0.28, -0.95, 0.28, -0.95, -0.28, -0.28, -0.28])
+		"lenovo_mark":
+			return _pts([-0.82, -0.95, -0.24, -0.95, -0.24, 0.45, 0.88, 0.45, 0.88, 0.95, -0.82, 0.95])
+		"aperture_mark":
+			return _pts([0.0, -0.98, 0.52, -0.52, 0.98, -0.16, 0.68, 0.45, 0.52, 0.9, -0.16, 0.78, -0.68, 0.45, -0.98, -0.16, -0.52, -0.52])
 	return _ngon(6, 0.95, -PI / 2.0)
 
 static func _pts(flat: Array) -> PackedVector2Array:
@@ -142,10 +170,16 @@ static func format_name(name: String, style: String) -> String:
 			return out.strip_edges()
 		_: return name
 
-## Cor de marca para exibir empresas reais na interface (distintivo com inicial).
+## Logotipo vetorial próprio para cada concorrente. As formas são originais e data-driven.
+static func brand_logo(name: String) -> Dictionary:
+	var brands: Dictionary = GameData.brand_logos().get("brands", {})
+	if brands.has(name):
+		return (brands[name] as Dictionary).duplicate(true)
+	var fallback := default_logo()
+	fallback["symbol"] = "hexagon"
+	fallback["c1"] = Color.from_hsv(float(abs(name.hash()) % 360) / 360.0, 0.55, 0.85).to_html(false)
+	fallback["c2"] = "1b2036"
+	return fallback
+
 static func brand_color(name: String) -> Color:
-	var m := {"Apple": "d7dbe4", "Samsung": "3f6fc4", "Google": "4cd18a", "Microsoft": "5aa9ff", "Xiaomi": "ff7a3d",
-		"Huawei": "ff5d6c", "Sony": "c9ced8", "Intel": "5aa9ff", "NVIDIA": "76c442", "Nintendo": "ff4d57"}
-	if m.has(name):
-		return Color(str(m[name]))
-	return Color.from_hsv(float(abs(name.hash()) % 360) / 360.0, 0.55, 0.85)
+	return Color(str(brand_logo(name).get("c1", "d7dbe4")))
