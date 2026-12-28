@@ -431,7 +431,7 @@ func month_end() -> void:
 		r.value = lerpf(maxf(100000.0, float(r.value)), target, 0.20)
 		r.tech = maxf(0.25, float(r.tech) + 0.003 * float(r.aggr) + (0.002 if profit > 0.0 else 0.0))
 		var payout_ratio := RivalAI.dividend_payout(r)
-		var reserve := RivalAI.monthly_fixed_costs(r) * maxf(2.0, float(r.get("reserve_months", 3.0)))
+		var reserve := RivalAI.operating_reserve(r)
 		if float(r.get("debt", 0.0)) > 0.0 or float(r.get("payroll_arrears", 0.0)) > 0.0:
 			payout_ratio = 0.0
 		var dividend_total := minf(maxf(0.0, profit) * payout_ratio, maxf(0.0, float(r.cash) - reserve) * 0.20)
