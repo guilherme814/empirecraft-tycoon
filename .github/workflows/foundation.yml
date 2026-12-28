@@ -42,8 +42,10 @@ jobs:
           fi
 
       - name: Testes
+        timeout-minutes: 3
         run: |
-          "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
+          set -o pipefail
+          timeout 150s "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
           grep -q "ALL TESTS PASSED" test.log
 
       - name: Fumaça da demonstração (abre a cena principal sem erros)
@@ -55,7 +57,6 @@ jobs:
           fi
 
   android:
-    if: github.event_name != 'pull_request'
     name: APK Android (demonstração)
     needs: test
     runs-on: ubuntu-latest

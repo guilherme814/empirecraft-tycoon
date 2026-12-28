@@ -27,12 +27,14 @@ func _init() -> void:
 				files.append(f)
 	files.sort()
 	for f in files:
+		print("INICIANDO SUÍTE: " + f)
 		t.suite = f.get_basename()
 		var s: GDScript = load("res://tests/unit/" + f)
 		if s == null:
 			t.ok(false, "não carregou " + f)
 			continue
 		s.run(t)
+		print("CONCLUÍDA SUÍTE: " + f)
 	print("%d suítes, %d verificações, %d falhas" % [files.size(), t.checks, t.failed])
 	if files.is_empty():
 		print("FALHOU: nenhuma suíte encontrada")

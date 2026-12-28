@@ -11,6 +11,7 @@ static func _state(data: Dictionary) -> CompanyState:
 	return st
 
 static func run(t) -> void:
+	print("ECONOMIA-IA: carregando dados")
 	var bundle := EconomyDataLoader.load_bundle()
 	t.ok(bool(bundle.ok), "JSON de mercado e concorrentes válido: " + str(bundle.errors))
 	if not bool(bundle.ok):
@@ -30,6 +31,7 @@ static func run(t) -> void:
 	t.eq(int(st.economy.month.cogs), 1500, "custo acompanha unidades entregues")
 	t.ok(float(report.market_share) > 0.0 and float(report.market_share) < 1.0, "participação usa vendas realizadas")
 	t.eq(int(st.market_products[0].last_units), 5, "produto registra unidades do dia")
+	print("ECONOMIA-IA: mercado concluído")
 
 	var innovator: Dictionary = {}
 	for item in data.rivals:
@@ -59,6 +61,7 @@ static func run(t) -> void:
 	var mic_decision := RivalAI.decide(specialist, context, 14)
 	t.ok(float(mic_decision.rival.products[1].quality) > float(specialist_products[1].quality),
 		"IA seleciona e melhora o microfone subutilizado")
+	print("ECONOMIA-IA: IA concorrente concluída")
 
 	var stock_state := _state(data)
 	var invalid_ipo := StockMarket.open_ipo(stock_state, 0.90)
@@ -80,6 +83,7 @@ static func run(t) -> void:
 	t.ok(bool(div.ok) and int(div.amount) <= 54000, "dividendo respeita payout máximo de 60% do lucro mensal")
 	var expenses_before_distribution := int(stock_state.economy.month.expenses)
 	t.eq(expenses_before_distribution, 0, "dividendos e recompras não reduzem lucro operacional")
+	print("ECONOMIA-IA: bolsa concluída")
 
 	var tax_state := _state(data)
 	EconomyLedger.post(tax_state, "sales_revenue", 10000, "Vendas")
@@ -89,6 +93,7 @@ static func run(t) -> void:
 	var tax_report := EconomySimulation.close_month(tax_state, {"settings":{"corporate_tax_rate":0.18,"employer_contribution_rate":0.08}})
 	t.eq(int(tax_report.taxes), 1160, "imposto corporativo e contribuição patronal calculados no fechamento")
 	t.eq(int(tax_report.net_profit), 4840, "resultado líquido mensal considera impostos")
+	print("ECONOMIA-IA: tributos concluídos")
 
 	var techs := TechDataLoader.load_catalog()
 	var research_state := _state(data)
@@ -106,6 +111,7 @@ static func run(t) -> void:
 	for i in 250:
 		ResearchSimulation.advance_day(research_state, techs)
 	t.ok(research_state.research_active.is_empty() and research_state.researched_technologies.has("cpu_3nm"), "pesquisa conclui e persiste tecnologia")
+	print("ECONOMIA-IA: P&D concluído")
 
 	var save_state := _state(data)
 	save_state.market_products.append({"id":"save_mic","name":"Mic","category":"microphone","price":120,
@@ -124,6 +130,7 @@ static func run(t) -> void:
 		legacy.erase(key)
 	var old_loaded := CompanyFounding.state_from_save(legacy)
 	t.ok(old_loaded != null and old_loaded.economy.has("month"), "save v1 antigo ganha estrutura econômica padrão")
+	print("ECONOMIA-IA: saves concluídos")
 
 	var session := GameSession.new()
 	session.state.founded = true
@@ -132,3 +139,4 @@ static func run(t) -> void:
 	t.eq(session.state.rival_companies.size(), 5, "sessão carrega concorrentes ao iniciar")
 	t.eq(session.state.day_index, 1, "simulação integrada ao relógio")
 	t.ok(session.state.money < 100000, "operação diária desconta do caixa")
+	print("ECONOMIA-IA: sessão integrada concluída")
