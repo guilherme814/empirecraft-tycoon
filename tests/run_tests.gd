@@ -926,6 +926,17 @@ func test_rival_reactions() -> void:
 		news.append_array(m.react_to_launch("phone", 400.0, 500.0, 200 + i))
 	check(not news.is_empty(), "rivais reagem a um lançamento muito forte")
 	check(m.react_to_launch("phone", 1.0, 100.0, 300).is_empty(), "produto fraco não provoca reação")
+	var attribution_ok := true
+	for product in m.comp_products:
+		var owner_index := int(product.get("rival", -1))
+		if owner_index < 0 or owner_index >= m.rivals.size():
+			attribution_ok = false
+			break
+		var owner_name := str(m.rivals[owner_index].get("name", ""))
+		if owner_name != str(product.get("company", "")) or not str(product.get("pname", "")).begins_with(owner_name + " "):
+			attribution_ok = false
+			break
+	check(attribution_ok, "reações de mercado atribuem o produto e histórico à empresa correta")
 	var mx := 0.0
 	for rv in m.rivals:
 		mx = maxf(mx, float(rv.rivalry))
