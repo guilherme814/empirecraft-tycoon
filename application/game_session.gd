@@ -34,5 +34,12 @@ func cmd_hire(candidate_id: String) -> Dictionary:
 func cmd_fire(employee_id: String) -> Dictionary:
 	return HrRules.fire(state, employee_id)
 
+## Rascunhos de smartphone. O catálogo vem de quem chama (a interface), para a sessão não ler arquivo.
+func cmd_save_draft(d: SmartphoneDraft, cat: SmartphoneCatalog) -> Dictionary:
+	return DraftBook.save(state, d, cat)
+
+func cmd_delete_draft(id: String) -> bool:
+	return DraftBook.remove(state, id)
+
 func cmd_mark_notifications_read() -> void:
 	state.mark_all_read()

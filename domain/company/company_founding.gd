@@ -57,7 +57,7 @@ static func to_save(s: CompanyState, cat: CountryCatalog = null) -> Dictionary:
 		"logo_id": s.logo_id, "color_id": s.color_id, "day": s.day_index + 1, "year": s.start_year}
 	var data := {"version": SAVE_VERSION, "company_name": s.company_name, "owner_name": s.owner_name, "slogan": s.slogan,
 		"logo_id": s.logo_id, "color_id": s.color_id, "country_id": s.country_id, "region_id": s.region_id,
-		"difficulty_id": s.difficulty_id, "era_id": s.era_id, "start_year": s.start_year, "hr_seed": s.hr_seed, "money": s.money, "day_index": s.day_index, "hq_level": s.hq_level,
+		"difficulty_id": s.difficulty_id, "era_id": s.era_id, "start_year": s.start_year, "hr_seed": s.hr_seed, "drafts": s.drafts.duplicate(true), "money": s.money, "day_index": s.day_index, "hq_level": s.hq_level,
 		"speed": s.speed, "employees": s.employees.duplicate(true), "notifications": notes, "founding": s.founding}
 	return {"meta": meta, "data": data}
 
@@ -91,6 +91,9 @@ static func state_from_save(d: Dictionary) -> CompanyState:
 		if typeof(e) == TYPE_DICTIONARY:
 			s.employees.append(_employee_from_save(e))
 	s.hr_seed = int(d.get("hr_seed", 0))
+	for x in d.get("drafts", []):
+		if typeof(x) == TYPE_DICTIONARY and String(x.get("id", "")) != "" and typeof(x.get("selections", null)) == TYPE_DICTIONARY:
+			s.drafts.append(x)
 	var maxid := 0
 	for n in d.get("notifications", []):
 		if typeof(n) == TYPE_DICTIONARY:

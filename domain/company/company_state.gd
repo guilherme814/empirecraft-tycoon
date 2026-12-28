@@ -22,6 +22,7 @@ var money: int = 0                # dólares inteiros
 var daily_delta: int = 0          # variação média por dia (0 até existir economia)
 var hq_level: int = 1
 var employees: Array[Dictionary] = []   # {id, name, role, role_id, skill 0..1, salary, seat, look, hired_day}; só {id,name,role} no cenário de demonstração
+var drafts: Array = []            # rascunhos de smartphone (SmartphoneDraft.to_dict), ver DraftBook
 var hr_seed: int = 0              # semente dos candidatos da campanha
 var stock_price: float = -1.0     # < 0 = sem cotação (mercado de ações ainda não existe)
 var stock_change_pct: float = 0.0

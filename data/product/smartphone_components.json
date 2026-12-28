@@ -1,0 +1,1006 @@
+{
+ "schema_version": 1,
+ "data_status": "gameplay_provisional",
+ "notice": "Valores de custo, desempenho e consumo são regras de jogo provisórias, a calibrar por simulação. Não são dados oficiais.",
+ "categories": [
+  {
+   "id": "format",
+   "label": "Formato",
+   "multi": false
+  },
+  {
+   "id": "material",
+   "label": "Materiais",
+   "multi": false
+  },
+  {
+   "id": "finish",
+   "label": "Acabamento",
+   "multi": false
+  },
+  {
+   "id": "resistance",
+   "label": "Resistência",
+   "multi": false
+  },
+  {
+   "id": "display",
+   "label": "Tela",
+   "multi": false
+  },
+  {
+   "id": "soc",
+   "label": "Processador (SoC)",
+   "multi": false
+  },
+  {
+   "id": "ram",
+   "label": "Memória RAM",
+   "multi": false
+  },
+  {
+   "id": "storage",
+   "label": "Armazenamento",
+   "multi": false
+  },
+  {
+   "id": "camera_main",
+   "label": "Câmera principal",
+   "multi": false
+  },
+  {
+   "id": "camera_front",
+   "label": "Câmera frontal",
+   "multi": false
+  },
+  {
+   "id": "camera_extra",
+   "label": "Câmeras extras",
+   "multi": true
+  },
+  {
+   "id": "battery",
+   "label": "Bateria e carregamento",
+   "multi": false
+  },
+  {
+   "id": "connectivity",
+   "label": "Conectividade",
+   "multi": false
+  },
+  {
+   "id": "nfc",
+   "label": "NFC",
+   "multi": false
+  },
+  {
+   "id": "audio",
+   "label": "Áudio",
+   "multi": false
+  },
+  {
+   "id": "sensors",
+   "label": "Sensores",
+   "multi": false
+  },
+  {
+   "id": "cooling",
+   "label": "Refrigeração",
+   "multi": false
+  },
+  {
+   "id": "software",
+   "label": "Software e IA",
+   "multi": false
+  }
+ ],
+ "components": [
+  {
+   "id": "soc_28",
+   "name": "Quad-core 28 nm",
+   "category": "soc",
+   "tech": "cpu_28nm",
+   "cost": 22,
+   "perf": 18,
+   "power": 3.2,
+   "heat": 38,
+   "modem": 4,
+   "ram_techs": [
+    "LPDDR3"
+   ],
+   "npu": 0,
+   "innov": 20
+  },
+  {
+   "id": "soc_20",
+   "name": "Octa-core 20 nm",
+   "category": "soc",
+   "tech": "cpu_20nm",
+   "cost": 28,
+   "perf": 30,
+   "power": 3.0,
+   "heat": 36,
+   "modem": 4,
+   "ram_techs": [
+    "LPDDR3",
+    "LPDDR4"
+   ],
+   "npu": 0,
+   "innov": 30
+  },
+  {
+   "id": "soc_14",
+   "name": "Octa-core 14 nm",
+   "category": "soc",
+   "tech": "cpu_14nm",
+   "cost": 34,
+   "perf": 42,
+   "power": 2.8,
+   "heat": 33,
+   "modem": 4,
+   "ram_techs": [
+    "LPDDR4"
+   ],
+   "npu": 0,
+   "innov": 40
+  },
+  {
+   "id": "soc_10",
+   "name": "Octa-core 10 nm",
+   "category": "soc",
+   "tech": "cpu_10nm",
+   "cost": 44,
+   "perf": 54,
+   "power": 2.6,
+   "heat": 31,
+   "modem": 4,
+   "ram_techs": [
+    "LPDDR4",
+    "LPDDR4X"
+   ],
+   "npu": 10,
+   "innov": 50
+  },
+  {
+   "id": "soc_7",
+   "name": "Octa-core 7 nm",
+   "category": "soc",
+   "tech": "cpu_7nm",
+   "cost": 58,
+   "perf": 66,
+   "power": 2.4,
+   "heat": 30,
+   "modem": 4,
+   "ram_techs": [
+    "LPDDR4X",
+    "LPDDR5"
+   ],
+   "npu": 35,
+   "innov": 62
+  },
+  {
+   "id": "soc_7_5g",
+   "name": "Octa-core 7 nm com 5G",
+   "category": "soc",
+   "tech": "cpu_7nm",
+   "cost": 72,
+   "perf": 66,
+   "power": 2.6,
+   "heat": 32,
+   "modem": 5,
+   "ram_techs": [
+    "LPDDR4X",
+    "LPDDR5"
+   ],
+   "npu": 35,
+   "innov": 66
+  },
+  {
+   "id": "soc_5",
+   "name": "Octa-core 5 nm",
+   "category": "soc",
+   "tech": "cpu_5nm",
+   "cost": 82,
+   "perf": 78,
+   "power": 2.2,
+   "heat": 29,
+   "modem": 5,
+   "ram_techs": [
+    "LPDDR5"
+   ],
+   "npu": 55,
+   "innov": 78
+  },
+  {
+   "id": "soc_3",
+   "name": "Octa-core 3 nm",
+   "category": "soc",
+   "tech": "cpu_3nm",
+   "cost": 110,
+   "perf": 88,
+   "power": 2.0,
+   "heat": 27,
+   "modem": 5,
+   "ram_techs": [
+    "LPDDR5"
+   ],
+   "npu": 75,
+   "innov": 92
+  },
+  {
+   "id": "ram_2",
+   "name": "2 GB LPDDR3",
+   "category": "ram",
+   "tech": null,
+   "cost": 9,
+   "gb": 2,
+   "ram_tech": "LPDDR3",
+   "innov": 10
+  },
+  {
+   "id": "ram_3",
+   "name": "3 GB LPDDR3",
+   "category": "ram",
+   "tech": null,
+   "cost": 12,
+   "gb": 3,
+   "ram_tech": "LPDDR3",
+   "innov": 15
+  },
+  {
+   "id": "ram_4",
+   "name": "4 GB LPDDR4",
+   "category": "ram",
+   "tech": null,
+   "cost": 15,
+   "gb": 4,
+   "ram_tech": "LPDDR4",
+   "innov": 25
+  },
+  {
+   "id": "ram_6",
+   "name": "6 GB LPDDR4X",
+   "category": "ram",
+   "tech": null,
+   "cost": 24,
+   "gb": 6,
+   "ram_tech": "LPDDR4X",
+   "innov": 40
+  },
+  {
+   "id": "ram_8",
+   "name": "8 GB LPDDR5",
+   "category": "ram",
+   "tech": null,
+   "cost": 34,
+   "gb": 8,
+   "ram_tech": "LPDDR5",
+   "innov": 60
+  },
+  {
+   "id": "ram_12",
+   "name": "12 GB LPDDR5",
+   "category": "ram",
+   "tech": null,
+   "cost": 50,
+   "gb": 12,
+   "ram_tech": "LPDDR5",
+   "innov": 75
+  },
+  {
+   "id": "ram_16",
+   "name": "16 GB LPDDR5",
+   "category": "ram",
+   "tech": null,
+   "cost": 70,
+   "gb": 16,
+   "ram_tech": "LPDDR5",
+   "innov": 88
+  },
+  {
+   "id": "sto_16",
+   "name": "16 GB eMMC",
+   "category": "storage",
+   "tech": null,
+   "cost": 6,
+   "gb": 16,
+   "speed": 15,
+   "innov": 5
+  },
+  {
+   "id": "sto_32",
+   "name": "32 GB eMMC",
+   "category": "storage",
+   "tech": null,
+   "cost": 8,
+   "gb": 32,
+   "speed": 22,
+   "innov": 10
+  },
+  {
+   "id": "sto_64",
+   "name": "64 GB UFS 2.1",
+   "category": "storage",
+   "tech": null,
+   "cost": 12,
+   "gb": 64,
+   "speed": 45,
+   "innov": 25
+  },
+  {
+   "id": "sto_128",
+   "name": "128 GB UFS 3.1",
+   "category": "storage",
+   "tech": null,
+   "cost": 20,
+   "gb": 128,
+   "speed": 70,
+   "innov": 50
+  },
+  {
+   "id": "sto_256",
+   "name": "256 GB UFS 3.1",
+   "category": "storage",
+   "tech": null,
+   "cost": 32,
+   "gb": 256,
+   "speed": 75,
+   "innov": 60
+  },
+  {
+   "id": "sto_512",
+   "name": "512 GB UFS 4.0",
+   "category": "storage",
+   "tech": null,
+   "cost": 60,
+   "gb": 512,
+   "speed": 95,
+   "innov": 85
+  },
+  {
+   "id": "dsp_lcd_hd",
+   "name": "LCD HD 5,0\"",
+   "category": "display",
+   "tech": "scr_lcd",
+   "cost": 14,
+   "size": 5.0,
+   "refresh": 60,
+   "power": 0.9,
+   "quality": 38,
+   "weight": 24,
+   "heat": 2,
+   "foldable": false,
+   "innov": 10
+  },
+  {
+   "id": "dsp_lcd_fhd",
+   "name": "LCD IPS Full HD 5,5\"",
+   "category": "display",
+   "tech": "scr_lcd",
+   "cost": 22,
+   "size": 5.5,
+   "refresh": 60,
+   "power": 1.0,
+   "quality": 55,
+   "weight": 30,
+   "heat": 2,
+   "foldable": false,
+   "innov": 20
+  },
+  {
+   "id": "dsp_amoled",
+   "name": "AMOLED Full HD 6,0\"",
+   "category": "display",
+   "tech": "scr_amoled",
+   "cost": 38,
+   "size": 6.0,
+   "refresh": 60,
+   "power": 0.75,
+   "quality": 72,
+   "weight": 32,
+   "heat": 2,
+   "foldable": false,
+   "innov": 40
+  },
+  {
+   "id": "dsp_oled90",
+   "name": "OLED Full HD+ 6,4\" 90 Hz",
+   "category": "display",
+   "tech": "scr_oled90",
+   "cost": 52,
+   "size": 6.4,
+   "refresh": 90,
+   "power": 0.8,
+   "quality": 82,
+   "weight": 34,
+   "heat": 3,
+   "foldable": false,
+   "innov": 62
+  },
+  {
+   "id": "dsp_ltpo",
+   "name": "LTPO QHD+ 6,7\" 120 Hz",
+   "category": "display",
+   "tech": "scr_ltpo",
+   "cost": 78,
+   "size": 6.7,
+   "refresh": 120,
+   "power": 0.62,
+   "quality": 94,
+   "weight": 38,
+   "heat": 3,
+   "foldable": false,
+   "innov": 88
+  },
+  {
+   "id": "dsp_fold",
+   "name": "AMOLED dobrável 7,6\"",
+   "category": "display",
+   "tech": "scr_fold",
+   "cost": 160,
+   "size": 7.6,
+   "refresh": 90,
+   "power": 1.1,
+   "quality": 86,
+   "weight": 60,
+   "heat": 4,
+   "foldable": true,
+   "innov": 95
+  },
+  {
+   "id": "bat_2500",
+   "name": "2.500 mAh, 5 W",
+   "category": "battery",
+   "tech": "bat_li",
+   "cost": 6,
+   "mah": 2500,
+   "charge_w": 5,
+   "wireless": false,
+   "weight": 42,
+   "extra_mm": 0.0,
+   "innov": 5
+  },
+  {
+   "id": "bat_3500",
+   "name": "3.500 mAh, 10 W",
+   "category": "battery",
+   "tech": "bat_li",
+   "cost": 8,
+   "mah": 3500,
+   "charge_w": 10,
+   "wireless": false,
+   "weight": 56,
+   "extra_mm": 0.6,
+   "innov": 10
+  },
+  {
+   "id": "bat_4500",
+   "name": "4.500 mAh, 18 W",
+   "category": "battery",
+   "tech": "bat_fast18",
+   "cost": 12,
+   "mah": 4500,
+   "charge_w": 18,
+   "wireless": false,
+   "weight": 68,
+   "extra_mm": 1.0,
+   "innov": 35
+  },
+  {
+   "id": "bat_4500w",
+   "name": "4.500 mAh, 18 W e sem fio",
+   "category": "battery",
+   "tech": "bat_wireless",
+   "cost": 17,
+   "mah": 4500,
+   "charge_w": 18,
+   "wireless": true,
+   "weight": 70,
+   "extra_mm": 1.1,
+   "innov": 48
+  },
+  {
+   "id": "bat_5000",
+   "name": "5.000 mAh, 65 W",
+   "category": "battery",
+   "tech": "bat_fast65",
+   "cost": 21,
+   "mah": 5000,
+   "charge_w": 65,
+   "wireless": false,
+   "weight": 76,
+   "extra_mm": 1.4,
+   "innov": 68
+  },
+  {
+   "id": "bat_5500",
+   "name": "5.500 mAh silício-carbono, 100 W",
+   "category": "battery",
+   "tech": "bat_sicarbon",
+   "cost": 34,
+   "mah": 5500,
+   "charge_w": 100,
+   "wireless": true,
+   "weight": 78,
+   "extra_mm": 1.4,
+   "innov": 90
+  },
+  {
+   "id": "cam_8",
+   "name": "8 MP, sensor 1/3,2\"",
+   "category": "camera_main",
+   "tech": "cam_8mp",
+   "cost": 8,
+   "quality": 32,
+   "ois": false,
+   "bump": 0.8,
+   "innov": 10
+  },
+  {
+   "id": "cam_13_ois",
+   "name": "13 MP com estabilização óptica",
+   "category": "camera_main",
+   "tech": "cam_ois",
+   "cost": 15,
+   "quality": 50,
+   "ois": true,
+   "bump": 1.0,
+   "innov": 35
+  },
+  {
+   "id": "cam_48",
+   "name": "48 MP, sensor 1/2\"",
+   "category": "camera_main",
+   "tech": "cam_48mp",
+   "cost": 28,
+   "quality": 70,
+   "ois": true,
+   "bump": 1.3,
+   "innov": 65
+  },
+  {
+   "id": "cam_200",
+   "name": "200 MP, sensor 1/1,3\"",
+   "category": "camera_main",
+   "tech": "cam_200mp",
+   "cost": 62,
+   "quality": 90,
+   "ois": true,
+   "bump": 1.9,
+   "innov": 92
+  },
+  {
+   "id": "fr_5",
+   "name": "Frontal 5 MP",
+   "category": "camera_front",
+   "tech": null,
+   "cost": 3,
+   "quality": 25,
+   "innov": 5
+  },
+  {
+   "id": "fr_13",
+   "name": "Frontal 13 MP",
+   "category": "camera_front",
+   "tech": "cam_8mp",
+   "cost": 6,
+   "quality": 45,
+   "innov": 20
+  },
+  {
+   "id": "fr_32",
+   "name": "Frontal 32 MP",
+   "category": "camera_front",
+   "tech": "cam_ois",
+   "cost": 11,
+   "quality": 68,
+   "innov": 45
+  },
+  {
+   "id": "ex_ultra",
+   "name": "Ultra-angular",
+   "category": "camera_extra",
+   "tech": "cam_dual",
+   "cost": 9,
+   "bonus": 9,
+   "innov": 30,
+   "bump": 0.3
+  },
+  {
+   "id": "ex_macro",
+   "name": "Macro",
+   "category": "camera_extra",
+   "tech": "cam_8mp",
+   "cost": 4,
+   "bonus": 3,
+   "innov": 10,
+   "bump": 0.2
+  },
+  {
+   "id": "ex_tele",
+   "name": "Teleobjetiva 3x",
+   "category": "camera_extra",
+   "tech": "cam_dual",
+   "cost": 14,
+   "bonus": 10,
+   "innov": 40,
+   "bump": 0.4
+  },
+  {
+   "id": "ex_peri",
+   "name": "Periscópica 5x",
+   "category": "camera_extra",
+   "tech": "cam_periscope",
+   "cost": 30,
+   "bonus": 15,
+   "innov": 80,
+   "bump": 0.9
+  },
+  {
+   "id": "con_4g",
+   "name": "4G e Wi-Fi 4",
+   "category": "connectivity",
+   "tech": "con_4g",
+   "cost": 6,
+   "modem": 4,
+   "power": 0.3,
+   "innov": 10
+  },
+  {
+   "id": "con_4g_w5",
+   "name": "4G e Wi-Fi 5",
+   "category": "connectivity",
+   "tech": "con_wifi5",
+   "cost": 9,
+   "modem": 4,
+   "power": 0.3,
+   "innov": 30
+  },
+  {
+   "id": "con_4g_w6",
+   "name": "4G e Wi-Fi 6",
+   "category": "connectivity",
+   "tech": "con_wifi6",
+   "cost": 13,
+   "modem": 4,
+   "power": 0.3,
+   "innov": 55
+  },
+  {
+   "id": "con_5g_w6",
+   "name": "5G e Wi-Fi 6",
+   "category": "connectivity",
+   "tech": "con_5g",
+   "cost": 22,
+   "modem": 5,
+   "power": 0.45,
+   "innov": 72
+  },
+  {
+   "id": "con_5g_w7",
+   "name": "5G e Wi-Fi 7",
+   "category": "connectivity",
+   "tech": "con_wifi7",
+   "cost": 30,
+   "modem": 5,
+   "power": 0.45,
+   "innov": 90
+  },
+  {
+   "id": "nfc_no",
+   "name": "Sem NFC",
+   "category": "nfc",
+   "tech": null,
+   "cost": 0,
+   "innov": 0
+  },
+  {
+   "id": "nfc_yes",
+   "name": "NFC e pagamentos",
+   "category": "nfc",
+   "tech": null,
+   "cost": 2,
+   "innov": 25
+  },
+  {
+   "id": "au_mono",
+   "name": "Alto-falante mono",
+   "category": "audio",
+   "tech": null,
+   "cost": 2,
+   "score": 30,
+   "innov": 5
+  },
+  {
+   "id": "au_stereo",
+   "name": "Estéreo",
+   "category": "audio",
+   "tech": null,
+   "cost": 6,
+   "score": 65,
+   "innov": 30
+  },
+  {
+   "id": "au_stereo_hi",
+   "name": "Estéreo com Hi-Res",
+   "category": "audio",
+   "tech": null,
+   "cost": 11,
+   "score": 88,
+   "innov": 60
+  },
+  {
+   "id": "se_basic",
+   "name": "Sensores básicos",
+   "category": "sensors",
+   "tech": null,
+   "cost": 3,
+   "score": 30,
+   "power": 0.02,
+   "innov": 5
+  },
+  {
+   "id": "se_fp",
+   "name": "Leitor de digital",
+   "category": "sensors",
+   "tech": null,
+   "cost": 6,
+   "score": 55,
+   "power": 0.03,
+   "innov": 25
+  },
+  {
+   "id": "se_fp_disp",
+   "name": "Digital sob a tela",
+   "category": "sensors",
+   "tech": null,
+   "cost": 12,
+   "score": 72,
+   "power": 0.04,
+   "innov": 55
+  },
+  {
+   "id": "se_full",
+   "name": "Biometria facial e conjunto completo",
+   "category": "sensors",
+   "tech": null,
+   "cost": 20,
+   "score": 92,
+   "power": 0.05,
+   "innov": 75
+  },
+  {
+   "id": "cl_none",
+   "name": "Sem refrigeração dedicada",
+   "category": "cooling",
+   "tech": null,
+   "cost": 0,
+   "capacity": 0,
+   "extra_mm": 0.0,
+   "innov": 0
+  },
+  {
+   "id": "cl_graphite",
+   "name": "Folha de grafite",
+   "category": "cooling",
+   "tech": null,
+   "cost": 3,
+   "capacity": 8,
+   "extra_mm": 0.1,
+   "innov": 25
+  },
+  {
+   "id": "cl_vapor",
+   "name": "Câmara de vapor",
+   "category": "cooling",
+   "tech": null,
+   "cost": 11,
+   "capacity": 20,
+   "extra_mm": 0.5,
+   "innov": 65
+  },
+  {
+   "id": "sw_basic",
+   "name": "Sistema básico",
+   "category": "software",
+   "tech": null,
+   "cost": 4,
+   "smooth": 40,
+   "drain": 0.1,
+   "requires_npu": 0,
+   "ai": 0,
+   "innov": 10
+  },
+  {
+   "id": "sw_smart",
+   "name": "Sistema otimizado",
+   "category": "software",
+   "tech": "sw_voice",
+   "cost": 7,
+   "smooth": 65,
+   "drain": 0.08,
+   "requires_npu": 0,
+   "ai": 10,
+   "innov": 35
+  },
+  {
+   "id": "sw_ai",
+   "name": "Sistema com IA no aparelho",
+   "category": "software",
+   "tech": "sw_npu",
+   "cost": 12,
+   "smooth": 80,
+   "drain": 0.12,
+   "requires_npu": 35,
+   "ai": 50,
+   "innov": 70
+  },
+  {
+   "id": "sw_genai",
+   "name": "Sistema com IA generativa",
+   "category": "software",
+   "tech": "sw_genai",
+   "cost": 18,
+   "smooth": 88,
+   "drain": 0.16,
+   "requires_npu": 70,
+   "ai": 90,
+   "innov": 94
+  },
+  {
+   "id": "rs_none",
+   "name": "Sem certificação",
+   "category": "resistance",
+   "tech": null,
+   "cost": 0,
+   "durability": 25,
+   "extra_mm": 0.0,
+   "innov": 0
+  },
+  {
+   "id": "rs_ip54",
+   "name": "IP54 (respingos e poeira)",
+   "category": "resistance",
+   "tech": null,
+   "cost": 3,
+   "durability": 50,
+   "extra_mm": 0.1,
+   "innov": 20
+  },
+  {
+   "id": "rs_ip68",
+   "name": "IP68 e vidro reforçado",
+   "category": "resistance",
+   "tech": null,
+   "cost": 9,
+   "durability": 85,
+   "extra_mm": 0.3,
+   "innov": 45
+  },
+  {
+   "id": "fm_bar",
+   "name": "Barra",
+   "category": "format",
+   "tech": null,
+   "cost": 6,
+   "base_mm": 7.2,
+   "max_mm": 9.8,
+   "base_g": 38,
+   "foldable": false,
+   "innov": 10
+  },
+  {
+   "id": "fm_fold",
+   "name": "Dobrável",
+   "category": "format",
+   "tech": "scr_fold",
+   "cost": 70,
+   "base_mm": 11.0,
+   "max_mm": 14.0,
+   "base_g": 80,
+   "foldable": true,
+   "innov": 90
+  },
+  {
+   "id": "mt_poly",
+   "name": "Policarbonato",
+   "category": "material",
+   "tech": "mat_poly",
+   "cost": 4,
+   "weight": 1.0,
+   "design": 35,
+   "durability": 45,
+   "dissipation": 10,
+   "wireless_ok": true,
+   "innov": 5
+  },
+  {
+   "id": "mt_alu",
+   "name": "Alumínio unibody",
+   "category": "material",
+   "tech": "mat_alu",
+   "cost": 12,
+   "weight": 1.25,
+   "design": 58,
+   "durability": 60,
+   "dissipation": 22,
+   "wireless_ok": false,
+   "innov": 30
+  },
+  {
+   "id": "mt_glass",
+   "name": "Vidro e metal",
+   "category": "material",
+   "tech": "mat_glass",
+   "cost": 18,
+   "weight": 1.35,
+   "design": 78,
+   "durability": 50,
+   "dissipation": 18,
+   "wireless_ok": true,
+   "innov": 55
+  },
+  {
+   "id": "mt_ceramic",
+   "name": "Cerâmica reforçada",
+   "category": "material",
+   "tech": "mat_ceramic",
+   "cost": 30,
+   "weight": 1.45,
+   "design": 86,
+   "durability": 70,
+   "dissipation": 16,
+   "wireless_ok": true,
+   "innov": 75
+  },
+  {
+   "id": "mt_titan",
+   "name": "Titânio",
+   "category": "material",
+   "tech": "mat_titan",
+   "cost": 44,
+   "weight": 1.2,
+   "design": 94,
+   "durability": 90,
+   "dissipation": 26,
+   "wireless_ok": true,
+   "innov": 92
+  },
+  {
+   "id": "fn_matte",
+   "name": "Fosco",
+   "category": "finish",
+   "tech": null,
+   "cost": 1,
+   "design": 55,
+   "innov": 0
+  },
+  {
+   "id": "fn_gloss",
+   "name": "Brilhante",
+   "category": "finish",
+   "tech": null,
+   "cost": 2,
+   "design": 62,
+   "innov": 5
+  },
+  {
+   "id": "fn_brushed",
+   "name": "Escovado",
+   "category": "finish",
+   "tech": null,
+   "cost": 4,
+   "design": 72,
+   "innov": 15
+  },
+  {
+   "id": "fn_texture",
+   "name": "Texturizado",
+   "category": "finish",
+   "tech": null,
+   "cost": 5,
+   "design": 68,
+   "innov": 20
+  }
+ ]
+}
