@@ -40,3 +40,19 @@ P&D = 150.000 + Σ custo dos componentes × 1.200 × fator de antecipação.
 - Nenhuma conta duplicada: a interface só lê o resultado de `SmartphoneEval`.
 - Mudar um valor do catálogo exige rodar os testes de `tests/unit/test_smartphone.gd`.
 - Dinheiro de lançamento, demanda e vendas pertencem à economia (ChatGPT). O Studio só expõe custo, preço, margem e P&D.
+
+## Parte 2 — Interface do Studio (v0.12.0)
+
+Entrada: Produtos › Criação de produtos › "Abrir Studio de Smartphone". O Studio ocupa o lugar do departamento (um painel por vez) e o botão voltar retorna à seção de origem; o projeto em edição continua ao reabrir.
+
+- **Camadas:** `application/studio_session.gd` guarda o projeto e os comandos (escolher, extras, segmento, preço, cor, nome, salvar, carregar, apagar). `presentation/studio/` só desenha e chama a sessão. Nenhuma conta é refeita na tela.
+- **Colunas:** lista de 11 grupos (com selo vermelho quando o grupo tem problema), opções do grupo, pré-visualização com cores e análise (nome, avisos, especificações, pontuação, posicionamento, custos e preço). Embaixo, as 7 etapas com o total de dias estimado (`domain/product/dev_plan.gd`).
+- **Peças:** disponíveis, antecipáveis (aviso âmbar com anos e fator de P&D) e travadas (cartão desativado com "Disponível em AAAA"). O cartão desativado não escolhe nada, nem por sinal.
+- **Modelos:** Entrada, Intermediário, Premium, Flagship e Gaming montam um projeto só com peças já disponíveis na época. **Simular** explica cada nota e não gasta nada.
+- **Telas:** largo (PC), compacto (altura < 760 ou largura < 1100; some a faixa de abas e a legenda) e estreito (largura < 1160; o desenho do celular some e ficam só as cores). Sem barras: tudo rola por toque (`TouchScroll`); botões com pelo menos 48 de altura e cores com 44×44.
+
+Fora desta parte, de propósito:
+- **Prévia 3D** (Parte 3): hoje o desenho 2D de frente e traseira é provisório.
+- **Iniciar Desenvolvimento** (Parte 4): fica desativado, com o motivo escrito, até existir o sistema de projetos, protótipos e testes.
+- **Previsão de mercado:** depende da economia (ChatGPT). A tela diz isso em vez de mostrar números inventados.
+- **Tablet, Notebook, Smartwatch e Acessórios:** abas desativadas.

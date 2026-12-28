@@ -53,7 +53,7 @@ static func summary_rows(id: String, st: CompanyState, world: Dictionary) -> Arr
 		"equipe":
 			rows = [["Funcionários", HudFormat.count(st.employee_count()), 0], ["Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st)), 0], ["Contratação e demissão", "", 1], ["RH", "", 2], ["Departamentos e cargos", "", 7]]
 		"produtos":
-			rows = [["Portfólio", "0 produtos", 0], ["Criação de produtos", "", 1], ["Lançamentos", "", 6]]
+			rows = [["Portfólio", "0 produtos", 0], ["Criação de produtos", "%d rascunhos" % st.drafts.size(), 1], ["Lançamentos", "", 6]]
 		"tecnologia":
 			rows = [["Pesquisa e desenvolvimento", "%d ativas" % st.research_count, 0], ["Árvore tecnológica", "", 1], ["Laboratórios", "", 3]]
 		"producao":
@@ -120,7 +120,7 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 					note = "Catálogo de tecnologias indisponível."
 		"produtos":
 			if idx == 0:
-				rows = [["Produtos no portfólio", "0"]]
+				rows = [["Produtos no portfólio", "0"], ["Rascunhos salvos", str(st.drafts.size())]]
 				note = "Nenhum produto criado ainda."
 		"lojas":
 			if idx == 0:

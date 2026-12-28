@@ -251,6 +251,7 @@ func _build_camera_and_ui() -> void:
 	add_child(hud)
 	hud.setup(session)
 	hud.preset_requested.connect(_on_preset)
+	hud.draft_saved.connect(_autosave)
 	hud.cutaway_requested.connect(cycle_cutaway)
 	hud.time_requested.connect(toggle_time)
 	hud.quality_requested.connect(cycle_quality)

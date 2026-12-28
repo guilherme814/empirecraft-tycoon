@@ -9,6 +9,7 @@ signal close_requested()
 signal section_requested(idx: int)
 signal hire_requested(id: String)
 signal fire_requested(id: String)
+signal studio_requested()
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
 
@@ -158,6 +159,12 @@ func _show_section() -> void:
 			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap)
 		else:
 			HrPanels.build_hiring(_content, _st, int(_world.get("seats_total", 0)), func(id: String) -> void: hire_requested.emit(id))
+		return
+	if dept_id == "produtos" and section == 0:
+		ProductPanels.build_portfolio(_content, _st)
+		return
+	if dept_id == "produtos" and section == 1:
+		ProductPanels.build_creation(_content, _st, func() -> void: studio_requested.emit())
 		return
 	var cnt := DepartmentModel.section_content(dept_id, section, _st, _world)
 	if cnt.get("thumb", false) and ResourceLoader.exists(THUMB):

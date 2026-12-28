@@ -30,6 +30,8 @@ static func run(t) -> void:
 	run_compat(t)
 	run_scores_cost(t)
 	run_draft_save(t)
+	run_plan_templates(t)
+	run_session(t)
 
 static func run_catalog(t) -> void:
 	t.ok(_cat.is_valid(), "catálogo de smartphone válido: " + str(_cat.errors))
@@ -210,3 +212,100 @@ static func _stfull(src: CompanyState) -> CompanyState:
 	s.start_year = 2020
 	s.drafts = src.drafts.duplicate(true)
 	return s
+
+static func run_plan_templates(t) -> void:
+	# ponto de equilíbrio e preço justo
+	var ev := SmartphoneEval.evaluate(_build(2020, _flagship_2020()), _cat, _ctx(2020))
+	var margin_unit := float(ev.price) - float(ev.cost.unit_total)
+	t.eq(int(ev.break_even_units), int(ceil(float(ev.dev.rnd_investment) / margin_unit)), "ponto de equilíbrio = P&D / lucro por unidade")
+	t.ok(int(ev.fair_price) > 0, "preço justo calculado")
+	var d := _build(2020, _flagship_2020())
+	d.price = 10
+	t.eq(int(SmartphoneEval.evaluate(d, _cat, _ctx(2020)).break_even_units), -1, "sem lucro por unidade não há ponto de equilíbrio")
+	# etapas de desenvolvimento
+	var simple := SmartphoneEval.evaluate(SmartphoneDraft.make_default(_cat, _techs, 2020), _cat, _ctx(2020))
+	var p_simple := DevPlan.estimate(simple)
+	var p_flag := DevPlan.estimate(ev)
+	t.eq(p_simple.stages.size(), 7, "sete etapas")
+	t.eq((p_simple.stages as Array).map(func(x): return x.id), ["concept", "design", "prototype", "tests", "adjust", "production", "launch"], "ordem das etapas")
+	t.eq(int(p_simple.stages[6].days), 0, "lançamento não tem duração")
+	var sum := 0
+	for st in p_flag.stages:
+		sum += int(st.days)
+	t.eq(sum, int(p_flag.total), "o total soma as etapas")
+	t.ok(int(p_flag.total) > int(p_simple.total), "projeto complexo demora mais")
+	var early := SmartphoneEval.evaluate(_build(2013, {"soc": "soc_14", "ram": "ram_4"}, 1.0), _cat, _ctx(2013, 1.0))
+	var normal := SmartphoneEval.evaluate(_build(2013, {"soc": "soc_14", "ram": "ram_4"}, 1.0), _cat, _ctx(2016))
+	t.ok(int(DevPlan.estimate(early).total) > int(DevPlan.estimate(normal).total), "tecnologia antecipada alonga o prazo")
+	t.ok(int(DevPlan.estimate(simple, 2.0).total) > int(p_simple.total), "equipe mais lenta alonga o prazo")
+	t.eq(DevPlan.estimate({"complete": false}).total, 0, "sem projeto válido não há plano")
+	# modelos prontos: cada segmento, em cada época, sai sem erros e com segmento certo
+	for y in [2013, 2016, 2020, 2024]:
+		var scores := []
+		for kind in SmartphoneTemplates.KINDS:
+			var tpl := SmartphoneTemplates.build(kind, _cat, _techs, y)
+			var e := SmartphoneEval.evaluate(tpl, _cat, _ctx(y))
+			t.ok(bool(e.ok), "modelo %s em %d sem erros: %s" % [kind, y, str(SmartphoneEval.issue_codes(e))])
+			t.eq(tpl.segment, kind, "modelo %s em %d tem o segmento certo" % [kind, y])
+			scores.append(float(e.overall))
+			t.ok(not SmartphoneEval.issue_codes(e).has("early") and not SmartphoneEval.issue_codes(e).has("locked"), "modelo %s em %d não antecipa tecnologia" % [kind, y])
+		if y >= 2020:
+			t.ok(scores[3] > scores[0], "flagship de %d é melhor que o de entrada" % y)
+	var gaming := SmartphoneEval.evaluate(SmartphoneTemplates.build("gaming", _cat, _techs, 2024), _cat, _ctx(2024))
+	var mid := SmartphoneEval.evaluate(SmartphoneTemplates.build("mid", _cat, _techs, 2024), _cat, _ctx(2024))
+	t.ok(float(gaming.profile_scores.gamer) > float(mid.profile_scores.gamer), "o modelo gaming agrada mais o perfil gamer")
+	t.eq(SmartphoneTemplates.build("nao_existe", _cat, _techs, 2020).segment, "mid", "segmento desconhecido vira intermediário")
+
+static func run_session(t) -> void:
+	var st := CompanyState.new()
+	st.founded = true
+	st.start_year = 2013
+	var s := StudioSession.create(st, _techs, _cat)
+	t.ok(s.ready() and bool(s.ev.ok) and not s.dirty, "sessão abre com projeto válido e sem alterações")
+	t.eq(s.year(), 2013, "ano da campanha")
+	var n := [0]   # lista: a função anônima não altera inteiros locais
+	s.changed.connect(func() -> void: n[0] += 1)
+	s.choose("display", "dsp_nao_existe")
+	t.eq(n[0], 0, "componente desconhecido é ignorado")
+	s.choose("soc", "ram_2")
+	t.eq(n[0], 0, "componente de outra categoria é ignorado")
+	s.choose("soc", "soc_5")
+	t.ok(s.has_errors() and SmartphoneEval.issue_codes(s.ev).has("locked") and s.dirty and n[0] == 1, "escolher tecnologia futura mostra o erro e marca alteração")
+	t.ok(s.draft.history.size() == 1, "a decisão entra no histórico")
+	s.choose("soc", "soc_28")
+	t.ok(not s.has_errors(), "voltar à tecnologia da época corrige")
+	s.toggle_extra("ex_ultra")
+	t.eq((s.draft.selections.camera_extra as Array).size(), 1, "câmera extra ligada")
+	for x in ["ex_macro", "ex_tele", "ex_peri"]:
+		s.toggle_extra(x)
+	t.ok((s.draft.selections.camera_extra as Array).size() <= 3, "no máximo 3 câmeras extras")
+	s.set_segment("premium")
+	t.eq(s.draft.segment, "premium", "segmento")
+	s.set_price(999)
+	t.eq(int(s.ev.price), 999, "preço manual")
+	s.set_price(0)
+	t.eq(int(s.ev.price), int(s.ev.suggested_price), "preço 0 volta ao sugerido")
+	s.set_color("blue")
+	t.eq(s.draft.color, "blue", "cor")
+	s.set_color("rosa_choque")
+	t.eq(s.draft.color, "blue", "cor desconhecida é ignorada")
+	s.rename("  Meu Phone  ")
+	t.eq(s.draft.name, "Meu Phone", "nome sem espaços nas pontas")
+	s.rename("")
+	t.eq(s.draft.name, "Meu Phone", "nome vazio é ignorado")
+	var r := s.save()
+	t.ok(bool(r.ok) and not s.dirty and s.drafts().size() == 1, "salvar grava e limpa a marca de alteração")
+	var saved_id := String(r.id)
+	s.new_draft()
+	t.ok(s.draft.id == "" and s.draft.name == StudioSession.NEW_NAME, "novo projeto começa limpo")
+	t.ok(s.load_draft(saved_id) and s.draft.name == "Meu Phone" and s.draft.segment == "premium", "carregar devolve o projeto salvo")
+	t.ok(not s.load_draft("sp999"), "carregar id inexistente falha")
+	s.apply_template("flagship")
+	t.ok(s.draft.id == saved_id and s.draft.name == "Meu Phone" and s.draft.color == "blue", "modelo mantém id, nome e cor")
+	t.ok(not s.has_errors() and s.draft.segment == "flagship", "modelo aplicado é válido")
+	t.ok(s.delete_draft(saved_id) and s.drafts().is_empty() and s.draft.id == "", "apagar o aberto vira projeto novo")
+	# a eficiência de pesquisa vem do RH: contratar pesquisadores libera antecipar
+	st.day_index = 0
+	t.eq(s.efficiency(), 0.0, "sem equipe não há eficiência")
+	var broken := StudioSession.create(st, _techs, SmartphoneCatalog.parse({"schema_version": 1, "categories": [], "components": []}, _techs))
+	t.ok(not broken.ready() and broken.load_error != "", "catálogo inválido bloqueia a sessão com motivo")

@@ -183,7 +183,8 @@ static func evaluate(d: SmartphoneDraft, cat: SmartphoneCatalog, ctx: Dictionary
 		"stats": {"thickness_mm": thickness, "weight_g": weight, "autonomy_h": autonomy, "avg_power_w": avg_w, "thermal_factor": thermal,
 			"heat_load": heat_load, "cooling_capacity": capacity, "charge_w": _num(bat, "charge_w"), "camera_bump_mm": bump},
 		"cost": {"groups": g, "components": comps, "assembly": assembly, "logistics": logistics, "quality": quality, "warranty": warranty, "unit_total": unit},
-		"suggested_price": suggested, "price": price, "margin_pct": margin,
+		"suggested_price": suggested, "price": price, "margin_pct": margin, "fair_price": int(round(fair)),
+		"break_even_units": int(ceil(rnd / (float(price) - unit))) if float(price) > unit else -1,
 		"dev": {"rnd_investment": rnd, "early_components": early_ids, "max_early_years": max_early}}
 
 static func issue_codes(ev: Dictionary) -> Array:

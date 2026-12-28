@@ -9,6 +9,7 @@ signal time_requested()
 signal quality_requested()
 signal diag_toggled(on: bool)
 signal selection_cleared()
+signal draft_saved()
 
 var session: GameSession
 var world: Dictionary = {}
@@ -26,6 +27,7 @@ var ctx: ContextPanel
 var right: RightInformationPanel
 var rail: NavigationRail
 var dept_screen: DepartmentScreens
+var studio: StudioScreen
 var notif: NotificationCenter
 var settings: SettingsPanel
 var tab_right: HudButton
@@ -37,6 +39,8 @@ var _selection: String = ""     # "" | "employee" | "station"
 var _sel_info: Dictionary = {}
 var _right_on: bool = false      # painel direito desejado pelo jogador (só com um departamento aberto)
 var _shown_dept: String = ""
+var _studio_open: bool = false
+var _studio_session: StudioSession
 
 func setup(s: GameSession) -> void:
 	session = s
@@ -66,6 +70,10 @@ func setup(s: GameSession) -> void:
 	dept_screen.name = "DepartmentScreens"
 	root.add_child(dept_screen)
 	dept_screen.build()
+	studio = StudioScreen.new()
+	studio.name = "StudioScreen"
+	studio.visible = false
+	root.add_child(studio)
 	notif = NotificationCenter.new()
 	notif.name = "NotificationCenter"
 	root.add_child(notif)
@@ -95,12 +103,14 @@ func _wire() -> void:
 	top.pause_pressed.connect(session.cmd_toggle_pause)
 	top.speed_pressed.connect(session.cmd_set_speed)
 	top.notifications_pressed.connect(func() -> void:
+		_studio_open = false
 		settings.visible = false
 		if compact:
 			navstate.close()
 		notif.toggle(session.state)
 		_layout())
 	top.settings_pressed.connect(func() -> void:
+		_studio_open = false
 		notif.visible = false
 		if not settings.visible:
 			navstate.close()   # um painel por vez: abrir as configurações fecha o departamento (em qualquer tela)
@@ -120,6 +130,9 @@ func _wire() -> void:
 	dept_screen.section_requested.connect(func(idx: int) -> void: navstate.open_section(idx))
 	dept_screen.hire_requested.connect(func(id: String) -> void: session.cmd_hire(id))
 	dept_screen.fire_requested.connect(func(id: String) -> void: session.cmd_fire(id))
+	dept_screen.studio_requested.connect(open_studio)
+	studio.close_requested.connect(close_studio)
+	studio.draft_saved.connect(func() -> void: draft_saved.emit())
 	navstate.changed.connect(_on_nav_changed)
 	tab_right.pressed.connect(func() -> void:
 		right.visible = true
@@ -185,9 +198,34 @@ func _select_dept(id: String) -> void:
 func open_department(id: String, idx: int) -> void:
 	navstate.jump(id, idx)
 
+## Abre o Studio de Smartphone no lugar do painel de departamento. O projeto em edição fica guardado enquanto o jogo roda.
+func open_studio() -> void:
+	if _studio_session == null or _studio_session.state != session.state:
+		_studio_session = StudioSession.create(session.state)
+		if not _studio_session.ready():
+			session.state.notify("Studio indisponível", _studio_session.load_error)
+			_studio_session = null
+			return
+		studio.build(_studio_session)
+	_studio_open = true
+	settings.visible = false
+	notif.visible = false
+	navstate.close()
+	_layout()
+
+func close_studio() -> void:
+	if not _studio_open:
+		return
+	_studio_open = false
+	navstate.open_dept("produtos")
+
+func studio_is_open() -> bool:
+	return _studio_open
+
 func _on_nav_changed() -> void:
 	rail.set_selected(navstate.dept if navstate.is_open else "")
 	if navstate.is_open:
+		_studio_open = false
 		settings.visible = false
 		notif.visible = false
 		if _shown_dept != navstate.dept:
@@ -258,8 +296,8 @@ func _layout() -> void:
 	if compact and not was_compact:
 		_right_on = false
 	# exclusão mútua dos painéis laterais do lado direito (aviso > seleção > informação do departamento)
-	ctx.visible = _selection != "" and not notif.visible
-	right.visible = _right_on and navstate.is_open and _selection == "" and not notif.visible and not compact
+	ctx.visible = _selection != "" and not notif.visible and not _studio_open
+	right.visible = _right_on and navstate.is_open and _selection == "" and not notif.visible and not compact and not _studio_open
 	# barra superior
 	_place(top, Vector2(0, 0), Vector2(1, 0), m + sf.x, m + sf.y, -(m + sf.z), m + sf.y + top_h)
 	var below := m + sf.y + top_h + 10.0
@@ -275,6 +313,11 @@ func _layout() -> void:
 	# níveis 2 e 3: painel acoplado ao lado do trilho (o cenário continua visível e arrastável)
 	var panel_w := 600.0 if compact else 700.0
 	var panel_x := rail_x + rail_w + 10.0
+	studio.visible = _studio_open
+	if _studio_open:
+		studio.set_compact(compact)
+		studio.set_narrow(vp.x < 1160.0)
+		_place(studio, Vector2(0, 0), Vector2(1, 1), panel_x, below, -(m + sf.z), -bottom_margin)
 	dept_screen.set_metrics(200.0 if compact else 230.0, 54.0 if compact else 58.0)
 	_place(dept_screen, Vector2(0, 0), Vector2(0, 1), panel_x, below, panel_x + panel_w, -bottom_margin)
 	var right_w := 340.0 if compact else 410.0
@@ -283,7 +326,7 @@ func _layout() -> void:
 	_place(ctx, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
 	_place(right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - right_w, below, -(m + sf.z), below + 100.0)
 	# abas de borda para reabrir (nunca duas ao mesmo tempo sobre o mesmo painel)
-	tab_right.visible = navstate.is_open and not right.visible and _selection == "" and not compact and not notif.visible
+	tab_right.visible = navstate.is_open and not right.visible and _selection == "" and not compact and not notif.visible and not _studio_open
 	_place(tab_right, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 52.0, below, -(m + sf.z), below + 52.0)
 	# janelas centrais (somente configurações; os departamentos usam a gaveta)
 	var max_h := vp.y - below - bottom_margin
@@ -312,7 +355,7 @@ func set_diag_text(t: String) -> void:
 ## Retângulos ocupados pela HUD (a câmera não deve reagir a toques dentro deles).
 func blocked_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c in [top, ctx, right, rail, dept_screen, notif, settings, tab_right, diag_panel]:
+	for c in [top, ctx, right, rail, dept_screen, studio, notif, settings, tab_right, diag_panel]:
 		var ctl := c as Control
 		if ctl != null and ctl.visible:
 			out.append(ctl.get_global_rect())
