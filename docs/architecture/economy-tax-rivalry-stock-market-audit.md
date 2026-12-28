@@ -103,7 +103,9 @@ A participação deve resultar da atratividade relativa de produtos, preço, qua
 - reação a lançamentos rivais;
 - custo de conquistar participação adicional.
 
-**Próxima melhoria estrutural:** limitar a oferta dos rivais por capacidade/estoque real. Atualmente a demanda rival é convertida em receita pela atratividade dos produtos; a simulação ainda precisa representar explicitamente produção, estoque, ruptura e capacidade por produto. Sem isso, a participação é uma participação potencial de atratividade, não necessariamente unidades efetivamente entregues.
+**Implementado nesta etapa:** cada produto rival tem um teto diário de atendimento derivado de equipe, escala financeira, tipo de empresa, número de categorias e linhas ativas, com ajuste por complexidade da categoria. A procura teórica é dividida entre marcas e depois limitada por essa capacidade. Unidades não atendidas ficam registradas como vendas perdidas. A participação oficial usa unidades efetivamente entregues no último mês; a participação por atratividade permanece exposta separadamente como participação potencial.
+
+**Limite atual:** a capacidade ainda é uma aproximação de produção diária; não é uma fábrica com fila de ordens, estoque físico, fornecedores, lead time e logística por SKU. Esses componentes continuam sendo uma fase posterior.
 
 ## 4. Ações e mercado de capitais
 
@@ -123,14 +125,20 @@ O sistema existente já oferece carteira do jogador, IPO, recompra, preço, hist
 | Valor de mercado | preço por ação × ações em circulação |
 | Lucro por ação (EPS) | lucro atribuível aos acionistas / ações |
 | P/L | preço por ação / lucro por ação positivo |
-| Dividend yield | dividendos mensais recentes anualizados / valor de mercado |
+| Dividend yield | dividendo mensal recente anualizado / valor de mercado do free float |
 | Dívida/valor | dívida financeira / valor de mercado |
 | Free float | percentual negociável no mercado |
 | Retorno total | valorização + dividendos − custos |
 
-O dividend yield do jogador usa o último pagamento mensal anualizado, não o total histórico acumulado. Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico. Retenções na fonte de dividendos devem ser registradas na arrecadação pública por país.
+O dividend yield do jogador usa o último pagamento mensal anualizado e o valor de mercado correspondente à participação pública (free float), não o total histórico acumulado nem o valor de 100% do capital. Dividendos e recompras são limitados ao caixa acima de dois meses de folha e aluguel. IPO e recompra rejeitam percentuais inválidos e não podem ultrapassar 49% de free float. Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico. Retenções na fonte de dividendos devem ser registradas na arrecadação pública por país.
 
-## 5. Testes e critérios de aceite
+## 5. Identidade visual dos concorrentes
+
+Foi criado o arquivo `data/brand_logos.json` com 14 marcas: Apple, Samsung, Google, Microsoft, Xiaomi, Huawei, Sony, Intel, NVIDIA, Nintendo, Nothing, OnePlus, Lenovo e Valve. Cada marca recebe símbolo geométrico vetorial, paleta, placa, textura e estilo tipográfico próprios. As formas são interpretações originais para o jogo, não reprodução oficial de marcas registradas.
+
+`Identity.brand_logo(name)` entrega a definição à `LogoView`, que é usada no ranking e nos cartões da bolsa. A identidade customizável do jogador continua independente do catálogo dos concorrentes.
+
+## 6. Testes e critérios de aceite
 
 ### Fiscalidade
 - Venda bruta = receita líquida + imposto destacado.
@@ -148,22 +156,29 @@ O dividend yield do jogador usa o último pagamento mensal anualizado, não o to
 - Dívida, juros, folha, P&D e marketing afetam caixa e lucro uma única vez.
 - Empresa em crise reduz investimento, contratações e dividendos.
 - Participação por categoria e total permanece entre 0% e 100%.
+- Vendas rivais entregues nunca excedem o teto diário de capacidade.
+- Participação efetiva é calculada a partir das unidades entregues e separada da participação potencial.
 
 ### Bolsa
 - Compra não excede ações disponíveis no free float.
 - Emissão aumenta caixa e ações em circulação, com diluição proporcional.
 - Recompra reduz caixa e free float.
 - Dividendos não são deduzidos do lucro operacional.
-- Preço, EPS, P/L e dividend yield usam a mesma base de ações.
+- Distribuição e recompra preservam a reserva de caixa operacional.
+- Preço, EPS, P/L e dividend yield usam a mesma base de ações e free float.
 
-## 6. Próximas etapas prioritárias
+### Identidade
+- Todas as 14 marcas têm símbolos vetoriais válidos e únicos.
+- Ranking e cartões da bolsa reutilizam o mesmo catálogo de marca.
+
+## 7. Próximas etapas prioritárias
 
 | Prioridade | Entrega | Critério |
 |---|---|---|
 | P0 | Unificar reserva mínima da IA | todas as decisões usam a mesma regra |
 | P0 | Testes fiscais e de liquidez | casos positivos, negativos e limites cobertos |
-| P1 | Oferta rival limitada por capacidade e estoque | unidades vendidas nunca excedem disponibilidade |
-| P1 | Participação real por unidades entregues | separar share de atratividade e share de vendas |
+| P1 | Fábrica rival com inventário, fila e lead time | unidades vendidas nunca excedem estoque disponível |
+| P1 | Afinar capacidade rival por planta, SKU e fornecedores | diferenciar falta de produção, de componentes e de distribuição |
 | P1 | Memória de estratégia por concorrente | medir decisão, custo, retorno e mudança de plano |
 | P1 | Valoração e diluição de ações | reconciliação de ações e capitalização |
 | P2 | Cenários macroeconômicos | juros, inflação, desemprego e confiança afetam custos e demanda |
