@@ -956,6 +956,8 @@ func test_rival_reactions() -> void:
 	var m2 := Market.new(r)
 	m2.load_dict(old)
 	check(m2.rivals.size() == 14 and m2.rivals[0].has("launches") and m2.rivals[0].has("war_until"), "save antigo ganha rivais novos e campos")
+	check(m2.rivals[0].has("units_sold_month") and m2.rivals[0].has("units_sold_last_month")
+		and m2.rivals[0].has("contract_income_month"), "save antigo migra métricas de oferta e contratos")
 
 func test_store_country_summary() -> void:
 	var c := staffed(21)
