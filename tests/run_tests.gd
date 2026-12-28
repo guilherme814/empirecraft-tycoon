@@ -30,8 +30,13 @@ func _init() -> void:
 		print("INICIANDO SUÍTE: " + f)
 		t.suite = f.get_basename()
 		var s: GDScript = load("res://tests/unit/" + f)
-		if s == null:
-			t.ok(false, "não carregou " + f)
+		if s == null or not s.can_instantiate():
+			t.ok(false, "não carregou ou contém erro de parse: " + f)
+			print("SUÍTE IGNORADA: " + f)
+			continue
+		if not s.has_method("run"):
+			t.ok(false, "não possui static func run(t): " + f)
+			print("SUÍTE INVÁLIDA: " + f)
 			continue
 		s.run(t)
 		print("CONCLUÍDA SUÍTE: " + f)
