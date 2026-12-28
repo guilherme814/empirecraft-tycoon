@@ -52,7 +52,7 @@ static func run(t) -> void:
 	t.eq(d1.action, d2.action, "decisão da IA é determinística")
 	t.eq(d1.spend, d2.spend, "gasto da IA é determinístico")
 	t.ok(int(d1.spend) <= 10000, "IA não gasta acima do caixa excedente")
-	 t.ok(int(d1.rival.cash) >= reserve, "IA preserva reserva operacional")
+	t.ok(int(d1.rival.cash) >= reserve, "IA preserva reserva operacional")
 	var specialist: Dictionary = innovator.duplicate(true)
 	var specialist_products: Array = specialist.products
 	specialist_products[0]["last_units"] = int(specialist_products[0].capacity)
