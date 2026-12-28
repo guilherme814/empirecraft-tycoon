@@ -105,7 +105,7 @@ A participação deve resultar da atratividade relativa de produtos, preço, qua
 
 **Implementado nesta etapa:** cada produto rival tem um teto diário de atendimento derivado de equipe, escala financeira, tipo de empresa, número de categorias e linhas ativas, com ajuste por complexidade da categoria. A procura teórica é dividida entre marcas e depois limitada por essa capacidade. Unidades não atendidas ficam registradas como vendas perdidas. A participação oficial usa unidades efetivamente entregues no último mês; a participação por atratividade permanece exposta separadamente como participação potencial.
 
-**Limite atual:** a capacidade ainda é uma aproximação de produção diária; não é uma fábrica com fila de ordens, estoque físico, fornecedores, lead time e logística por SKU. Esses componentes continuam sendo uma fase posterior.
+**Limites atuais:** a capacidade ainda é uma aproximação de produção diária; não é uma fábrica com fila de ordens, estoque físico, fornecedores, lead time e logística por SKU. Esses componentes continuam sendo uma fase posterior. Royalties e contratos B2B entram na receita tributável do fornecedor e na despesa do comprador, mas ainda usam uma simplificação fiscal: o IVA/VAT específico dessas operações transfronteiriças não é apurado separadamente. O IVA/VAT sobre venda ao consumidor continua apurado e liquidado pelo mecanismo fiscal já existente.
 
 ## 4. Ações e mercado de capitais
 
