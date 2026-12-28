@@ -563,6 +563,18 @@ func test_identity_and_rivals() -> void:
 	var rc := Company.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(rc.logo.symbol == "crown" and rc.logo.c1 == "4cd18a" and rc.decor.chair == "executive" and rc.decor.desk == "wood", "identidade sobrevive ao save/load")
 	check(Company.from_dict({"version": 5}).logo == Identity.default_logo(), "save antigo ganha logotipo padrão")
+	# Logotipos vetoriais exclusivos das 14 marcas concorrentes.
+	var brand_catalog: Dictionary = GameData.brand_logos().get("brands", {})
+	check(brand_catalog.size() == 14, "catálogo contém 14 logotipos de concorrentes")
+	var brand_symbols := {}
+	for brand_name in brand_catalog:
+		var brand_logo: Dictionary = Identity.brand_logo(str(brand_name))
+		var brand_symbol := str(brand_logo.get("symbol", ""))
+		check(not brand_symbol.is_empty(), "marca %s tem símbolo" % str(brand_name))
+		check(Geometry2D.triangulate_polygon(Identity.points(brand_symbol)).size() >= 3,
+			"logotipo %s tem geometria vetorial válida" % str(brand_name))
+		check(not brand_symbols.has(brand_symbol), "marca %s tem símbolo exclusivo" % str(brand_name))
+		brand_symbols[brand_symbol] = true
 	# concorrentes reais
 	var mrng := RandomNumberGenerator.new()
 	mrng.seed = 5
