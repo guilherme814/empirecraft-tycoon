@@ -104,9 +104,9 @@ static func run(t) -> void:
 			"role_id":"researcher","skill":1.0,"salary":3600})
 	var estimate := ResearchSimulation.estimate(research_state, techs, "cpu_3nm")
 	t.ok(bool(estimate.ok), "equipe libera projeto futuro com pré-requisitos")
+	var before_cash := research_state.money
 	var started := ResearchSimulation.start(research_state, techs, "cpu_3nm")
 	t.ok(bool(started.ok), "P&D inicia")
-	var before_cash := research_state.money
 	t.ok(int(research_state.research_active.cost) > 0 and research_state.money < before_cash, "investimento em P&D é debitado")
 	for i in 250:
 		ResearchSimulation.advance_day(research_state, techs)
