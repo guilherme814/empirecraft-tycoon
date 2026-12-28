@@ -592,6 +592,28 @@ func tax_revenue_summary(country_id: String = "") -> Dictionary:
 	})
 	return country_data.duplicate(true)
 
+## Ranking por unidades realmente entregues no último mês.
+func realized_rival_shares(cat_id: String) -> Array:
+	var total := float(player_units_sold_last_month.get(cat_id, 0.0))
+	for rival in rivals:
+		var units: Dictionary = rival.get("units_sold_last_month", {})
+		total += maxf(0.0, float(units.get(cat_id, 0.0)))
+	if total <= 0.0:
+		return []
+	var result: Array = []
+	for rival in rivals:
+		var units: Dictionary = rival.get("units_sold_last_month", {})
+		var sold := maxf(0.0, float(units.get(cat_id, 0.0)))
+		result.append({"name": str(rival.name), "share": sold / total, "units": sold,
+			"mine": false, "realized": true, "goal": str(rival.get("goal", "profitability")),
+			"primary_focus": str(rival.get("primary_focus", ""))})
+	var player_units := maxf(0.0, float(player_units_sold_last_month.get(cat_id, 0.0)))
+	if player_units > 0.0:
+		result.append({"name": "Você", "share": player_units / total, "units": player_units,
+			"mine": true, "realized": true, "goal": "player", "primary_focus": ""})
+	result.sort_custom(func(a, b): return float(a.share) > float(b.share))
+	return result
+
 ## Participação efetiva de mercado do rival, incluindo a opção externa e o produto do jogador.
 func rival_market_share(company_name: String, cat_id: String, day: int) -> float:
 	var own_attractiveness := 0.0
