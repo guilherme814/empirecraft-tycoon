@@ -124,19 +124,39 @@ func add_trend(cat_id: String, mult: float, days: int, day: int) -> void:
 	trends.append({"cat": cat_id, "mult": mult, "until": day + days})
 
 func launch_competitor(cat_id: String, day: int) -> Dictionary:
+	if rivals.is_empty():
+		seed_rivals()
 	var ri := _pick_rival(cat_id)
+	if ri < 0:
+		return {}
+	return launch_rival_product(ri, cat_id, day)
+
+## Lança diretamente pela empresa indicada. Reações competitivas usam esta entrada para
+## nunca atribuir um produto à marca errada nem atualizar o histórico de outro concorrente.
+func launch_rival_product(ri: int, cat_id: String, day: int,
+		quality_floor: float = -1.0, price_ceiling: float = -1.0) -> Dictionary:
+	if ri < 0 or ri >= rivals.size():
+		return {}
+	var cat: Dictionary = GameData.category(cat_id)
+	if cat.is_empty():
+		return {}
 	var r: Dictionary = rivals[ri]
 	_ensure_rival(r)
+	if bool(r.get("owned", false)):
+		return {}
 	var q := expectation(day) * rng.randf_range(0.8, 1.3) * float(r.tech) * float(r.get("q_mult", 1.0)) * (1.0 + RivalAI.partner_bonus(r))
-	var cat: Dictionary = GameData.category(cat_id)
+	if quality_floor > 0.0:
+		q = maxf(q, quality_floor)
 	var price := float(cat.fair_price) * (0.5 + q / 100.0) * rng.randf_range(0.9, 1.1) * float(r.get("price_mult", 1.0))
-	var c := {"id": _next_id, "company": r.name, "rival": ri, "cat": cat_id, "quality": q, "price": price, "born": day}
+	if price_ceiling > 0.0:
+		price = minf(price, price_ceiling)
+	var product := {"id": _next_id, "company": r.name, "rival": ri, "cat": cat_id, "quality": q, "price": price, "born": day}
 	_next_id += 1
 	r.products_made = int(r.products_made) + 1
-	c["pname"] = "%s %s%d" % [r.name, str(RivalAI.PREFIX.get(cat_id, "X")), 100 + int(r.products_made)]
-	comp_products.append(c)
-	_record_launch(ri, c)
-	return c
+	product["pname"] = "%s %s%d" % [r.name, str(RivalAI.PREFIX.get(cat_id, "X")), 100 + int(r.products_made)]
+	comp_products.append(product)
+	_record_launch(ri, product)
+	return product
 
 ## Guarda o lançamento no histórico do rival e atualiza o produto-estrela (melhor qualidade).
 func _record_launch(ri: int, c: Dictionary) -> void:
@@ -249,9 +269,11 @@ static func focus_has(r: Dictionary, cat_id: String) -> bool:
 func _pick_rival(cat_id: String) -> int:
 	if rivals.is_empty():
 		seed_rivals()
-	var best := 0
+	var best := -1
 	var best_w := -1.0
 	for i in rivals.size():
+		if bool(rivals[i].get("owned", false)):
+			continue
 		var w: float = rng.randf() * float(rivals[i].aggr) * (2.0 if focus_has(rivals[i], cat_id) else 0.35)
 		if w > best_w:
 			best_w = w
@@ -490,17 +512,13 @@ func react_to_launch(cat_id: String, quality: float, price: float, day: int) -> 
 				r.tech = float(r.tech) + 0.03
 				out.append({"text": "%s acelerou a pesquisa e desenvolvimento após o seu lançamento" % r.name, "kind": "bad"})
 			"volume":
-				var c := launch_competitor(cat_id, day)
-				c.rival = i
-				c.company = r.name
-				c.price = minf(float(c.price), price * 0.95)
-				out.append({"text": "%s respondeu rápido com um novo aparelho de %s mais barato" % [r.name, cat_name], "kind": "bad"})
+				var volume_product := launch_rival_product(i, cat_id, day, -1.0, price * 0.95)
+				if not volume_product.is_empty():
+					out.append({"text": "%s respondeu rápido com um novo aparelho de %s mais barato" % [r.name, cat_name], "kind": "bad"})
 			_:
-				var c2 := launch_competitor(cat_id, day)
-				c2.rival = i
-				c2.company = r.name
-				c2.quality = maxf(float(c2.quality), quality * 1.04)
-				out.append({"text": "%s contra-atacou com um novo %s de qualidade superior" % [r.name, cat_name], "kind": "bad"})
+				var premium_product := launch_rival_product(i, cat_id, day, quality * 1.04)
+				if not premium_product.is_empty():
+					out.append({"text": "%s contra-atacou com um novo %s de qualidade superior" % [r.name, cat_name], "kind": "bad"})
 	return out
 
 func _cut_prices(ri: int, cat_id: String, mult: float) -> void:
