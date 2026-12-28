@@ -51,7 +51,7 @@ static func post(st, kind: String, amount: int, description: String, apply_cash:
 		month["research"] = int(month.get("research", 0)) - reduction
 		month["expenses"] = maxi(0, int(month.get("expenses", 0)) - reduction)
 	var rows: Array = st.economy["transactions"]
-	var date := st.date_today()
+	var date: Vector3i = st.date_today()
 	rows.append({"day": st.day_index + 1, "year": date.x, "month": date.y, "kind": kind,
 		"amount": value, "cash_delta": delta if apply_cash else 0, "description": description.substr(0, 120)})
 	while rows.size() > MAX_TRANSACTIONS:

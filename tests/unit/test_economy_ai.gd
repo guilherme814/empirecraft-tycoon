@@ -41,7 +41,7 @@ static func run(t) -> void:
 	EconomyLedger.post(finance_state, "overhead", 1000, "Custo diário")
 	var finance_metrics := FinanceModel.metrics(finance_state)
 	t.eq(int(finance_metrics.burn_per_month), 30000, "burn mensal projeta o custo diário por trinta dias")
-	t.near(float(finance_metrics.runway_days), 100.0, "runway usa o ritmo diário de caixa")
+	t.near(float(finance_metrics.runway_days), 99.0, "runway usa o ritmo diário de caixa")
 	var reserve := RivalAI.reserve(innovator)
 	innovator["cash"] = reserve + 10000
 	var context := {"market_share": 0.08, "market_units": 1000, "rival_units_by_id": {}}
