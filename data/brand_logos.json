@@ -1,0 +1,130 @@
+{
+  "brands": {
+    "Apple": {
+      "symbol": "apple_mark",
+      "c1": "d7dbe4",
+      "c2": "20252d",
+      "shape": "round",
+      "pattern": "none",
+      "grad": "grad",
+      "style": "lower"
+    },
+    "Samsung": {
+      "symbol": "orbit_mark",
+      "c1": "5aa9ff",
+      "c2": "102d58",
+      "shape": "circle",
+      "pattern": "diag",
+      "grad": "flat",
+      "style": "caps"
+    },
+    "Google": {
+      "symbol": "spark_mark",
+      "c1": "4cd18a",
+      "c2": "153c32",
+      "shape": "round",
+      "pattern": "dots",
+      "grad": "grad",
+      "style": "lower"
+    },
+    "Microsoft": {
+      "symbol": "window_mark",
+      "c1": "5aa9ff",
+      "c2": "17304c",
+      "shape": "square",
+      "pattern": "grid",
+      "grad": "flat",
+      "style": "title"
+    },
+    "Xiaomi": {
+      "symbol": "mi_mark",
+      "c1": "ff7a3d",
+      "c2": "4a2015",
+      "shape": "round",
+      "pattern": "none",
+      "grad": "grad",
+      "style": "lower"
+    },
+    "Huawei": {
+      "symbol": "petal_mark",
+      "c1": "ff5d6c",
+      "c2": "4c1c2c",
+      "shape": "circle",
+      "pattern": "none",
+      "grad": "flat",
+      "style": "lower"
+    },
+    "Sony": {
+      "symbol": "wave_mark",
+      "c1": "d7dbe4",
+      "c2": "20252d",
+      "shape": "square",
+      "pattern": "stripes",
+      "grad": "flat",
+      "style": "caps"
+    },
+    "Intel": {
+      "symbol": "circuit_mark",
+      "c1": "5aa9ff",
+      "c2": "102d58",
+      "shape": "circle",
+      "pattern": "none",
+      "grad": "grad",
+      "style": "lower"
+    },
+    "NVIDIA": {
+      "symbol": "eye_mark",
+      "c1": "76c442",
+      "c2": "18351b",
+      "shape": "square",
+      "pattern": "none",
+      "grad": "flat",
+      "style": "caps"
+    },
+    "Nintendo": {
+      "symbol": "controller_mark",
+      "c1": "ff4d57",
+      "c2": "4a151d",
+      "shape": "round",
+      "pattern": "none",
+      "grad": "grad",
+      "style": "caps"
+    },
+    "Nothing": {
+      "symbol": "pixel_mark",
+      "c1": "e9ecf2",
+      "c2": "181a1f",
+      "shape": "square",
+      "pattern": "dots",
+      "grad": "flat",
+      "style": "caps"
+    },
+    "OnePlus": {
+      "symbol": "plus_mark",
+      "c1": "ff5d6c",
+      "c2": "401923",
+      "shape": "square",
+      "pattern": "none",
+      "grad": "flat",
+      "style": "caps"
+    },
+    "Lenovo": {
+      "symbol": "lenovo_mark",
+      "c1": "ff5d6c",
+      "c2": "3b1620",
+      "shape": "round",
+      "pattern": "diag",
+      "grad": "flat",
+      "style": "lower"
+    },
+    "Valve": {
+      "symbol": "aperture_mark",
+      "c1": "d7dbe4",
+      "c2": "20252d",
+      "shape": "circle",
+      "pattern": "none",
+      "grad": "flat",
+      "style": "caps"
+    }
+  }
+}
