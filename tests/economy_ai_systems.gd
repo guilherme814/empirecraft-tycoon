@@ -187,10 +187,13 @@ func test_rival_competition_and_stocks() -> int:
 	failures += check("own-company dividends are recorded as financing cash outflow",
 		listed_company.money < own_cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
 	var listed_metrics := listed_company.stocks.metrics(listed_company)
-	failures += check("dividend yield uses latest monthly payout and public float",
+	failures += check("dividend yield uses latest monthly payout and public float market cap",
 		is_equal_approx(float(listed_metrics.dividend_yield),
 			listed_company.stocks.dividends_paid_last_month * 12.0 /
-			maxf(listed_company.stocks.value * listed_company.stocks.public_pct, 1.0)))
+			maxf(listed_company.stocks.price * float(listed_metrics.public_shares), 1.0)))
+	failures += check("market capitalization reconciles to traded share price",
+		is_equal_approx(float(listed_metrics.market_cap),
+			listed_company.stocks.price * float(listed_metrics.shares_outstanding)))
 	failures += check("stock dashboard exposes payout ratio",
 		listed_metrics.has("dividend_payout_ratio"))
 	# IPO and buyback reject non-finite/negative percentages without mutating capital.
