@@ -37,6 +37,7 @@ func _initialize() -> void:
 	failures += check("news event changes public perception", is_equal_approx(m.perception_of("Rival X"), 42.0))
 	failures += test_tax_engine()
 	failures += test_rival_competition_and_stocks()
+	failures += test_supply_capacity_and_b2b_accounting()
 	print("Economy/AI/Newsroom checks: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -190,6 +191,46 @@ func test_rival_competition_and_stocks() -> int:
 		is_equal_approx(float(listed_metrics.dividend_yield),
 			listed_company.stocks.dividends_paid_last_month * 12.0 / maxf(listed_company.stocks.value, 1.0)))
 	return failures
+
+func test_supply_capacity_and_b2b_accounting() -> int:
+	var failures := 0
+	var market := Market.new(RandomNumberGenerator.new())
+	market.rng.seed = 441
+	market.seed_rivals()
+	var apple_index := market.rival_index("Apple")
+	var capacity := market.rival_product_daily_capacity(apple_index, "phone")
+	var supply := market.fulfill_rival_demand(apple_index, "phone", capacity * 3.0, 100.0)
+	failures += check("rival deliveries never exceed daily production capacity",
+		float(supply.sold) <= capacity + 0.001 and is_equal_approx(float(supply.sold), capacity))
+	failures += check("unserved rival demand is recorded as lost sales",
+		float(supply.lost) > 0.0 and is_equal_approx(float(supply.requested),
+			float(supply.sold) + float(supply.lost)))
+	var apple: Dictionary = market.rivals[apple_index]
+	failures += check("capacity-limited sales create revenue only for delivered units",
+		is_equal_approx(float(apple.rev_month), float(supply.sold) * 100.0 / 1.08))
+	market.player_units_sold_last_month["phone"] = 75.0
+	apple["units_sold_last_month"] = {"phone": 25.0}
+	failures += check("realized rival market share is based on delivered units",
+		is_equal_approx(market.rival_sales_share("Apple", "phone"), 0.25))
+	# Contrato B2B é recebido no caixa no momento do pagamento e tributado uma vez no fechamento.
+	var b2b_market := Market.new(RandomNumberGenerator.new())
+	b2b_market.rng.seed = 442
+	b2b_market.seed_rivals()
+	var provider_index := b2b_market.rival_index("Intel")
+	var provider: Dictionary = b2b_market.rivals[provider_index]
+	provider["owned"] = true
+	provider["cash"] = 1000.0
+	provider["contract_income_month"] = 1000.0
+	b2b_market.month_end()
+	failures += check("B2B royalties and contracts are included in taxable revenue",
+		is_equal_approx(float(provider.get("rev_last", 0.0)), 1000.0)
+		and is_equal_approx(float(provider.get("profit_last", 0.0)), 750.0))
+	failures += check("B2B cash receipt is not counted twice at month close",
+		is_equal_approx(float(provider.cash), 750.0))
+	failures += check("contract income resets after monthly settlement",
+		is_equal_approx(float(provider.get("contract_income_month", -1.0)), 0.0))
+	return failures
+
 
 func check(label: String, passed: bool) -> int:
 	print("%s: %s" % ["PASS" if passed else "FAIL", label])
