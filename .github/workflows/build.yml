@@ -61,6 +61,8 @@ jobs:
           grep -q "UI smoke: OK" ui.log
 
   android:
+    # APK só é exportado em push na main; PRs executam validação sem gerar build.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     name: APK Android
     needs: test
     runs-on: ubuntu-latest
