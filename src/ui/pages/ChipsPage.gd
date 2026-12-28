@@ -242,9 +242,12 @@ func _right_side() -> void:
 			if Acquisitions.owns(c, rn):
 				continue
 			var lic: bool = Chips.licensees(ch).has(rn)
+			var license_item := UI.hbox(4)
+			license_item.add_child(LogoView.new().setup(Identity.brand_logo(rn), 28.0))
 			var lb := UI.button("%s%s  +%s" % ["✓ " if lic else "", rn, Fmt.money(Chips.license_income(c, ch, rn))], func(): act(Chips.license_to(c, int(ch.id), rn, not lic)), "primary" if lic else "normal", 54)
 			lb.add_theme_font_size_override("font_size", 20)
-			lf.add_child(lb)
+			license_item.add_child(lb)
+			lf.add_child(license_item)
 	lv.add_child(UI.wrap("Chips grandes têm rendimento menor e custo explosivo; clock alto esquenta e estrangula em aparelhos pequenos. Equilibre!", 21))
 
 func live() -> void:
