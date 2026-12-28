@@ -248,6 +248,14 @@ func test_supply_capacity_and_b2b_accounting() -> int:
 	apple["units_sold_last_month"] = {"phone": 25.0}
 	failures += check("realized rival market share is based on delivered units",
 		is_equal_approx(market.rival_sales_share("Apple", "phone"), 0.25))
+	var share_company := Company.new(996)
+	var share_apple := share_company.market.rival_index("Apple")
+	share_company.market.player_units_sold_last_month["phone"] = 75.0
+	share_company.market.rivals[share_apple]["units_sold_last_month"] = {"phone": 25.0}
+	var category_ranking := share_company.category_shares("phone")
+	var apple_row: Dictionary = category_ranking.filter(func(row): return str(row.name) == "Apple")[0]
+	failures += check("market UI data uses measured delivered-unit share",
+		bool(apple_row.get("realized", false)) and is_equal_approx(float(apple_row.share), 0.25))
 	# Contrato B2B é recebido no caixa no momento do pagamento e tributado uma vez no fechamento.
 	var b2b_market := Market.new(RandomNumberGenerator.new())
 	b2b_market.rng.seed = 442
