@@ -187,9 +187,45 @@ func test_rival_competition_and_stocks() -> int:
 	failures += check("own-company dividends are recorded as financing cash outflow",
 		listed_company.money < own_cash_before and float(listed_company.cash_items.get("dividends", 0.0)) < 0.0)
 	var listed_metrics := listed_company.stocks.metrics(listed_company)
-	failures += check("dividend yield uses latest monthly payout annualized",
+	failures += check("dividend yield uses latest monthly payout and public float",
 		is_equal_approx(float(listed_metrics.dividend_yield),
-			listed_company.stocks.dividends_paid_last_month * 12.0 / maxf(listed_company.stocks.value, 1.0)))
+			listed_company.stocks.dividends_paid_last_month * 12.0 /
+			maxf(listed_company.stocks.value * listed_company.stocks.public_pct, 1.0)))
+	failures += check("stock dashboard exposes payout ratio",
+		listed_metrics.has("dividend_payout_ratio"))
+	# IPO and buyback reject non-finite/negative percentages without mutating capital.
+	var guarded_company := Company.new(994)
+	guarded_company.money = 2500000.0
+	guarded_company.research_levels["res_capital"] = 1
+	guarded_company.stocks.update_value(guarded_company)
+	var ipo_cash_before := guarded_company.money
+	failures += check("IPO rejects negative public float percentage",
+		not guarded_company.stocks.ipo(guarded_company, -0.10).ok
+		and is_equal_approx(guarded_company.money, ipo_cash_before)
+		and is_equal_approx(guarded_company.stocks.public_pct, 0.0))
+	guarded_company.stocks.public_pct = 0.20
+	var buyback_cash_before := guarded_company.money
+	failures += check("buyback rejects negative percentage",
+		not guarded_company.stocks.buyback(guarded_company, -0.10).ok
+		and is_equal_approx(guarded_company.money, buyback_cash_before)
+		and is_equal_approx(guarded_company.stocks.public_pct, 0.20))
+	# Dividends can use only cash above two months of payroll + rent.
+	var reserve_company := Company.new(995)
+	reserve_company.last_income = 50000.0
+	reserve_company.last_expense = 0.0
+	reserve_company.stocks.public_pct = 0.20
+	var reserve_floor := 2.0 * (reserve_company.monthly_payroll() + reserve_company.monthly_rent())
+	reserve_company.money = reserve_floor + 100.0
+	reserve_company.stocks.month_end(reserve_company)
+	failures += check("dividends preserve two months of operating costs",
+		reserve_company.money >= reserve_floor - 0.001
+		and reserve_company.stocks.dividends_paid_last_month <= 100.001)
+	# Recompra também não consome a reserva operacional.
+	reserve_company.stocks.value = 1000000.0
+	var reserve_cash_before_buyback := reserve_company.money
+	failures += check("buyback cannot invade operating reserve",
+		not reserve_company.stocks.buyback(reserve_company, 0.10).ok
+		and is_equal_approx(reserve_company.money, reserve_cash_before_buyback))
 	return failures
 
 func test_supply_capacity_and_b2b_accounting() -> int:
