@@ -5,8 +5,8 @@ const LABELS := {
 	"sales": "Vendas", "cogs": "Custo de produção", "payroll": "Salários", "rent": "Aluguel e escritório",
 	"dev": "Desenvolvimento", "research": "Pesquisa", "hiring": "Contratações", "training": "Treinamento",
 	"capex": "Investimentos (obras)", "fees": "Taxas de contratos", "commission": "Comissões e acordos",
-	"recall": "Recalls e defeitos", "interest": "Juros", "taxes": "Impostos (15% do lucro)",
-	"events": "Eventos", "writeoff": "Estoque descartado", "subsidiaries": "Lucro de subsidiárias", "royalties": "Royalties de licenças", "integration": "Integração de aquisições", "inventory": "Estoque (lotes produzidos)", "loan": "Empréstimos", "other": "Outros"}
+	"recall": "Recalls e defeitos", "interest": "Juros", "taxes": "Imposto corporativo", "payroll_tax": "Encargos patronais",
+	"events": "Eventos", "writeoff": "Estoque descartado", "subsidiaries": "Lucro de subsidiárias", "royalties": "Royalties de licenças", "integration": "Integração de aquisições", "inventory": "Estoque (lotes produzidos)", "loan": "Empréstimos", "vat_remittance": "Repasse de IVA/VAT", "dividends": "Dividendos a acionistas", "stock_dividends": "Dividendos recebidos", "stocks": "Bolsa e capital", "other": "Outros"}
 
 var _body: VBoxContainer
 var _cur_box: VBoxContainer
@@ -53,6 +53,7 @@ func _dre_card(title: String, d: Dictionary, cash_items: Dictionary) -> Control:
 	_row(v, "(−) Marketing", -float(d.marketing))
 	_row(v, "(−) Salários", -float(d.payroll))
 	_row(v, "(−) Estrutura e logística", -float(d.structure), true, false, "aluguel, fábrica")
+	_row(v, "(−) Encargos patronais", -float(d.payroll_tax))
 	_row(v, "(−) Outras despesas", -float(d.other), true, false, "P&D, testes, taxas")
 	_row(v, "Lucro operacional", float(d.operating), true, true)
 	_row(v, "(−) Juros", -float(d.interest))
@@ -142,6 +143,44 @@ func _ledger_card(title: String, led: Dictionary) -> Control:
 	v.add_child(UI.kv("Resultado", Fmt.money(total), Palette.GOOD if total >= 0.0 else Palette.BAD, 28))
 	return card
 
+## Painel fiscal: separa tributos pagos pela empresa, imposto repassado e créditos fiscais.
+func _tax_card() -> Control:
+	var c := company
+	var fiscal := FinanceInsights.tax_summary(c)
+	var report := c.tax_report_last
+	var public_tax: Dictionary = c.market.tax_revenue_summary(str(fiscal.country))
+	var card := UI.card(Palette.PANEL, 18)
+	var v := UI.vbox(6)
+	card.add_child(v)
+	v.add_child(UI.heading("Tributos e arrecadação"))
+	v.add_child(UI.label("Último fechamento fiscal · %s" % str(fiscal.country).to_upper(), 20, Palette.MUTED))
+	v.add_child(UI.kv("IVA/VAT remetido após créditos", Fmt.money(float(fiscal.consumption_tax_remitted)), Palette.INFO, 22))
+	v.add_child(UI.kv("Contribuição patronal", Fmt.money(float(fiscal.employer_payroll_tax)), Palette.TEXT, 22))
+	v.add_child(UI.kv("Imposto corporativo", Fmt.money(float(fiscal.corporate_tax)), Palette.TEXT, 22))
+	v.add_child(UI.kv("Retenção de dividendos", Fmt.money(float(c.stocks.dividend_tax_withheld)), Palette.TEXT, 22))
+	v.add_child(UI.kv("Total remetido pela empresa no último mês", Fmt.money(float(fiscal.total_remitted)), Palette.ACCENT, 26))
+	v.add_child(HSeparator.new())
+	v.add_child(UI.label("Posição fiscal do mês atual", 22, Palette.MUTED))
+	var current_input_credit := maxf(0.0, c.vat_input_credit_month)
+	var current_vat_due := maxf(0.0, c.vat_due_month)
+	var available_credit := current_input_credit + maxf(0.0, c.vat_credit_carryforward)
+	var estimated_payable := maxf(0.0, current_vat_due - available_credit)
+	v.add_child(UI.kv("IVA/VAT incluído nas vendas", Fmt.money(current_vat_due), Palette.TEXT, 22))
+	v.add_child(UI.kv("Crédito fiscal estimado em insumos", Fmt.money(current_input_credit), Palette.GOOD, 22))
+	v.add_child(UI.kv("Crédito fiscal acumulado", Fmt.money(float(fiscal.input_credit_carryforward)), Palette.INFO, 22))
+	v.add_child(UI.kv("IVA/VAT líquido estimado a recolher", Fmt.money(estimated_payable), Palette.WARN, 22))
+	if float(fiscal.tax_loss_carryforward) > 0.0:
+		v.add_child(UI.kv("Prejuízo fiscal para compensação", Fmt.money(float(fiscal.tax_loss_carryforward)), Palette.MUTED, 22))
+	v.add_child(HSeparator.new())
+	v.add_child(UI.label("Arrecadação pública monitorada no país", 22, Palette.MUTED))
+	v.add_child(UI.kv("Total acumulado na simulação", Fmt.money(float(public_tax.get("total", 0.0))), Palette.ACCENT, 24))
+	v.add_child(UI.kv("Consumo · folha · lucro", "%s · %s · %s" % [
+		Fmt.money(float(public_tax.get("consumption", 0.0))),
+		Fmt.money(float(public_tax.get("employer_payroll", 0.0))),
+		Fmt.money(float(public_tax.get("corporate", 0.0)))], Palette.TEXT, 20))
+	v.add_child(UI.wrap("IVA/VAT é cobrado do consumidor e repassado após créditos elegíveis. Encargos patronais são custo da empresa; imposto corporativo incide sobre lucro tributável após compensação de prejuízos. As alíquotas são parâmetros aproximados de gameplay.", 20, Palette.MUTED))
+	return card
+
 func rebuild() -> void:
 	UI.clear(_body)
 	var c := company
@@ -177,6 +216,8 @@ func rebuild() -> void:
 	_cur_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(_cur_box)
 	_cur_day = -1
+
+	_body.add_child(_tax_card())
 
 	var loan_card := UI.card(Palette.PANEL, 18)
 	_body.add_child(loan_card)
