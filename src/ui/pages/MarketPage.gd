@@ -95,6 +95,7 @@ func _rivals_card() -> void:
 	for r in order:
 		var open := str(r.name) == _sel
 		var row := UI.hbox(10)
+		row.add_child(LogoView.new().setup(Identity.brand_logo(str(r.name)), 32.0))
 		var nm := UI.button(("▾ " if open else "▸ ") + str(r.name), func():
 			_sel = "" if open else str(r.name)
 			rebuild(), "primary" if open else "normal", 64, 250)
@@ -117,6 +118,10 @@ func _rival_sheet(into: VBoxContainer, r: Dictionary) -> void:
 	into.add_child(box)
 	var v := UI.vbox(6)
 	box.add_child(v)
+	var identity_row := UI.hbox(8)
+	identity_row.add_child(LogoView.new().setup(Identity.brand_logo(str(r.name)), 42.0))
+	identity_row.add_child(UI.label(str(r.name), 28, Palette.TEXT))
+	v.add_child(identity_row)
 	v.add_child(UI.wrap(str(r.get("desc", STRAT.get(str(r.strategy), ""))), 22, Palette.TEXT))
 	var ai_kind := RivalAI.kind_name(r)
 	if ai_kind != "":
@@ -186,7 +191,10 @@ func _share_card() -> void:
 	_body.add_child(card)
 	var v := UI.vbox(8)
 	card.add_child(v)
+	var shares := c.category_shares(_cat)
+	var measured := not shares.is_empty() and bool(shares[0].get("realized", false))
 	v.add_child(UI.heading("Participação por categoria"))
+	v.add_child(UI.wrap("Vendas entregues no último mês." if measured else "Estimativa inicial baseada na atratividade dos produtos; as vendas reais aparecem após o primeiro fechamento mensal.", 20, Palette.MUTED))
 	var tabs := UI.hbox(8)
 	v.add_child(tabs)
 	for cat in cats:
@@ -194,15 +202,20 @@ func _share_card() -> void:
 		tabs.add_child(UI.button(str(cat.name), func():
 			_cat = id
 			rebuild(), "primary" if id == _cat else "normal", 60))
-	var shares := c.category_shares(_cat)
 	if shares.is_empty():
 		v.add_child(UI.wrap("Sem produtos nesta categoria ainda.", 22, Palette.MUTED))
 	for i in mini(6, shares.size()):
 		var e: Dictionary = shares[i]
 		var row := UI.hbox(10)
+		if bool(e.mine):
+			row.add_child(LogoView.new().setup(c.logo, 30.0))
+		else:
+			row.add_child(LogoView.new().setup(Identity.brand_logo(str(e.name)), 30.0))
 		var nm := UI.label(("%d. %s" % [i + 1, e.name]), 24, Palette.ACCENT if e.mine else Palette.TEXT)
-		nm.custom_minimum_size = Vector2(230, 0)
+		nm.custom_minimum_size = Vector2(190, 0)
 		row.add_child(nm)
+		if bool(e.get("realized", false)):
+			row.add_child(UI.label("%s un." % Fmt.dec(float(e.get("units", 0.0))), 20, Palette.MUTED))
 		row.add_child(UI.bar(float(e.share) * 2.0, Palette.ACCENT if e.mine else Palette.INFO, 12))
 		var pc := UI.label("%s%%" % Fmt.dec(float(e.share) * 100.0, 1), 24, Palette.TEXT)
 		pc.custom_minimum_size = Vector2(90, 0)
