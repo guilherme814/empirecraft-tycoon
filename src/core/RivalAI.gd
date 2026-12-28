@@ -109,7 +109,7 @@ static func _choose_category(m: Market, r: Dictionary, day: int) -> String:
 		if not Market.focus_has(r, cat_id):
 			continue
 		var gap := m.expectation(day) * float(r.tech) * float(r.get("q_mult", 1.0)) / maxf(m.best_quality(cat_id), 1.0)
-		var current_share := m.rival_market_share(str(r.name), cat_id, day)
+		var current_share := m.rival_sales_share(str(r.name), cat_id)
 		var affordability := clampf(available / maxf(cost * 2.0, 1.0), 0.0, 1.0)
 		var margin := 1.0 - cogs_rate(r)
 		var score := RivalStrategy.strategic_score(
@@ -373,6 +373,7 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 			r.cash = float(r.cash) - fee
 			r.contract_month = float(r.get("contract_month", 0.0)) + fee
 			P.cash = float(P.cash) + fee
+			P["contract_income_month"] = float(P.get("contract_income_month", 0.0)) + fee
 			r.os_bonus = 0.012 * float(P.os_ver)
 	# contratos de hardware: fabricantes de chips vendem processadores a outras marcas
 	var sup := str(r.get("chip_supplier", ""))
@@ -387,6 +388,7 @@ static func _contracts(m: Market, r: Dictionary, ri: int) -> void:
 			r.cash = float(r.cash) - fee2
 			r.contract_month = float(r.get("contract_month", 0.0)) + fee2
 			S.cash = float(S.cash) + fee2
+			S["contract_income_month"] = float(S.get("contract_income_month", 0.0)) + fee2
 	elif kind in ["popular", "premium"] and m.rng.randf() < 0.05:
 		var sups: Array = []
 		for j in m.rivals.size():
@@ -423,7 +425,7 @@ static func _marketing(m: Market, r: Dictionary) -> void:
 static func _plan(m: Market, r: Dictionary) -> void:
 	var pl: Dictionary = r.pipeline
 	var primary := str(r.get("primary_focus", ""))
-	var share := m.rival_market_share(str(r.name), primary, m._today) if primary != "" else float(r.get("market_share", 0.0))
+	var share := m.rival_sales_share(str(r.name), primary) if primary != "" else float(r.get("market_share", 0.0))
 	var target := float(r.get("target_share", 0.20))
 	if float(r.cash) < monthly_fixed_costs(r) * 1.25:
 		r.plan = "Reestruturação: caixa abaixo da reserva operacional"
