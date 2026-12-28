@@ -588,7 +588,8 @@ func rival_market_share(company_name: String, cat_id: String, day: int) -> float
 func market_leaders(cat_id: String, day: int) -> Array:
 	var result: Array = []
 	for rival in rivals:
-		result.append({"name": str(rival.name), "share": rival_market_share(str(rival.name), cat_id, day),
+		result.append({"name": str(rival.name), "share": rival_sales_share(str(rival.name), cat_id),
+			"potential_share": rival_market_share(str(rival.name), cat_id, day),
 			"goal": str(rival.get("goal", "profitability")), "primary_focus": str(rival.get("primary_focus", ""))})
 	result.sort_custom(func(a, b): return float(a.share) > float(b.share))
 	return result
