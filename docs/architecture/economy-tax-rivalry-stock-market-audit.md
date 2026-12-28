@@ -122,7 +122,7 @@ O sistema existente já oferece carteira do jogador, IPO, recompra, preço, hist
 
 | Indicador | Interpretação |
 |---|---|
-| Valor de mercado | preço por ação × ações em circulação |
+| Valor de mercado | preço negociado por ação × ações em circulação |
 | Lucro por ação (EPS) | lucro atribuível aos acionistas / ações |
 | P/L | preço por ação / lucro por ação positivo |
 | Dividend yield | dividendo mensal recente anualizado / valor de mercado do free float |
@@ -130,7 +130,7 @@ O sistema existente já oferece carteira do jogador, IPO, recompra, preço, hist
 | Free float | percentual negociável no mercado |
 | Retorno total | valorização + dividendos − custos |
 
-O dividend yield do jogador usa o último pagamento mensal anualizado e o valor de mercado correspondente à participação pública (free float), não o total histórico acumulado nem o valor de 100% do capital. Dividendos e recompras são limitados ao caixa acima de dois meses de folha e aluguel. IPO e recompra rejeitam percentuais inválidos e não podem ultrapassar 49% de free float. Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico. Retenções na fonte de dividendos devem ser registradas na arrecadação pública por país.
+A capitalização de mercado usa preço negociado × ações em circulação; o valor empresarial estimado fica separado. O dividend yield usa o último pagamento mensal anualizado dividido pelo valor negociado do free float, não o total histórico acumulado nem o valor de 100% do capital. Dividendos e recompras são limitados ao caixa acima de dois meses de folha e aluguel. IPO e recompra rejeitam percentuais inválidos e não podem ultrapassar 49% de free float. Não usar apenas lucro de um mês para valorar empresas; suavizar resultados e apresentar horizonte anualizado, mas sinalizar quando houver pouco histórico. Retenções na fonte de dividendos devem ser registradas na arrecadação pública por país.
 
 ## 5. Identidade visual dos concorrentes
 
