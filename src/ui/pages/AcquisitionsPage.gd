@@ -57,7 +57,16 @@ func rebuild() -> void:
 			var v := UI.vbox(4)
 			card.add_child(v)
 			var kind := "Subsidiária" if str(a.kind) == "rival" else str(Acquisitions.type_def(str(a.get("type", ""))).get("name", "Startup"))
-			v.add_child(UI.kv(str(a.name), "%s · pago %s" % [kind, Fmt.money(float(a.price))], Palette.TEXT, 24))
+			if str(a.kind) == "rival":
+				var owned_head := UI.hbox(8)
+				owned_head.add_child(LogoView.new().setup(Identity.brand_logo(str(a.name)), 34.0))
+				owned_head.add_child(UI.label(str(a.name), 26, Palette.TEXT))
+				owned_head.add_child(UI.spacer())
+				owned_head.add_child(UI.label(kind, 20, Palette.MUTED))
+				v.add_child(owned_head)
+				v.add_child(UI.label("Aquisição por %s" % Fmt.money(float(a.price)), 21, Palette.MUTED))
+			else:
+				v.add_child(UI.kv(str(a.name), "%s · pago %s" % [kind, Fmt.money(float(a.price))], Palette.TEXT, 24))
 			if str(a.kind) == "rival":
 				var i := c.market.rival_index(str(a.name))
 				if i >= 0:
@@ -79,6 +88,8 @@ func _target_card(t: Dictionary) -> Control:
 	var head := UI.hbox(8)
 	v.add_child(head)
 	var tag := "Concorrente" if str(t.kind) == "rival" else str(Acquisitions.type_def(str(t.type)).name)
+	if str(t.kind) == "rival":
+		head.add_child(LogoView.new().setup(Identity.brand_logo(str(t.name)), 36.0))
 	head.add_child(UI.label(str(t.name), 28, Palette.TEXT))
 	head.add_child(UI.spacer())
 	head.add_child(UI.label(tag, 22, Palette.INFO))
