@@ -811,6 +811,7 @@ func _book_sale(p: Product, units: int, cat_id: String) -> int:
 	p.units_total += units
 	p.revenue_total += revenue
 	p.cost_total += cost
+	market.record_player_sale(cat_id, float(units))
 	return units
 
 func _sell() -> void:
@@ -834,9 +835,14 @@ func _sell() -> void:
 			sum_mine += a
 		market.player_attr_by_cat[cat_id] = sum_mine
 		var denom := Rules.OUTSIDE_OPTION + sum_mine + comp
+		var rival_units_sold := 0.0
+		var rival_units_lost := 0.0
 		for i in comp_list.size():
 			var cp: Dictionary = comp_list[i]
-			market.add_rival_revenue(int(cp.rival), size * float(comp_a[i]) / denom * float(cp.price))
+			var requested := size * float(comp_a[i]) / denom
+			var supply := market.fulfill_rival_demand(int(cp.rival), cat_id, requested, float(cp.price))
+			rival_units_sold += float(supply.sold)
+			rival_units_lost += float(supply.lost)
 		var mine_units := 0
 		for p in list:
 			var share: float = float(attr[p.id]) / denom
@@ -858,9 +864,10 @@ func _sell() -> void:
 					reputation = minf(100.0, reputation + 0.01)
 				elif ratio < 0.7:
 					reputation = maxf(0.0, reputation - 0.01)
-		var rival_units := size * comp / denom
-		var none_units := size * Rules.OUTSIDE_OPTION / denom
+		var rival_units := rival_units_sold
+		var none_units := maxf(0.0, size - float(mine_units) - rival_units)
 		market_stats[cat_id] = {"size": size, "mine": float(mine_units), "rivals": rival_units, "none": none_units,
+			"potential_rivals": size * comp / denom, "lost_rival_supply": rival_units_lost,
 			"attr": attr, "denom": denom, "share": (float(mine_units) / size) if size > 0.0 else 0.0}
 
 # ───────────────────────── tempo ─────────────────────────
