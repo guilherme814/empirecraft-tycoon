@@ -1606,11 +1606,18 @@ func get_product(prod_id: int) -> Product:
 
 ## Participação de mercado simulada na categoria, incluindo seus produtos à venda.
 func category_shares(cat_id: String) -> Array:
+	var realized := market.realized_rival_shares(cat_id)
+	if not realized.is_empty():
+		return realized
 	var mine := 0.0
 	for p in released_products():
 		if p.category == cat_id:
 			mine += attractiveness(p)
-	return market.rival_shares(cat_id, day, mine)
+	var potential := market.rival_shares(cat_id, day, mine)
+	for entry in potential:
+		entry["realized"] = false
+		entry["units"] = 0.0
+	return potential
 
 func released_products() -> Array:
 	return products.filter(func(p): return p.state == Product.STATE_RELEASED)
