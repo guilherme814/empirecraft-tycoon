@@ -115,10 +115,10 @@ func _spawn_humans() -> void:
 	var specs: Array[Dictionary] = [
 		{"name": "Ana_Recepcao", "display": "Ana", "role": "Recepcionista", "female": true, "skin": "E8B796", "hair": "3B2314", "hair_style": "long", "jacket": "1E2A44", "top": "F2F2F0", "pants": "1E2A44", "height": 0.97},
 		{"name": "Carlos_Visitante", "display": "Carlos", "role": "Visitante", "employee": false, "skin": "C68E6B", "hair": "1C1410", "hair_style": "short", "beard": true, "jacket": "2B3B55", "top": "F4F4F2", "tie": "8C1D2B", "pants": "2B3B55", "briefcase": true, "height": 1.04},
-		{"name": "Marina_Gerente", "display": "Marina", "role": "Gerente", "female": true, "skin": "8D5A3C", "hair": "120C0A", "hair_style": "bun", "top": "B9433A", "pants": "2C2F36", "tablet": true, "height": 1.0},
-		{"name": "Pedro_Dev", "display": "Pedro", "role": "Desenvolvedor", "skin": "F0C6A5", "hair": "7A4B22", "hair_style": "short", "glasses": true, "top": "DCE3EC", "rolled": true, "pants": "3A3F4B", "lanyard": true, "height": 1.02},
-		{"name": "Julia_Dev", "display": "Julia", "role": "Desenvolvedora", "female": true, "skin": "E3AE8B", "hair": "A5622E", "hair_style": "long", "top": "5C7A5A", "pants": "262A31", "height": 0.98},
-		{"name": "Rafael_Dev", "display": "Rafael", "role": "Desenvolvedor", "skin": "6B4430", "hair": "0A0707", "hair_style": "short", "top": "3B3F46", "pants": "20242B", "glasses": false, "height": 1.0},
+		{"name": "Marina_Gerente", "display": "Marina", "role": "Gerente", "female": true, "skin": "8D5A3C", "hair": "120C0A", "hair_style": "bun", "jacket": "15171C", "top": "F2F2F0", "pants": "15171C", "tablet": true, "freckles": true, "height": 1.0},
+		{"name": "Pedro_Dev", "display": "Pedro", "role": "Desenvolvedor", "skin": "F0C6A5", "hair": "7A4B22", "hair_style": "short", "glasses": true, "top": "1A1F2E", "rolled": true, "pants": "15171C", "lanyard": true, "logo": true, "height": 1.02},
+		{"name": "Julia_Dev", "display": "Julia", "role": "Desenvolvedora", "female": true, "skin": "E3AE8B", "hair": "A5622E", "hair_style": "long", "top": "D8C7B0", "pants": "4A2E22", "earrings": true, "height": 0.98},
+		{"name": "Rafael_Dev", "display": "Rafael", "role": "Desenvolvedor", "skin": "6B4430", "hair": "0A0707", "hair_style": "short", "top": "5A6B3A", "pants": "15171C", "glasses": false, "stubble": true, "height": 1.0},
 	]
 	var founded := session != null and session.state.founded
 	for s in specs:

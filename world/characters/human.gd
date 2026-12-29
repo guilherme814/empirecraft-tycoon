@@ -13,6 +13,7 @@ const BONES := [
 	["UpperLegR", 0, Vector3(-0.09, -0.04, 0)], ["LowerLegR", 14, Vector3(0, -0.43, 0)], ["FootR", 15, Vector3(0, -0.43, 0)],
 ]
 const SEAT_HIPS_Y := 0.64
+const AUTO_EXPRESSION := {"idle": "neutro", "walk": "neutro", "talk": "sorriso", "sit_type": "concentrado", "sit_talk": "sorriso"}
 
 var spec: Dictionary = {}
 var skeleton: Skeleton3D
@@ -20,6 +21,10 @@ var anim: AnimationPlayer
 var bi: Dictionary = {}
 var _hi: MeshInstance3D
 var _lo: MeshInstance3D
+var _face: MeshInstance3D
+var _face_att: BoneAttachment3D
+var expression: String = "neutro"
+var _expr_fixed: bool = false
 var route: Array = []
 var _ri: int = 0
 var _wait: float = 0.0
@@ -34,7 +39,7 @@ func _ready() -> void:
 		anim.play(current)
 
 func setup(s: Dictionary, hi_range: float = 18.0) -> void:
-	spec = s
+	spec = HumanLook.complete(s)
 	name = String(s.get("name", "Funcionario"))
 	var sc: float = s.get("height", 1.0)
 	scale = Vector3.ONE * sc
@@ -56,6 +61,7 @@ func setup(s: Dictionary, hi_range: float = 18.0) -> void:
 	_lo.visibility_range_begin = hi_range
 	_hi.name = "Detalhe_Alto"
 	_lo.name = "Detalhe_Baixo"
+	_attach_face(hi_range)
 	anim = AnimationPlayer.new()
 	anim.name = "Anim"
 	add_child(anim)
@@ -87,13 +93,13 @@ func set_animating(on: bool) -> void:
 
 func triangle_counts() -> Vector2i:
 	var n := Vector2i.ZERO
-	for pair in [[_hi, 0], [_lo, 1]]:
+	for pair in [[_hi, 0], [_lo, 1], [_face, 0]]:
 		var m: ArrayMesh = (pair[0] as MeshInstance3D).mesh
 		var t := 0
 		for i in m.get_surface_count():
 			t += int(m.surface_get_array_len(i) / 3)
 		if pair[1] == 0:
-			n.x = t
+			n.x += t
 		else:
 			n.y = t
 	return n
@@ -101,122 +107,51 @@ func triangle_counts() -> Vector2i:
 # ------------------------------------------------------------------ malha
 
 func _body(b: MeshBuilder, hi: bool) -> void:
-	var sp := spec
-	var skin := "skin:" + String(sp.get("skin", "E8B796"))
-	var hair := "hair:" + String(sp.get("hair", "3B2314"))
-	var top := "cloth:" + String(sp.get("top", "DCE3EC"))
-	var jacket := "cloth:" + String(sp.get("jacket", sp.get("top", "DCE3EC")))
-	var pants := "cloth:" + String(sp.get("pants", "2B2F36"))
-	var shoes := "c:151515:0.4"
-	var female: bool = sp.get("female", false)
-	var rolled: bool = sp.get("rolled", false)
-	var sleeve := jacket if sp.has("jacket") else top
-	var r1 := 7 if hi else 4
-	var s1 := 12 if hi else 7
-	var cl := 10 if hi else 6
-	var sw := 0.155 if female else 0.178
-	# tronco
-	b.bone = bi["Hips"]
-	b.ellipsoid(pants, Vector3(0, 0.945, 0), Vector3(0.165 if not female else 0.175, 0.115, 0.115), r1, s1)
-	b.bone = bi["Spine"]
-	b.ellipsoid(sleeve, Vector3(0, 1.08, 0), Vector3(0.145 if female else 0.155, 0.13, 0.10), r1, s1)
-	b.bone = bi["Chest"]
-	b.ellipsoid(sleeve, Vector3(0, 1.29, 0), Vector3(sw, 0.17, 0.115), r1, s1)
-	for sx in [-1, 1]:
-		b.ellipsoid(sleeve, Vector3(sx * (sw + 0.015), 1.395, 0), Vector3(0.062, 0.058, 0.068), 4, 8)
-	if sp.has("jacket") and hi:
-		b.box(top, Vector3(0, 1.30, 0.108), Vector3(0.085, 0.24, 0.018))
-		if sp.get("tie", "") != "":
-			b.box("c:" + String(sp.tie) + ":0.4", Vector3(0, 1.255, 0.119), Vector3(0.032, 0.2, 0.01))
-			b.box("c:" + String(sp.tie) + ":0.4", Vector3(0, 1.36, 0.118), Vector3(0.04, 0.03, 0.014))
-	elif sp.get("tie", "") != "" and hi:
-		b.box("c:" + String(sp.tie) + ":0.4", Vector3(0, 1.25, 0.12), Vector3(0.032, 0.2, 0.01))
-	if sp.get("lanyard", false) and hi:
-		b.box("c:2C6CF5:0.5", Vector3(0, 1.36, 0.1), Vector3(0.022, 0.2, 0.006))
-		b.box("c:F2F2F2:0.5", Vector3(0, 1.22, 0.118), Vector3(0.055, 0.078, 0.005))
-	# pescoço e cabeça
-	b.bone = bi["Neck"]
-	b.cylinder(skin, Vector3(0, 1.505, 0), 0.045, 0.05, 0.11, cl)
-	b.bone = bi["Head"]
-	var hw := 0.088 if female else 0.095
-	b.ellipsoid(skin, Vector3(0, 1.645, 0.0), Vector3(hw, 0.115, 0.102), r1 + 1, s1)
-	b.ellipsoid(skin, Vector3(0, 1.585, 0.022), Vector3(hw * 0.82, 0.062, 0.082), 4, 9 if hi else 6)
-	if hi:
-		b.ellipsoid(skin, Vector3(0, 1.625, 0.101), Vector3(0.014, 0.026, 0.02), 3, 6)
-		for sx in [-1, 1]:
-			b.ellipsoid("c:F4F2EF:0.3", Vector3(sx * 0.036, 1.652, 0.09), Vector3(0.014, 0.0095, 0.008), 3, 7)
-			b.ellipsoid("c:2A1B12:0.3", Vector3(sx * 0.036, 1.652, 0.096), Vector3(0.0075, 0.0075, 0.004), 3, 6)
-			b.box(hair, Vector3(sx * 0.037, 1.676, 0.094), Vector3(0.034, 0.006, 0.008))
-			b.ellipsoid(skin, Vector3(sx * (hw + 0.004), 1.64, -0.002), Vector3(0.011, 0.03, 0.02), 3, 6)
-		b.box("c:8C4A4A:0.5", Vector3(0, 1.585, 0.098), Vector3(0.038, 0.007, 0.006))
-	_hair(b, hair, skin, hi)
-	if sp.get("glasses", false) and hi:
-		for sx in [-1, 1]:
-			var gxf := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)), Vector3(sx * 0.037, 1.652, 0.103))
-			b.cylinder("plastic_black", Vector3.ZERO, 0.03, 0.03, 0.004, 12, gxf, false)
-			b.cylinder("glass", Vector3.ZERO, 0.025, 0.025, 0.006, 12, Transform3D(gxf.basis, gxf.origin + Vector3(0, 0, 0.001)), true)
-		b.box("plastic_black", Vector3(0, 1.656, 0.106), Vector3(0.02, 0.004, 0.004))
-		for sx in [-1, 1]:
-			b.box("plastic_black", Vector3(sx * 0.09, 1.652, 0.05), Vector3(0.004, 0.004, 0.11))
-	# braços
-	for side in ["L", "R"]:
-		var sx := 1.0 if side == "L" else -1.0
-		b.bone = bi["UpperArm" + side]
-		b.limb(sleeve, Vector3(sx * 0.20, 1.41, 0), Vector3(sx * 0.20, 1.12, 0), 0.047, 0.04, cl)
-		b.bone = bi["LowerArm" + side]
-		var fa := skin if rolled else sleeve
-		b.limb(fa, Vector3(sx * 0.20, 1.12, 0), Vector3(sx * 0.20, 0.88, 0), 0.04, 0.03, cl)
-		b.ellipsoid(sleeve, Vector3(sx * 0.20, 1.12, 0), Vector3(0.044, 0.044, 0.044), 3, 8)
-		if rolled:
-			b.limb(sleeve, Vector3(sx * 0.20, 1.12, 0), Vector3(sx * 0.20, 1.02, 0), 0.047, 0.044, cl)
-		b.bone = bi["Hand" + side]
-		b.ellipsoid(skin, Vector3(sx * 0.20, 0.82, 0.008), Vector3(0.03, 0.055, 0.022), 4, 8)
-		if hi:
-			b.ellipsoid(skin, Vector3(sx * 0.178 if side == "L" else sx * 0.178, 0.80, 0.03), Vector3(0.012, 0.03, 0.012), 3, 6)
-	if sp.get("briefcase", false) and hi:
-		b.bone = bi["HandR"]
-		b.box("leather:3A2A20", Vector3(-0.20, 0.64, 0.02), Vector3(0.055, 0.30, 0.40))
-		b.box("gold_dark", Vector3(-0.20, 0.79, 0.02), Vector3(0.03, 0.02, 0.1))
-	if sp.get("tablet", false) and hi:
-		b.bone = bi["HandL"]
-		b.box("plastic_black", Vector3(0.21, 0.80, 0.12), Vector3(0.014, 0.02, 0.0), Transform3D.IDENTITY)
-		b.box("plastic_black", Vector3(0.20, 0.83, 0.13), Vector3(0.19, 0.012, 0.26))
-		b.box("emit_cool", Vector3(0.20, 0.837, 0.13), Vector3(0.17, 0.002, 0.24))
-	# pernas
-	for side in ["L", "R"]:
-		var sx := 1.0 if side == "L" else -1.0
-		b.bone = bi["UpperLeg" + side]
-		b.limb(pants, Vector3(sx * 0.09, 0.91, 0), Vector3(sx * 0.09, 0.485, 0), 0.078, 0.057, cl)
-		b.bone = bi["LowerLeg" + side]
-		b.limb(pants, Vector3(sx * 0.09, 0.48, 0), Vector3(sx * 0.09, 0.09, 0), 0.056, 0.04, cl)
-		b.ellipsoid(pants, Vector3(sx * 0.09, 0.48, 0.005), Vector3(0.06, 0.06, 0.06), 3, 8)
-		b.bone = bi["Foot" + side]
-		b.ellipsoid(shoes, Vector3(sx * 0.09, 0.05, 0.055), Vector3(0.048, 0.045, 0.125), 4 if hi else 3, 9 if hi else 6)
-		if hi:
-			b.box("c:E9E9E6:0.6", Vector3(sx * 0.09, 0.012, 0.045), Vector3(0.1, 0.018, 0.25))
+	HumanLook.build_body(b, bi, spec, hi)
 
-func _hair(b: MeshBuilder, hair: String, skin: String, hi: bool) -> void:
-	var style := String(spec.get("hair_style", "short"))
-	b.bone = bi["Head"]
-	var rr := 6 if hi else 4
-	var ss := 12 if hi else 7
-	match style:
-		"short":
-			b.ellipsoid(hair, Vector3(0, 1.675, -0.012), Vector3(0.1, 0.098, 0.112), rr, ss)
-			b.ellipsoid(hair, Vector3(0, 1.69, 0.045), Vector3(0.085, 0.045, 0.06), 3, 8)
-		"long":
-			b.ellipsoid(hair, Vector3(0, 1.675, -0.01), Vector3(0.1, 0.098, 0.112), rr, ss)
-			b.ellipsoid(hair, Vector3(0, 1.57, -0.075), Vector3(0.105, 0.19, 0.06), rr, ss)
-			for sx in [-1, 1]:
-				b.ellipsoid(hair, Vector3(sx * 0.088, 1.62, 0.0), Vector3(0.022, 0.085, 0.075), 3, 7)
-		"bun":
-			b.ellipsoid(hair, Vector3(0, 1.67, -0.015), Vector3(0.098, 0.095, 0.108), rr, ss)
-			b.ellipsoid(hair, Vector3(0, 1.775, -0.07), Vector3(0.052, 0.05, 0.052), 4, 8)
-		"bald":
-			pass
-	if spec.get("beard", false) and hi:
-		b.ellipsoid(hair, Vector3(0, 1.575, 0.045), Vector3(0.07, 0.045, 0.06), 4, 8)
-		b.box(hair, Vector3(0, 1.598, 0.098), Vector3(0.05, 0.008, 0.01))
+## Rosto: malha à parte presa ao osso da cabeça (olhos, pálpebras, sobrancelhas e boca), refeita a cada expressão.
+func _attach_face(hi_range: float) -> void:
+	_face_att = BoneAttachment3D.new()
+	_face_att.name = "CabecaAnexo"
+	_face_att.bone_name = "Head"
+	skeleton.add_child(_face_att)
+	_face = MeshInstance3D.new()
+	_face.name = "Rosto"
+	_face.position = Vector3(0, -HumanLook.HEAD_REST_Y, 0)
+	_face.layers = 3
+	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_face.visibility_range_end = hi_range
+	_face_att.add_child(_face)
+	_rebuild_face()
+
+func _rebuild_face() -> void:
+	var fb := MeshBuilder.new()
+	HumanLook.build_face(fb, spec, expression)
+	_face.mesh = fb.build()
+
+## Define a expressão do rosto (neutro, sorriso, concentrado, surpreso, preocupado, determinado).
+## Enquanto não for chamada, a expressão acompanha a animação (digitando = concentrado, conversando = sorriso).
+func set_expression(expr_name: String, fixed: bool = true) -> void:
+	if not HumanLook.EXPRESSIONS.has(expr_name):
+		return
+	_expr_fixed = fixed
+	if expr_name == expression or _face == null:
+		expression = expr_name
+		return
+	expression = expr_name
+	_rebuild_face()
+
+func clear_expression() -> void:
+	_expr_fixed = false
+	_auto_expression(current)
+
+func _auto_expression(anim_name: String) -> void:
+	if _expr_fixed or _face == null:
+		return
+	var want := String(AUTO_EXPRESSION.get(anim_name, "neutro"))
+	if want != expression:
+		expression = want
+		_rebuild_face()
 
 # ------------------------------------------------------------------ animações
 
@@ -330,6 +265,7 @@ func play(anim_name: String, spd: float = 1.0, blend: float = 0.25) -> void:
 		anim.speed_scale = spd
 		return
 	current = anim_name
+	_auto_expression(anim_name)
 	if is_inside_tree():
 		anim.play(anim_name, blend, spd)
 

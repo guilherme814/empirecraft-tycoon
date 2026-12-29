@@ -21,8 +21,9 @@ const SKINS := ["F0C6A5", "E8B796", "E3AE8B", "C68E6B", "A9744F", "8D5A3C", "6B4
 const HAIRS := ["0A0707", "120C0A", "1C1410", "3B2314", "5A3A1E", "7A4B22", "A5622E", "B8A07A"]
 const HAIR_STYLES_F := ["long", "bun", "short"]
 const HAIR_STYLES_M := ["short", "short", "long"]
-const TOPS := ["DCE3EC", "F2F2F0", "5C7A5A", "3B3F46", "B9433A", "2B3B55", "7D8FA8", "C9B79C"]
-const PANTS := ["262A31", "2C2F36", "3A3F4B", "1E2A44", "20242B"]
+## Roupas na paleta da ficha dos personagens (preto, azul-marinho, cinza claro, oliva, vinho, bege, branco, roxo).
+const TOPS := ["15171C", "1F2A44", "E4E6EA", "5A6B3A", "5A1F28", "D8C7B0", "F2F2F0", "5B3F73"]
+const PANTS := ["15171C", "1F2A44", "2B2F36", "3A3F4B", "4A2E22"]
 
 static func role(id: String) -> Dictionary:
 	for r in ROLES:

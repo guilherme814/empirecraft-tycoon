@@ -140,6 +140,98 @@ func limb(key: String, p0: Vector3, p1: Vector3, r0: float, r1: float, seg: int 
 	var bs := Basis(ax, up, ax.cross(up).normalized())
 	cylinder(key, Vector3.ZERO, r1, r0, l, seg, Transform3D(bs, (p0 + p1) * 0.5), caps)
 
+## Superfície por anéis elípticos (corpo, cabeça, roupas). Cada anel = [y, cx, cz, rx, rz]; a frente é +Z.
+## Opções: pads (primeiro e último anel só servem para suavizar as normais), grow (engorda o raio),
+## a_from/a_to (ângulos por anel, para painéis parciais; a frente é PI/2), cap_top/cap_bot, xf, uvs.
+func loft(key: String, rings: Array, seg: int = 12, o: Dictionary = {}) -> void:
+	var n := rings.size()
+	var pads: bool = o.get("pads", false)
+	var grow: float = o.get("grow", 0.0)
+	var xf: Transform3D = o.get("xf", Transform3D.IDENTITY)
+	var uvs: float = o.get("uvs", 1.0)
+	var afrom: Array = o.get("a_from", [])
+	var ato: Array = o.get("a_to", [])
+	var partial := not afrom.is_empty()
+	var i0 := 1 if pads else 0
+	var i1 := n - 2 if pads else n - 1
+	if i1 <= i0:
+		return
+	var pts: Array = []
+	var nrm: Array = []
+	var uvv: Array = []
+	for i in range(i0, i1 + 1):
+		var r: Array = rings[i]
+		var rp: Array = rings[mini(i + 1, n - 1)]
+		var rm: Array = rings[maxi(i - 1, 0)]
+		var a0 := 0.0
+		var a1 := TAU
+		if partial:
+			a0 = float(afrom[i - i0])
+			a1 = float(ato[i - i0])
+		var rowp: Array = []
+		var rown: Array = []
+		var rowu: Array = []
+		for j in seg + 1:
+			var a := lerpf(a0, a1, float(j) / float(seg))
+			var ca := cos(a)
+			var sa := sin(a)
+			var rx: float = float(r[3]) + grow
+			var rz: float = float(r[4]) + grow
+			var p0 := Vector3(float(r[1]) + ca * rx, float(r[0]), float(r[2]) + sa * rz)
+			var pp := Vector3(float(rp[1]) + ca * (float(rp[3]) + grow), float(rp[0]), float(rp[2]) + sa * (float(rp[4]) + grow))
+			var pm := Vector3(float(rm[1]) + ca * (float(rm[3]) + grow), float(rm[0]), float(rm[2]) + sa * (float(rm[4]) + grow))
+			var d := pp - pm
+			var tg := Vector3(-sa * rx, 0.0, ca * rz)
+			var nn := d.cross(tg)
+			nn = nn.normalized() if nn.length() > 0.000001 else Vector3(ca, 0.0, sa)
+			rowp.append(xf * p0)
+			rown.append((xf.basis * nn).normalized())
+			rowu.append(Vector2(a * (rx + rz) * 0.5 * uvs, float(r[0]) * uvs))
+		pts.append(rowp)
+		nrm.append(rown)
+		uvv.append(rowu)
+	for i in pts.size() - 1:
+		for j in seg:
+			tri(key, pts[i][j], pts[i][j + 1], pts[i + 1][j], nrm[i][j], nrm[i][j + 1], nrm[i + 1][j], uvv[i][j], uvv[i][j + 1], uvv[i + 1][j])
+			tri(key, pts[i][j + 1], pts[i + 1][j + 1], pts[i + 1][j], nrm[i][j + 1], nrm[i + 1][j + 1], nrm[i + 1][j], uvv[i][j + 1], uvv[i + 1][j + 1], uvv[i + 1][j])
+	if not partial:
+		var up := (xf.basis * Vector3.UP).normalized()
+		if o.get("cap_top", false):
+			var rr: Array = rings[i1]
+			var c := xf * Vector3(float(rr[1]), float(rr[0]), float(rr[2]))
+			var last: Array = pts[pts.size() - 1]
+			for j in seg:
+				tri(key, c, last[j], last[j + 1], up, up, up, Vector2.ZERO, Vector2(0.01, 0.0), Vector2(0.0, 0.01))
+		if o.get("cap_bot", false):
+			var rr2: Array = rings[i0]
+			var c2 := xf * Vector3(float(rr2[1]), float(rr2[0]), float(rr2[2]))
+			var first: Array = pts[0]
+			for j in seg:
+				tri(key, c2, first[j], first[j + 1], -up, -up, -up, Vector2.ZERO, Vector2(0.01, 0.0), Vector2(0.0, 0.01))
+
+## Argola (eixo Y): raio maior `big`, raio do tubo `tube`. Use `xf` para orientar.
+func torus(key: String, center: Vector3, big: float, tube: float, seg: int = 14, tseg: int = 6, xf: Transform3D = Transform3D.IDENTITY) -> void:
+	for i in seg:
+		var u0 := TAU * float(i) / float(seg)
+		var u1 := TAU * float(i + 1) / float(seg)
+		for j in tseg:
+			var v0 := TAU * float(j) / float(tseg)
+			var v1 := TAU * float(j + 1) / float(tseg)
+			var q: Array = []
+			var qn: Array = []
+			for uv in [[u0, v0], [u1, v0], [u0, v1], [u1, v1]]:
+				var u: float = uv[0]
+				var v: float = uv[1]
+				var rr := big + tube * cos(v)
+				q.append(xf * (center + Vector3(rr * cos(u), tube * sin(v), rr * sin(u))))
+				qn.append((xf.basis * Vector3(cos(v) * cos(u), sin(v), cos(v) * sin(u))).normalized())
+			var uvs0 := Vector2(u0 * big, v0 * tube)
+			var uvs1 := Vector2(u1 * big, v0 * tube)
+			var uvs2 := Vector2(u0 * big, v1 * tube)
+			var uvs3 := Vector2(u1 * big, v1 * tube)
+			tri(key, q[0], q[1], q[2], qn[0], qn[1], qn[2], uvs0, uvs1, uvs2)
+			tri(key, q[1], q[3], q[2], qn[1], qn[3], qn[2], uvs1, uvs3, uvs2)
+
 ## Anexa a geometria de outra malha (as superfícies são identificadas pelo nome = chave de material).
 func append_mesh(mesh: ArrayMesh, xf: Transform3D) -> void:
 	for i in mesh.get_surface_count():
