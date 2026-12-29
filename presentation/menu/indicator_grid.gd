@@ -4,6 +4,7 @@ extends RefCounted
 
 static func build(cat: CountryCatalog, reg: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	panel.name = "Indicadores"
 	panel.add_theme_stylebox_override("panel", HudTheme.chip(18))
 	var grid := GridContainer.new()

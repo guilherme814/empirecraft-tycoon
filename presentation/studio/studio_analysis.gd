@@ -85,6 +85,7 @@ class Ring extends Control:
 func build() -> void:
 	add_theme_constant_override("separation", 10)
 	var head := PanelContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	head.add_theme_stylebox_override("panel", HudTheme.chip(16))
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 4)
@@ -116,6 +117,7 @@ func commit_name() -> void:
 
 func _card(title: String) -> VBoxContainer:
 	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	p.add_theme_stylebox_override("panel", HudTheme.chip(16))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)

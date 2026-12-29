@@ -23,6 +23,7 @@ var checked: bool = false : set = set_checked   # marca de seleção (círculo v
 var badge: int = 0 : set = set_badge
 var _hover: bool = false
 var _down: bool = false
+var _down_at: Vector2 = Vector2.ZERO   # onde o dedo encostou: se ele andar, é arraste e não clique
 var _tween: Tween
 
 static func make(k: String, cap: String, lay: int, min_size: Vector2) -> HudButton:
@@ -32,7 +33,7 @@ static func make(k: String, cap: String, lay: int, min_size: Vector2) -> HudButt
 	b.layout = lay
 	b.custom_minimum_size = min_size
 	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.mouse_filter = Control.MOUSE_FILTER_PASS   # o toque continua subindo até a lista, que rola com o arraste
 	b.tooltip_text = cap
 	return b
 
@@ -70,15 +71,21 @@ func _gui_input(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
 		if mb.pressed:
 			_down = true
+			_down_at = mb.position
 			queue_redraw()
-			accept_event()
+			# sem accept_event: a lista por trás precisa ver o toque para poder rolar
 		elif _down:
 			_down = false
 			queue_redraw()
-			if Rect2(Vector2.ZERO, size).has_point(mb.position):
+			if Rect2(Vector2.ZERO, size).has_point(mb.position) and not TapSlop.moved(_down_at, mb.position):
 				_bump()
 				pressed.emit()
-			accept_event()
+				accept_event()
+	elif _down and (e is InputEventMouseMotion or e is InputEventScreenDrag):
+		var at: Vector2 = (e as InputEventMouse).position if e is InputEventMouseMotion else (e as InputEventScreenDrag).position
+		if TapSlop.moved(_down_at, at):
+			_down = false      # virou arraste: cancela o clique e tira o realce
+			queue_redraw()
 
 ## Resposta discreta ao toque (sem animação contínua).
 func _bump() -> void:

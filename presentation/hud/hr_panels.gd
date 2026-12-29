@@ -16,6 +16,7 @@ static func _wrap(l: Label) -> Label:
 
 static func _card(parent: Control, title: String, sub: String, skill: float, money_line: String, btn: HudButton, reason: String = "") -> void:
 	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	p.add_theme_stylebox_override("panel", HudTheme.chip(14))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)

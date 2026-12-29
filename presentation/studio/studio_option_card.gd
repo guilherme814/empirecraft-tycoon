@@ -15,7 +15,7 @@ static func make_card(t: String, s: String, p: String, h: float) -> StudioOption
 	b.layout = HudButton.Layout.TEXT_LEFT
 	b.custom_minimum_size = Vector2(0, h)
 	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.radius = 14
 	b.outlined = true
 	b.title = t

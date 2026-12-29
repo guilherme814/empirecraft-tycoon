@@ -3,13 +3,33 @@ extends HBoxContainer
 ## Etapa 2 do assistente: nome do dono (opcional), nome da empresa, slogan (opcional), logotipo (biblioteca por categoria) e cor da marca,
 ## com prévia ao vivo. Rolagem só por toque (sem barras). Os campos de texto não são recriados a cada tecla.
 
-## Bolinha de cor selecionável (toque).
-class Swatch extends BaseButton:
+## Bolinha de cor selecionável (toque). Mesma regra dos botões da HUD: o toque passa para a rolagem e só vira
+## escolha se o dedo não arrastar.
+class Swatch extends Control:
+	signal pressed()
 	var col: Color = Color.WHITE
 	var sel: bool = false
+	var _down: bool = false
+	var _down_at: Vector2 = Vector2.ZERO
 	func _init() -> void:
 		custom_minimum_size = Vector2(54, 54)
 		focus_mode = Control.FOCUS_NONE
+		mouse_filter = Control.MOUSE_FILTER_PASS
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			var mb := e as InputEventMouseButton
+			if mb.pressed:
+				_down = true
+				_down_at = mb.position
+			elif _down:
+				_down = false
+				if Rect2(Vector2.ZERO, size).has_point(mb.position) and not TapSlop.moved(_down_at, mb.position):
+					pressed.emit()
+					accept_event()
+		elif _down and (e is InputEventMouseMotion or e is InputEventScreenDrag):
+			var at: Vector2 = (e as InputEventMouse).position if e is InputEventMouseMotion else (e as InputEventScreenDrag).position
+			if TapSlop.moved(_down_at, at):
+				_down = false
 	func _draw() -> void:
 		var c := size * 0.5
 		draw_circle(c, 21.0, col)
@@ -124,6 +144,7 @@ func _build_preview() -> Control:
 	pv.alignment = BoxContainer.ALIGNMENT_CENTER
 	pv.add_child(HudTheme.label("Prévia da marca", HudTheme.FS_SMALL, HudTheme.MUTED))
 	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	card.add_theme_stylebox_override("panel", HudTheme.panel(24, HudTheme.GLASS_DEEP))
 	pv.add_child(card)
 	var v := VBoxContainer.new()

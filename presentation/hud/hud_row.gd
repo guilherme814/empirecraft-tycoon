@@ -10,6 +10,7 @@ var clickable: bool = false
 var highlighted: bool = false
 var value_color: Color = HudTheme.MUTED
 var _hover: bool = false
+var _down_at: Vector2 = Vector2.ZERO
 var _down: bool = false
 
 static func make(cap: String, val: String = "", is_clickable: bool = false, h: float = 46.0) -> HudRow:
@@ -18,7 +19,7 @@ static func make(cap: String, val: String = "", is_clickable: bool = false, h: f
 	r.value = val
 	r.clickable = is_clickable
 	r.custom_minimum_size = Vector2(0, h)
-	r.mouse_filter = Control.MOUSE_FILTER_STOP if is_clickable else Control.MOUSE_FILTER_IGNORE
+	r.mouse_filter = Control.MOUSE_FILTER_PASS if is_clickable else Control.MOUSE_FILTER_IGNORE
 	r.focus_mode = Control.FOCUS_NONE
 	return r
 
@@ -39,14 +40,19 @@ func _gui_input(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
 		if mb.pressed:
 			_down = true
+			_down_at = mb.position
 			queue_redraw()
-			accept_event()
 		elif _down:
 			_down = false
 			queue_redraw()
-			if Rect2(Vector2.ZERO, size).has_point(mb.position):
+			if Rect2(Vector2.ZERO, size).has_point(mb.position) and not TapSlop.moved(_down_at, mb.position):
 				pressed.emit()
-			accept_event()
+				accept_event()
+	elif _down and (e is InputEventMouseMotion or e is InputEventScreenDrag):
+		var at: Vector2 = (e as InputEventMouse).position if e is InputEventMouseMotion else (e as InputEventScreenDrag).position
+		if TapSlop.moved(_down_at, at):
+			_down = false
+			queue_redraw()
 
 func _draw() -> void:
 	var font := get_theme_default_font()

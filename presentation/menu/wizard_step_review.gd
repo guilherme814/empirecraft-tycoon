@@ -26,6 +26,7 @@ func set_compact(_c: bool) -> void:
 
 func _card(title: String) -> VBoxContainer:
 	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS   # card dentro de rolagem: o dedo que começa nele precisa poder rolar
 	p.add_theme_stylebox_override("panel", HudTheme.chip(18))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_child(p)

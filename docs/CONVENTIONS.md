@@ -10,3 +10,13 @@
 - **Assets:** GLB/glTF; nomes claros; sem duplicatas; originais preservados; licença registrada em `assets/licenses/` antes de integrar. Um estilo visual único.
 - **Desempenho:** metas por perfil registradas em `project/` e conferidas por teste de desempenho antes de fechar cada fase.
 - **Segurança do repositório:** nunca versionar chaves, keystores ou `.env`.
+
+## Toque e rolagem (regra de navegação)
+
+Não existem barras de rolagem: tudo rola com o dedo. Para isso funcionar em uma lista feita de botões:
+
+- Toda `ScrollContainer` passa por `TouchScroll.apply()`. Ele rola por conta própria (com inércia) e não depende de o sistema se declarar "touchscreen".
+- Botão, linha, cartão e bolinha dentro de uma rolagem usam `mouse_filter = PASS` e **não** chamam `accept_event()` no toque inicial. Um filtro `STOP` engole o toque e a lista nunca rola quando o dedo começa em cima do botão.
+- O clique só vale se o dedo não andou mais que `TapSlop.DISTANCE`. Passou disso, é arraste: o botão cancela o clique e tira o realce.
+- `PanelContainer` tem filtro `STOP` por padrão. Card não interativo dentro de rolagem precisa de `PASS` explícito.
+- `tests/touch/` injeta toques reais e audita a árvore (`TouchRig.scroll_blockers`). Qualquer controle novo que bloqueie o arraste faz o CI falhar.

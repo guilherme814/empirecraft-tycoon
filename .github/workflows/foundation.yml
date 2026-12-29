@@ -46,6 +46,20 @@ jobs:
           "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
           grep -q "ALL TESTS PASSED" test.log
 
+      - name: Testes de toque (toques reais injetados, no layout do celular)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libxcursor1 libxinerama1 libxi6 libxrandr2
+          for t in touch_flow touch_menu; do
+            xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --rendering-driver opengl3 --path . \
+              --resolution 2400x1080 --script res://tests/touch/$t.gd 2>&1 | tee $t.log
+            if grep -E "SCRIPT ERROR|Parse Error" $t.log; then
+              echo "::error::Erro de script em $t"
+              exit 1
+            fi
+            grep -Eq "TOUCH (FLOW|MENU) PASSED" $t.log
+          done
+
       - name: Fumaça da demonstração (abre a cena principal sem erros)
         run: |
           "$GODOT_BIN" --headless --path . --quit-after 240 2>&1 | tee smoke.log
