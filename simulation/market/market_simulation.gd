@@ -13,6 +13,15 @@ static func _score(p: Dictionary, cfg: Dictionary) -> float:
 	return maxf(0.001, (0.30 + quality * 0.70) * price_index * (0.75 + brand * 0.35 + campaign * 0.25))
 
 static func run_day(st: CompanyState, categories: Array) -> Dictionary:
+	for pi in st.market_products.size():
+		st.market_products[pi] = InventorySimulation.produce(st.market_products[pi])
+	for ri in st.rival_companies.size():
+		var rival_for_stock: Dictionary = st.rival_companies[ri]
+		var rival_stock_products: Array = rival_for_stock.get("products", [])
+		for pi in rival_stock_products.size():
+			rival_stock_products[pi] = InventorySimulation.produce(rival_stock_products[pi])
+		rival_for_stock["products"] = rival_stock_products
+		st.rival_companies[ri] = rival_for_stock
 	var market_units := 0
 	var player_units := 0
 	var lost_units := 0
@@ -67,10 +76,11 @@ static func run_day(st: CompanyState, categories: Array) -> Dictionary:
 		for offer in offers:
 			var product: Dictionary = offer.product
 			var desired := int(offer.desired)
-			var cap := maxi(0, int(product.get("capacity", product.get("daily_capacity", 0))))
-			var sold := mini(desired, cap)
+			var sale := InventorySimulation.sell(product, desired)
+			product = sale.product
+			var sold := int(sale.sold)
 			cat_units += sold
-			cat_lost += desired - sold
+			cat_lost += int(sale.lost)
 			product["last_units"] = sold
 			product["lifetime_units"] = int(product.get("lifetime_units", 0)) + sold
 			product["last_demand"] = desired

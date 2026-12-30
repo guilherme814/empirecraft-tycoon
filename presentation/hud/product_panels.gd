@@ -13,7 +13,14 @@ static func _segment_name(d: Dictionary) -> String:
 	return String(SmartphoneDraft.SEGMENT_NAMES.get(String(d.get("segment", "mid")), "Intermediário"))
 
 static func build_portfolio(box: VBoxContainer, st: CompanyState) -> void:
-	box.add_child(HudRow.make("Produtos no portfólio", "0", false, 46.0))
+	box.add_child(HudRow.make("Produtos no portfólio", str(st.market_products.size()), false, 46.0))
+	for p in st.market_products:
+		var status := "Ativo" if bool(p.get("active", true)) else "Retirado"
+		var stock := int(p.get("stock_on_hand", 0))
+		var sold := int(p.get("units_sold_total", p.get("lifetime_units", 0)))
+		box.add_child(HudRow.make(String(p.get("name", "Produto")), "%s • estoque %d • vendidos %d" % [status, stock, sold], false, 48.0))
+		if p.has("customer_rating"):
+			box.add_child(HudRow.make("Avaliação dos clientes", "%.1f / 5 (%d avaliações)" % [float(p.customer_rating), int(p.get("review_count", 0))], false, 40.0))
 	box.add_child(HudRow.make("Rascunhos salvos", str(st.drafts.size()), false, 46.0))
 	if st.drafts.is_empty():
 		box.add_child(_wrap("Nenhum projeto salvo. Abra o Studio em Criação de produtos.", HudTheme.MUTED))

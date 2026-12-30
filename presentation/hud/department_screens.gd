@@ -9,6 +9,8 @@ signal close_requested()
 signal section_requested(idx: int)
 signal hire_requested(id: String)
 signal fire_requested(id: String)
+signal shift_requested(id: String, shift: String)
+signal vacation_requested(id: String, days: int)
 signal studio_requested()
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
@@ -130,6 +132,10 @@ func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 func section_buttons() -> Array:
 	return _list.get_children()
 
+func refresh_section() -> void:
+	if visible and _st != null:
+		_show_section()
+
 func _build_list(d: Dictionary) -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
@@ -156,7 +162,7 @@ func _show_section() -> void:
 	_sub.text = String(secs[section]) if section < secs.size() else ""
 	if dept_id == "equipe" and (section == 0 or section == 1) and _st.founded:
 		if section == 0:
-			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap)
+			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap, func(id: String, shift: String) -> void: shift_requested.emit(id, shift), func(id: String, days: int) -> void: vacation_requested.emit(id, days))
 		else:
 			HrPanels.build_hiring(_content, _st, int(_world.get("seats_total", 0)), func(id: String) -> void: hire_requested.emit(id))
 		return

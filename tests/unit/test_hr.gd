@@ -158,6 +158,14 @@ static func run_ui(t) -> void:
 	HrRules.hire(st, cs[0], 3)
 	nav.jump("equipe", 0)
 	ds.render(nav, st, world)
+	var shift_requests := []
+	ds.shift_requested.connect(func(id: String, shift: String) -> void: shift_requests.append([id, shift]))
+	var shift_btn := _find(ds, "Turno_" + String(cs[0].id)) as HudButton
+	t.ok(shift_btn != null, "controle de turno aparece no cartão do funcionário")
+	shift_btn.pressed.emit()
+	t.eq(shift_requests.size(), 1, "controle de turno envia comando")
+	var vacation_btn := _find(ds, "Ferias_" + String(cs[0].id)) as HudButton
+	t.ok(vacation_btn != null and vacation_btn.disabled, "férias bloqueadas sem saldo")
 	var fb := _find(ds, "Demitir_" + String(cs[0].id)) as HudButton
 	t.ok(fb != null and fb.caption == "Demitir", "botão Demitir na lista de equipe")
 	var fired := []
