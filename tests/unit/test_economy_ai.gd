@@ -31,6 +31,15 @@ static func run(t) -> void:
 	t.eq(int(st.economy.month.cogs), 1500, "custo acompanha unidades entregues")
 	t.ok(float(report.market_share) > 0.0 and float(report.market_share) < 1.0, "participação usa vendas realizadas")
 	t.eq(int(st.market_products[0].last_units), 5, "produto registra unidades do dia")
+	var staffed_market := _state(data)
+	staffed_market.employees = [{"id":"operator","name":"Operador","role":"Operador","skill":0.35,"salary":2500}]
+	WorkforceSimulation.step_day(staffed_market)
+	var staff_factor := WorkforceSimulation.production_factor(staffed_market)
+	staffed_market.market_products.append({"id":"staffed_phone","name":"Staffed Phone","category":"smartphone","price":600,
+		"unit_cost":300,"quality":80.0,"capacity":10,"awareness":1.0,"marketing":0.0,"active":true})
+	MarketSimulation.run_day(staffed_market, data.categories, staff_factor)
+	t.eq(int(staffed_market.market_products[0].last_production_capacity), int(floor(10.0 * staff_factor)),
+		"mercado usa eficiência real da equipe para limitar a capacidade do produto")
 	print("ECONOMIA-IA: mercado concluído")
 
 	var innovator: Dictionary = {}
