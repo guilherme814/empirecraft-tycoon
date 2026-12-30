@@ -22,6 +22,7 @@ var _version: Label
 var _panel: PanelContainer
 var _panel_title: Label
 var _panel_body: VBoxContainer
+var _release_center: ReleaseCenter
 var _btns: Dictionary = {}
 var _compact: bool = false
 var _scale: float = 1.0
@@ -112,6 +113,7 @@ func _build_ui() -> void:
 		["new", "Nova Empresa", "play", true, true],
 		["load", "Carregar Jogo", "folder", false, true],
 		["continue", "Continuar", "resume", false, has_save],
+		["updates", "Novidades e atualizações", "bell", false, true],
 		["options", "Opções", "gear", false, true],
 		["tutorial", "Tutorial", "book", false, true],
 		["credits", "Créditos", "info", false, true],
@@ -180,6 +182,10 @@ func _build_ui() -> void:
 	_panel_body.add_theme_constant_override("separation", 6)
 	_panel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_panel_body)
+	_release_center = ReleaseCenter.new()
+	_release_center.name = "ReleaseCenter"
+	_root.add_child(_release_center)
+	_release_center.build()
 
 # ------------------------------------------------------------------ layout responsivo
 
@@ -243,6 +249,7 @@ func _on_option(id: String) -> void:
 		"new": _open_new_company()
 		"load": _open_load()
 		"continue": _start_slot(String(_latest.get("slot", "")))
+		"updates": _release_center.open_center()
 		"options": _open_options()
 		"tutorial": _open_tutorial()
 		"credits": _open_credits()

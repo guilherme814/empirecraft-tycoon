@@ -4,7 +4,7 @@ on:
   push:
     branches: ["remake/**", "feat/**"]
   pull_request:
-    branches: ["remake/**", "economy/**"]
+    branches: ["remake/**", "economy/**", "feat/**"]
   workflow_dispatch:
 
 concurrency:

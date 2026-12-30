@@ -162,6 +162,10 @@ static func run_hud(t) -> void:
 	t.ok(not h.settings.visible and h.dept_screen.visible and h.navstate.dept == "lojas", "departamento fecha as configurações")
 	h.top.notifications_pressed.emit()
 	t.ok(h.notif.visible and not h.right.visible, "avisos ocupam o lado direito e escondem a informação")
+	h.notif.release_center_requested.emit()
+	t.ok(h.release_center.visible and not h.notif.visible, "centro de novidades abre a partir das notificações")
+	h.release_center.close_center()
+	t.ok(not h.release_center.visible, "centro de novidades fecha sem alterar a sessão")
 	h.top.notifications_pressed.emit()
 	# seleção no mundo 3D assume o lado direito e o fechar devolve a informação
 	h.select_employee({"name": "Pedro", "role": "Desenvolvedor", "activity": "Trabalhando", "place": "Escritório aberto"})

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "product_id": "empirecraft-tycoon",
+  "generated_at": "2026-12-30T00:00:00Z",
+  "minimum_supported_version": "0.12.0-studio-ui",
+  "channels": {
+    "stable": {
+      "latest_version": "0.12.0-studio-ui",
+      "release_url": "https://github.com/guilherme814/empirecraft-tycoon/releases",
+      "assets": []
+    },
+    "beta": {
+      "latest_version": "0.12.0-studio-ui",
+      "release_url": "https://github.com/guilherme814/empirecraft-tycoon/releases",
+      "assets": []
+    }
+  },
+  "items": [
+    {
+      "id": "release-center-intro-0120",
+      "kind": "guide",
+      "channel": "stable",
+      "version": "0.12.0-studio-ui",
+      "date": "2026-12-30",
+      "title": "Central de atualizações e novidades",
+      "summary": "Um único lugar para acompanhar versões, notas de lançamento e comunicados oficiais.",
+      "body": "O EmpireCraft Tycoon passa a ter uma central própria para consultar novidades, acompanhar o estado da versão instalada e abrir a página oficial de lançamentos. A verificação de rede acontece em segundo plano, não bloqueia o início do jogo e mantém as informações locais disponíveis quando estiver offline. O jogo nunca instala um APK silenciosamente: a página oficial é aberta para que você confira e escolha instalar a atualização.",
+      "priority": "important",
+      "tags": [
+        "Atualizações",
+        "Notas de versão",
+        "Segurança"
+      ]
+    },
+    {
+      "id": "update-policy-0120",
+      "kind": "devlog",
+      "channel": "stable",
+      "version": "0.12.0-studio-ui",
+      "date": "2026-12-30",
+      "title": "Atualizações verificadas e sem interrupção",
+      "summary": "O manifesto remoto é validado e o jogo continua funcionando mesmo sem conexão.",
+      "body": "A central usa um manifesto versionado, canal estável ou beta, cache local, ETag e retentativas com espera progressiva. Links de lançamento precisam usar o domínio oficial do repositório. Quando a rede falha, o conteúdo local continua disponível e nenhum save da empresa é alterado.",
+      "priority": "normal",
+      "tags": [
+        "HTTPS",
+        "Cache",
+        "Offline"
+      ]
+    }
+  ]
+}
