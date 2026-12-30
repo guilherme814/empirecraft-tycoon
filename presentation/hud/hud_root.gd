@@ -212,7 +212,6 @@ func open_release_center() -> void:
 	notif.visible = false
 	settings.visible = false
 	_studio_open = false
-	navstate.close()
 	release_center.open_center()
 	_layout()
 

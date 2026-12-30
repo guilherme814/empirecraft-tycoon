@@ -68,9 +68,10 @@ static func run(t) -> void:
 	t.eq(String(loaded.etag), "\"etag-value\"", "ETag persiste")
 	t.ok(store.save_manifest_cache("{\"schema_version\":1}"), "cache do manifesto gravado")
 	t.ok(store.load_manifest_cache().contains("schema_version"), "cache pode ser recuperado")
-	var long_cache := ""
-	for i in 1048577:
-		long_cache += "x"
+	var long_bytes := PackedByteArray()
+	long_bytes.resize(1048577)
+	long_bytes.fill(120)
+	var long_cache := long_bytes.get_string_from_utf8()
 	t.ok(not store.save_manifest_cache(long_cache), "cache acima de 1 MiB recusado")
 	_remove_dir(base)
 
