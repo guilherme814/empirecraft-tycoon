@@ -130,6 +130,10 @@ func render(nav: NavState, st: CompanyState, world: Dictionary) -> void:
 func section_buttons() -> Array:
 	return _list.get_children()
 
+func refresh_section() -> void:
+	if visible and _st != null:
+		_show_section()
+
 func _build_list(d: Dictionary) -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)

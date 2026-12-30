@@ -41,7 +41,7 @@ static func _card(parent: Control, title: String, sub: String, skill: float, mon
 		v.add_child(_wrap(HudTheme.label(reason, HudTheme.FS_SMALL, HudTheme.AMBER)))
 
 ## Funcionários da empresa. `pending`: id aguardando o segundo toque para demitir.
-static func build_staff(parent: Control, st: CompanyState, pending: String, on_fire: Callable) -> void:
+static func build_staff(parent: Control, st: CompanyState, pending: String, on_fire: Callable, on_shift: Callable, on_vacation: Callable) -> void:
 	parent.add_child(HudRow.make("Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st)), false, 46.0))
 	if st.employees.is_empty():
 		parent.add_child(_wrap(HudTheme.label("Você começa sozinho. Abra \"Contratação e demissão\" para formar sua primeira equipe.", HudTheme.FS_BODY, HudTheme.AMBER)))
@@ -52,6 +52,7 @@ static func build_staff(parent: Control, st: CompanyState, pending: String, on_f
 			parent.add_child(HudRow.make(String(e.name), String(e.role), false, 46.0))
 			continue
 		var asking := id == pending
+		var rec := WorkforceSimulation.employee_record(st, id)
 		var b := HudButton.make("", "Confirmar" if asking else "Demitir", HudButton.Layout.TEXT, Vector2(150, 56))
 		b.name = "Demitir_" + id
 		b.radius = 14
@@ -60,6 +61,24 @@ static func build_staff(parent: Control, st: CompanyState, pending: String, on_f
 		b.font_size = HudTheme.FS_SMALL
 		b.pressed.connect(func() -> void: on_fire.call(id))
 		_card(parent, String(e.name), String(e.role), float(e.get("skill", 0.0)), "%s/mês" % MoneyText.usd(int(e.salary)), b)
+		var details := HBoxContainer.new()
+		details.add_theme_constant_override("separation", 8)
+		var shift := String(rec.get("shift", "morning"))
+		var shift_order := ["morning", "evening", "night"]
+		var next_shift := shift_order[(shift_order.find(shift) + 1) % shift_order.size()]
+		var shift_btn := HudButton.make("", "Turno: %s" % WorkforceSimulation.shift_name(shift), HudButton.Layout.TEXT, Vector2(0, 48))
+		shift_btn.name = "Turno_" + id
+		shift_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		shift_btn.pressed.connect(func() -> void: on_shift.call(id, next_shift))
+		details.add_child(shift_btn)
+		var leave := HudButton.make("", "Férias (%.1f d)" % float(rec.get("leave_balance", 0.0)), HudButton.Layout.TEXT, Vector2(0, 48))
+		leave.name = "Ferias_" + id
+		leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		leave.disabled = float(rec.get("leave_balance", 0.0)) < 5.0 or int(rec.get("vacation_days", 0)) > 0
+		leave.pressed.connect(func() -> void: on_vacation.call(id, 5))
+		details.add_child(leave)
+		parent.add_child(details)
+		parent.add_child(HudRow.make("Satisfação / fadiga", "%d%% / %d%%" % [int(round(float(rec.get("satisfaction", 0.72)) * 100.0)), int(round(float(rec.get("fatigue", 0.0)) * 100.0))], false, 40.0))
 	if pending != "":
 		parent.add_child(_wrap(HudTheme.label("Toque em Confirmar para demitir. A rescisão custa um salário.", HudTheme.FS_SMALL, HudTheme.MUTED)))
 
