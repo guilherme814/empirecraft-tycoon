@@ -86,6 +86,7 @@ static func run_live_data(t) -> void:
 	EconomyLedger.post(st, "sales_revenue", 1200, "Vendas")
 	EconomyLedger.post(st, "cogs", 350, "Custo")
 	EconomyLedger.post(st, "payroll", 200, "Folha")
+	EconomyLedger.record_units(st, 13)
 	st.market_products = [{
 		"id": "hud_phone", "name": "Hud Phone", "category": "smartphone", "price": 800,
 		"unit_cost": 350, "quality": 82.0, "capacity": 10, "stock_on_hand": 7,
@@ -109,7 +110,7 @@ static func run_live_data(t) -> void:
 	var share := DepartmentModel.section_content("mercado", 1, st, {})
 	var prices := DepartmentModel.section_content("mercado", 2, st, {})
 	t.ok(str(rivals.rows).contains("Rival A"), "concorrentes mostra a IA carregada")
-	t.ok(str(share.rows).contains("25.0%") and str(share.rows).contains("5"), "participação e demanda perdida usam o relatório do mercado")
+	t.ok(str(share.rows).contains("25.00%") and str(share.rows).contains("5"), "participação e demanda perdida usam o relatório do mercado")
 	t.ok(str(prices.rows).contains("Hud Phone") and str(prices.rows).contains("800"), "preços refletem o portfólio publicado")
 	var portfolio := DepartmentModel.section_content("produtos", 0, st, {})
 	t.ok(str(portfolio.rows).contains("Hud Phone"), "portfólio lista produtos ativos")
