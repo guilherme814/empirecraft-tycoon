@@ -70,6 +70,18 @@ func query_news() -> Array:
 	return NewsSimulation.feed(state)
 
 ## API de mercado para a futura etapa de protótipo e fabricação do Studio.
+func cmd_start_product_development(offer: Dictionary, plan: Dictionary) -> Dictionary:
+	_ensure_economy()
+	return ProductDevelopmentSimulation.start(state, offer, plan)
+
+func cmd_cancel_product_development() -> Dictionary:
+	_ensure_economy()
+	return ProductDevelopmentSimulation.cancel(state)
+
+func query_product_development() -> Dictionary:
+	_ensure_economy()
+	return ProductDevelopmentSimulation.report(state)
+
 func cmd_publish_product(offer: Dictionary) -> Dictionary:
 	_ensure_economy()
 	return EconomySimulation.publish_product(state, offer, _economy_data)
