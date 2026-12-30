@@ -36,3 +36,32 @@ O centro mantém canal, IDs lidos, timestamp, ETag, contador de falhas e cache p
 
 ## Limites e próximos estágios
 Ainda não existe downloader de APK, instalador Android próprio, assinatura criptográfica adicional do manifesto, rollout gradual ou migração automática de save por versão. Essas capacidades só devem entrar com política de distribuição, assinatura, checksum verificado e testes específicos.
+
+
+## Endurecimento de pacotes — fase de preparação
+
+O catálogo agora oferece seleção determinística por plataforma e arquitetura e uma rotina de verificação dos bytes recebidos: tamanho exato e SHA-256. Um descriptor que não corresponda ao alvo não deve ser usado; não há fallback silencioso entre arquiteturas específicas. A API de domínio não executa, extrai nem instala o conteúdo.
+
+### Fluxo de instalação Android (ainda não ativado)
+
+1. Obter descriptor validado do canal escolhido.
+2. Baixar para arquivo temporário privado, com limite de tamanho e timeout.
+3. Calcular SHA-256 sobre o arquivo completo e comparar tamanho/hash do manifesto.
+4. Confirmar que o pacote é APK compatível e que sua assinatura Android é do mesmo certificado de assinatura da instalação atual.
+5. Só então solicitar instalação pelo Package Installer do Android, com consentimento do usuário e permissões apropriadas.
+6. Manter o jogo e os saves intactos se download, verificação ou instalação falhar; nunca apagar a versão funcional antes da confirmação do sistema.
+
+**Importante:** SHA-256 detecta corrupção/adulteração somente se o manifesto confiável também for autêntico. HTTPS e domínio fixado protegem o transporte/origem, mas não substituem assinatura criptográfica do manifesto. A próxima etapa de produção deve assinar o manifesto no pipeline de release (chave privada fora do repositório e dos APKs) e verificar a assinatura com chave pública embutida no app. A chave privada não pode ser colocada no cliente, no Git ou em logs. Até a verificação Ed25519 estar implementada e testada, o manifesto remoto não deve ser descrito como criptograficamente assinado.
+
+### Proteção do aplicativo (defesa em profundidade)
+
+- Validar assinatura do APK com o mecanismo do Android; atualizar somente sobre instalação assinada pelo mesmo certificado.
+- Usar Android Keystore para segredos específicos da instalação; nunca embutir segredo global no APK.
+- Não tratar ofuscação, criptografia de PCK ou verificações locais como barreira absoluta contra engenharia reversa.
+- Separar telemetria de integridade de dados de campanha; coletar o mínimo necessário e não bloquear o modo offline por falha de rede.
+- Detectar builds modificadas e registrar estado de integridade para diagnóstico, sem alegar que isso impede toda cópia ou patch.
+- Saves futuros podem usar autenticação criptográfica para detectar corrupção, mas não devem depender de uma chave global recuperável do binário.
+
+### Critérios de aceite antes de habilitar instalação
+
+Testar hash correto/incorreto, tamanho incorreto, URL externa, pacote de arquitetura errada, assinatura de certificado divergente, download interrompido, armazenamento insuficiente, versão igual/mais antiga, rollback, atualização beta para stable, migração de save, cancelamento pelo usuário e recuperação após falha. Nenhum APK deve ser baixado ou instalado automaticamente nesta fase.
