@@ -2,9 +2,9 @@ name: Remake (testes e APK da demonstração)
 
 on:
   push:
-    branches: ["remake/**"]
+    branches: ["remake/**", "feat/**"]
   pull_request:
-    branches: ["remake/**"]
+    branches: ["remake/**", "economy/**"]
   workflow_dispatch:
 
 concurrency:
@@ -61,7 +61,7 @@ jobs:
           fi
 
   android:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/heads/feat/')
     name: APK Android (demonstração)
     needs: test
     runs-on: ubuntu-latest
