@@ -12,9 +12,10 @@ static func _score(p: Dictionary, cfg: Dictionary) -> float:
 	var campaign := clampf(float(p.get("marketing", 0.0)), 0.0, 1.0)
 	return maxf(0.001, (0.30 + quality * 0.70) * price_index * (0.75 + brand * 0.35 + campaign * 0.25))
 
-static func run_day(st: CompanyState, categories: Array) -> Dictionary:
+static func run_day(st: CompanyState, categories: Array, player_production_factor: float = 1.0) -> Dictionary:
+	var player_factor := clampf(player_production_factor, 0.0, 1.0)
 	for pi in st.market_products.size():
-		st.market_products[pi] = InventorySimulation.produce(st.market_products[pi])
+		st.market_products[pi] = InventorySimulation.produce(st.market_products[pi], player_factor)
 	for ri in st.rival_companies.size():
 		var rival_for_stock: Dictionary = st.rival_companies[ri]
 		var rival_stock_products: Array = rival_for_stock.get("products", [])
