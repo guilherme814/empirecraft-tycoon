@@ -11,6 +11,9 @@ static func ensure_state(st: CompanyState, data: Dictionary, techs: TechCatalog)
 			if typeof(rival_data) == TYPE_DICTIONARY:
 				st.rival_companies.append((rival_data as Dictionary).duplicate(true))
 	ResearchSimulation.initialize_known(st, techs)
+	WorkforceSimulation.ensure_state(st)
+	CustomerExperience.ensure_state(st)
+	NewsSimulation.ensure_state(st)
 
 ## Fecha o mês anterior antes de avançar para o primeiro dia do mês seguinte.
 static func before_day(st: CompanyState, data: Dictionary) -> void:
@@ -30,12 +33,15 @@ static func after_day(st: CompanyState, data: Dictionary, techs: TechCatalog) ->
 	if overhead > 0:
 		EconomyLedger.post(st, "overhead", overhead, "Despesas operacionais diárias")
 	run_marketing(st)
+	WorkforceSimulation.step_day(st)
 	var report := MarketSimulation.run_day(st, data.get("categories", []))
+	CustomerExperience.record_day(st)
 	RivalAI.pay_daily_costs(st)
 	if (st.day_index + 1) % 7 == 0:
 		var changes := RivalAI.step_all(st, report)
 		if not changes.is_empty():
 			st.economy["last_rival_actions"] = changes
+		NewsSimulation.step_week(st)
 	st.economy["last_daily_net"] = st.money - cash_before
 
 static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
@@ -47,7 +53,8 @@ static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
 	var payroll := int(month.get("payroll", 0))
 	var taxable_profit := maxi(0, revenue - expenses_before_tax)
 	var employer_tax := int(round(float(payroll) * clampf(float(settings.get("employer_contribution_rate", 0.08)), 0.0, 0.5)))
-	var corporate_tax := int(round(float(taxable_profit) * clampf(float(settings.get("corporate_tax_rate", 0.18)), 0.0, 0.5)))
+	var corporate_rate := _corporate_tax_rate(st, settings)
+	var corporate_tax := int(round(float(taxable_profit) * clampf(corporate_rate, 0.0, 0.6)))
 	var taxes := employer_tax + corporate_tax
 	if taxes > 0:
 		EconomyLedger.post(st, "tax", taxes, "Contribuições e imposto sobre lucro")
@@ -66,6 +73,16 @@ static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
 	else:
 		st.notify("Fechamento mensal concluído", "Resultado do mês: %s." % MoneyText.usd(net))
 	return closed
+
+static func _corporate_tax_rate(st: CompanyState, settings: Dictionary) -> float:
+	var fallback := clampf(float(settings.get("corporate_tax_rate", 0.18)), 0.0, 0.6)
+	if st.country_id == "" or st.region_id == "":
+		return fallback
+	var catalog := WorldDataLoader.load_catalog()
+	var region := catalog.region(st.country_id, st.region_id)
+	if region.is_empty():
+		return fallback
+	return clampf(float(region.get("values", {}).get("corporate_tax", fallback * 100.0)) / 100.0, 0.0, 0.6)
 
 static func publish_product(st: CompanyState, product: Dictionary, data: Dictionary = {}) -> Dictionary:
 	var id := String(product.get("id", "")).strip_edges()

@@ -49,6 +49,26 @@ func cmd_hire(candidate_id: String) -> Dictionary:
 func cmd_fire(employee_id: String) -> Dictionary:
 	return HrRules.fire(state, employee_id)
 
+func cmd_set_employee_shift(employee_id: String, shift: String) -> Dictionary:
+	_ensure_economy()
+	return WorkforceSimulation.set_shift(state, employee_id, shift)
+
+func cmd_request_vacation(employee_id: String, days: int) -> Dictionary:
+	_ensure_economy()
+	return WorkforceSimulation.request_vacation(state, employee_id, days)
+
+func query_workforce_report() -> Dictionary:
+	_ensure_economy()
+	return WorkforceSimulation.report(state)
+
+func query_customer_reviews(product_id: String = "") -> Array:
+	_ensure_economy()
+	return CustomerExperience.reviews(state, product_id)
+
+func query_news() -> Array:
+	_ensure_economy()
+	return NewsSimulation.feed(state)
+
 ## API de mercado para a futura etapa de protótipo e fabricação do Studio.
 func cmd_publish_product(offer: Dictionary) -> Dictionary:
 	_ensure_economy()
@@ -57,6 +77,16 @@ func cmd_publish_product(offer: Dictionary) -> Dictionary:
 func cmd_retire_product(product_id: String) -> bool:
 	_ensure_economy()
 	return EconomySimulation.retire_product(state, product_id)
+
+func query_inventory() -> Array:
+	_ensure_economy()
+	var out: Array = []
+	for p in state.market_products:
+		out.append({"id": String(p.get("id", "")), "name": String(p.get("name", "")),
+			"stock_on_hand": int(p.get("stock_on_hand", 0)), "units_produced": int(p.get("units_produced", 0)),
+			"units_sold_total": int(p.get("units_sold_total", 0)), "units_lost_total": int(p.get("units_lost_total", 0)),
+			"last_units": int(p.get("last_units", 0)), "active": bool(p.get("active", true))})
+	return out
 
 func cmd_set_marketing_budget(daily_amount: int) -> Dictionary:
 	_ensure_economy()
