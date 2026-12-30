@@ -17,7 +17,7 @@ static func defaults() -> Dictionary:
 func load_state() -> Dictionary:
 	if not FileAccess.file_exists(state_path):
 		return defaults()
-	var raw := _read_json(state_path)
+	var raw: Variant = _read_json(state_path)
 	if typeof(raw) != TYPE_DICTIONARY:
 		return defaults()
 	var doc: Dictionary = raw
