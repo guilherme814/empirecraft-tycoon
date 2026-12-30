@@ -157,3 +157,26 @@ static func run(t) -> void:
 	t.eq(session.state.day_index, 1, "simulação integrada ao relógio")
 	t.ok(session.state.money < 100000, "operação diária desconta do caixa")
 	print("ECONOMIA-IA: sessão integrada concluída")
+	var product_dev_state := _state(data)
+	product_dev_state.money = 1000000
+	product_dev_state.employees = [{"id":"designer_1","name":"Designer","role":"Designer","role_id":"designer","skill":0.9,"salary":3000}]
+	var product_offer := {"id":"studio_test_phone","draft_id":"sp_test","name":"Studio Test Phone","category":"smartphone",
+		"price":799,"unit_cost":360,"capacity":12,"quality":84.0,"awareness":0.08,"rnd_investment":20000}
+	var product_plan := {"total":2,"stages":[{"id":"concept","label":"Conceito","days":2}]}
+	var dev_start := ProductDevelopmentSimulation.start(product_dev_state, product_offer, product_plan)
+	t.ok(bool(dev_start.ok), "desenvolvimento de produto inicia com equipe e reserva suficientes")
+	var cash_after_signal := product_dev_state.money
+	EconomySimulation.after_day(product_dev_state, data, techs)
+	t.ok(product_dev_state.money < cash_after_signal, "parcela diária de P&D é debitada durante o projeto")
+	product_dev_state.day_index += 1
+	EconomySimulation.after_day(product_dev_state, data, techs)
+	var development_report := ProductDevelopmentSimulation.report(product_dev_state)
+	t.ok((development_report.active as Dictionary).is_empty(), "projeto sai da fila ativa depois de concluir")
+	t.eq(String(development_report.last_completed.status), "released", "conclusão publica e registra o produto")
+	var released := false
+	for product in product_dev_state.market_products:
+		if String(product.get("id", "")) == "studio_test_phone":
+			released = true
+			t.eq(int(product.get("price", 0)), 799, "produto lançado preserva o preço do Studio")
+	t.ok(released, "produto concluído entra no mercado e no inventário")
+	print("ECONOMIA-IA: desenvolvimento e lançamento de produto concluídos")
