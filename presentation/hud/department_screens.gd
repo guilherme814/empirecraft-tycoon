@@ -160,7 +160,7 @@ func _show_section() -> void:
 	_sub.text = String(secs[section]) if section < secs.size() else ""
 	if dept_id == "equipe" and (section == 0 or section == 1) and _st.founded:
 		if section == 0:
-			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap)
+			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap, func(id: String, shift: String) -> void: shift_requested.emit(id, shift), func(id: String, days: int) -> void: vacation_requested.emit(id, days))
 		else:
 			HrPanels.build_hiring(_content, _st, int(_world.get("seats_total", 0)), func(id: String) -> void: hire_requested.emit(id))
 		return
