@@ -98,6 +98,45 @@ static func parse_manifest(raw: Variant) -> Dictionary:
 		"channels": channels, "items": items, "generated_at": String(source.get("generated_at", ""))}
 	return {"ok": true, "error": "", "manifest": out}
 
+## Seleciona somente pacotes explicitamente destinados à plataforma/arquitetura.
+## Nunca escolhe um pacote por URL ou nome fornecido pela interface.
+static func select_asset(manifest: Dictionary, channel: String, platform: String, architecture: String) -> Dictionary:
+	if not (channel in ["stable", "beta"]):
+		return {}
+	var channels: Dictionary = manifest.get("channels", {})
+	var info: Variant = channels.get(channel, null)
+	if typeof(info) != TYPE_DICTIONARY:
+		return {}
+	var assets: Variant = info.get("assets", [])
+	if typeof(assets) != TYPE_ARRAY:
+		return {}
+	var universal: Dictionary = {}
+	for candidate in assets:
+		if typeof(candidate) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = candidate
+		if String(asset.get("platform", "")) != platform:
+			continue
+		if String(asset.get("architecture", "")) == architecture:
+			return asset.duplicate(true) if _valid_asset_descriptor(asset) else {}
+		if String(asset.get("architecture", "")) == "universal":
+			universal = asset
+	return universal.duplicate(true) if not universal.is_empty() and _valid_asset_descriptor(universal) else {}
+
+## Verifica tamanho e SHA-256 dos bytes já baixados. Não executa nem instala o conteúdo.
+static func verify_asset_bytes(asset: Dictionary, bytes: PackedByteArray) -> bool:
+	if not _valid_asset_descriptor(asset) or bytes.size() != int(asset.get("size_bytes", -1)):
+		return false
+	var hashing := HashingContext.new()
+	if hashing.start(HashingContext.HASH_SHA256) != OK:
+		return false
+	if hashing.update(bytes) != OK:
+		return false
+	return hashing.finish().hex_encode() == String(asset.get("sha256", "")).to_lower()
+
+static func _valid_asset_descriptor(asset: Dictionary) -> bool:
+	return is_safe_release_url(String(asset.get("url", ""))) and _valid_sha256(String(asset.get("sha256", "")).to_lower()) and int(asset.get("size_bytes", 0)) > 0 and int(asset.get("size_bytes", 0)) <= 2000000000
+
 static func items_for(manifest: Dictionary, channel: String, filter: String = "all", read_ids: Array = [], limit: int = 50) -> Array:
 	var out: Array = []
 	var items: Array = manifest.get("items", [])

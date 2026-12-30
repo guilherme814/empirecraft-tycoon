@@ -36,6 +36,19 @@ static func run(t) -> void:
 	t.eq(ReleaseCatalog.items_for(manifest, "stable", "devlog", [], 20).size(), 1, "filtro de diário de desenvolvimento")
 	t.eq(ReleaseCatalog.items_for(manifest, "stable", "updates", [], 20).size(), 0, "guia não é classificado como atualização")
 
+	var payload := "abc".to_utf8_buffer()
+	var digest := "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+	var package := {"platform": "android", "architecture": "arm64-v8a", "url": "https://github.com/guilherme814/empirecraft-tycoon/releases/download/v1/game.apk", "sha256": digest, "size_bytes": payload.size()}
+	var package_manifest: Dictionary = manifest.duplicate(true)
+	package_manifest.channels.stable.assets = [package]
+	t.eq(String(ReleaseCatalog.select_asset(package_manifest, "stable", "android", "arm64-v8a").get("sha256", "")), digest, "pacote correto selecionado por plataforma e arquitetura")
+	t.ok(ReleaseCatalog.verify_asset_bytes(package, payload), "SHA-256 e tamanho do pacote são verificados")
+	t.ok(not ReleaseCatalog.verify_asset_bytes(package, "abd".to_utf8_buffer()), "bytes adulterados são recusados")
+	var wrong_size: Dictionary = package.duplicate(true)
+	wrong_size.size_bytes = 999
+	t.ok(not ReleaseCatalog.verify_asset_bytes(wrong_size, payload), "tamanho divergente é recusado")
+	t.ok(ReleaseCatalog.select_asset(package_manifest, "stable", "android", "x86_64").is_empty(), "arquitetura sem pacote não recebe fallback indevido")
+
 	var wrong_product: Dictionary = raw.duplicate(true)
 	wrong_product["product_id"] = "outro-app"
 	t.ok(not bool(ReleaseCatalog.parse_manifest(wrong_product).ok), "manifesto de outro produto recusado")

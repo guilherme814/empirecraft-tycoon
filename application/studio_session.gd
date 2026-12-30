@@ -8,6 +8,7 @@ signal changed()
 const NEW_NAME := "Novo smartphone"
 
 var state: CompanyState
+var game_session: GameSession
 var techs: TechCatalog
 var cat: SmartphoneCatalog
 var draft: SmartphoneDraft
@@ -15,9 +16,10 @@ var ev: Dictionary = {}
 var dirty: bool = false          # há alterações não salvas
 var load_error: String = ""
 
-static func create(st: CompanyState, tc: TechCatalog = null, sc: SmartphoneCatalog = null) -> StudioSession:
+static func create(st: CompanyState, tc: TechCatalog = null, sc: SmartphoneCatalog = null, gs: GameSession = null) -> StudioSession:
 	var s := StudioSession.new()
 	s.state = st
+	s.game_session = gs
 	s.techs = tc if tc != null else TechDataLoader.load_catalog()
 	s.cat = sc if sc != null else ProductDataLoader.load_catalog(s.techs)
 	if not s.cat.is_valid():
@@ -46,7 +48,65 @@ func has_errors() -> bool:
 	return not bool(ev.get("ok", false))
 
 func plan() -> Dictionary:
-	return DevPlan.estimate(ev)
+	var factor := WorkforceSimulation.development_factor(state)
+	return DevPlan.estimate(ev, 1.0 / maxf(0.25, factor)) if factor > 0.0 else DevPlan.estimate(ev)
+
+func development_report() -> Dictionary:
+	if game_session == null:
+		return {"active": {}, "last_completed": {}}
+	return game_session.query_product_development()
+
+func can_start_development() -> Dictionary:
+	if not ready():
+		return {"ok": false, "error": load_error if load_error != "" else "Studio ainda não está pronto."}
+	if game_session == null:
+		return {"ok": false, "error": "Sessão de jogo não conectada ao Studio."}
+	if not bool(ev.get("complete", false)) or not bool(ev.get("ok", false)):
+		return {"ok": false, "error": "Corrija as incompatibilidades do aparelho antes de desenvolver."}
+	if state.employees.is_empty():
+		return {"ok": false, "error": "Contrate ao menos um funcionário para iniciar o desenvolvimento."}
+	var development := development_report()
+	if not (development.get("active", {}) as Dictionary).is_empty():
+		return {"ok": false, "error": "Já existe um produto em desenvolvimento."}
+	var investment := int(ev.get("dev", {}).get("rnd_investment", 0))
+	var initial_payment := maxi(1, int(ceil(float(investment) * 0.05)))
+	if investment < 1000 or state.money - FinanceModel.operating_reserve(state) < initial_payment:
+		return {"ok": false, "error": "Caixa livre insuficiente para o sinal de P&D. Preserve a reserva operacional."}
+	return {"ok": true, "error": ""}
+
+func start_development() -> Dictionary:
+	var gate := can_start_development()
+	if not bool(gate.get("ok", false)):
+		return gate
+	var factor := WorkforceSimulation.development_factor(state)
+	if factor <= 0.0:
+		return {"ok": false, "error": "A equipe não tem capacidade de desenvolvimento disponível."}
+	var safe_id := String(draft.id).to_lower()
+	var id_regex := RegEx.new()
+	id_regex.compile("[^a-z0-9_-]")
+	safe_id = id_regex.sub(safe_id, "_", true)
+	if safe_id == "":
+		safe_id = "new_%d" % (state.day_index + 1)
+	var product_id := "studio_" + safe_id
+	var suffix := 2
+	while _product_id_exists(product_id):
+		product_id = "studio_%s_%d" % [safe_id, suffix]
+		suffix += 1
+	var product_offer := {
+		"id": product_id, "draft_id": String(draft.id), "name": draft.name.strip_edges(), "category": "smartphone",
+		"price": int(ev.get("price", ev.get("suggested_price", 0))),
+		"unit_cost": int(ceil(float(ev.get("cost", {}).get("unit_total", 0.0)))),
+		"capacity": maxi(1, state.employee_count() * 12), "quality": clampf(float(ev.get("overall", 0.0)), 0.0, 100.0),
+		"awareness": 0.08, "rnd_investment": int(ev.get("dev", {}).get("rnd_investment", 0)), "active": true
+	}
+	var development_plan := DevPlan.estimate(ev, 1.0 / maxf(0.25, factor))
+	return game_session.cmd_start_product_development(product_offer, development_plan)
+
+func _product_id_exists(product_id: String) -> bool:
+	for product in state.market_products:
+		if String(product.get("id", "")) == product_id:
+			return true
+	return false
 
 func drafts() -> Array:
 	return DraftBook.load_all(state, cat)

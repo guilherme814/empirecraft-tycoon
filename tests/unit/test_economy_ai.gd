@@ -31,6 +31,15 @@ static func run(t) -> void:
 	t.eq(int(st.economy.month.cogs), 1500, "custo acompanha unidades entregues")
 	t.ok(float(report.market_share) > 0.0 and float(report.market_share) < 1.0, "participação usa vendas realizadas")
 	t.eq(int(st.market_products[0].last_units), 5, "produto registra unidades do dia")
+	var staffed_market := _state(data)
+	staffed_market.employees = [{"id":"operator","name":"Operador","role":"Operador","skill":0.35,"salary":2500}]
+	WorkforceSimulation.step_day(staffed_market)
+	var staff_factor := WorkforceSimulation.production_factor(staffed_market)
+	staffed_market.market_products.append({"id":"staffed_phone","name":"Staffed Phone","category":"smartphone","price":600,
+		"unit_cost":300,"quality":80.0,"capacity":10,"awareness":1.0,"marketing":0.0,"active":true})
+	MarketSimulation.run_day(staffed_market, data.categories, staff_factor)
+	t.eq(int(staffed_market.market_products[0].last_production_capacity), int(floor(10.0 * staff_factor)),
+		"mercado usa eficiência real da equipe para limitar a capacidade do produto")
 	print("ECONOMIA-IA: mercado concluído")
 
 	var innovator: Dictionary = {}
@@ -53,6 +62,14 @@ static func run(t) -> void:
 	t.eq(d1.spend, d2.spend, "gasto da IA é determinístico")
 	t.ok(int(d1.spend) <= 10000, "IA não gasta acima do caixa excedente")
 	t.ok(int(d1.rival.cash) >= reserve, "IA preserva reserva operacional")
+	var volume_a := {"capacity": 100, "last_units": 100, "last_demand": 180, "quality": 60, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	var volume_b := {"capacity": 100, "last_units": 20, "last_demand": 30, "quality": 60, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	t.ok(RivalAI.product_opportunity_score(volume_a, "volume") > RivalAI.product_opportunity_score(volume_b, "volume"),
+		"estratégia de volume prioriza produto com procura não atendida")
+	var innovation_low := {"capacity": 100, "last_units": 30, "last_demand": 30, "quality": 30, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	var innovation_high := {"capacity": 100, "last_units": 30, "last_demand": 30, "quality": 85, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	t.ok(RivalAI.product_opportunity_score(innovation_low, "innovator") > RivalAI.product_opportunity_score(innovation_high, "innovator"),
+		"estratégia inovadora prioriza produto com maior lacuna de qualidade")
 	var specialist: Dictionary = innovator.duplicate(true)
 	var specialist_products: Array = specialist.products
 	specialist_products[0]["last_units"] = int(specialist_products[0].capacity)
@@ -140,3 +157,36 @@ static func run(t) -> void:
 	t.eq(session.state.day_index, 1, "simulação integrada ao relógio")
 	t.ok(session.state.money < 100000, "operação diária desconta do caixa")
 	print("ECONOMIA-IA: sessão integrada concluída")
+	var product_dev_state := _state(data)
+	product_dev_state.money = 1000000
+	product_dev_state.employees = [{"id":"designer_1","name":"Designer","role":"Designer","role_id":"designer","skill":0.9,"salary":3000}]
+	var product_offer := {"id":"studio_test_phone","draft_id":"sp_test","name":"Studio Test Phone","category":"smartphone",
+		"price":799,"unit_cost":360,"capacity":12,"quality":84.0,"awareness":0.08,"rnd_investment":20000}
+	var product_plan := {"total":2,"stages":[{"id":"concept","label":"Conceito","days":2}]}
+	var no_team_state := _state(data)
+	var no_team_start := ProductDevelopmentSimulation.start(no_team_state, product_offer, product_plan)
+	t.ok(not bool(no_team_start.ok), "desenvolvimento bloqueia empresa sem funcionários")
+	var dev_start := ProductDevelopmentSimulation.start(product_dev_state, product_offer, product_plan)
+	t.ok(bool(dev_start.ok), "desenvolvimento de produto inicia com equipe e reserva suficientes")
+	var dev_save := CompanyFounding.to_save(product_dev_state)
+	var dev_restored := CompanyFounding.state_from_save(dev_save.data)
+	t.ok(dev_restored != null, "save com projeto ativo é carregado")
+	if dev_restored != null:
+		var restored_project := ProductDevelopmentSimulation.report(dev_restored).active
+		t.eq(String(restored_project.name), "Studio Test Phone", "projeto ativo persiste dentro da campanha")
+		t.eq(int(restored_project.remaining_days), 2, "cronograma de desenvolvimento persiste no save")
+	var cash_after_signal := product_dev_state.money
+	EconomySimulation.after_day(product_dev_state, data, techs)
+	t.ok(product_dev_state.money < cash_after_signal, "parcela diária de P&D é debitada durante o projeto")
+	product_dev_state.day_index += 1
+	EconomySimulation.after_day(product_dev_state, data, techs)
+	var development_report := ProductDevelopmentSimulation.report(product_dev_state)
+	t.ok((development_report.active as Dictionary).is_empty(), "projeto sai da fila ativa depois de concluir")
+	t.eq(String(development_report.last_completed.status), "released", "conclusão publica e registra o produto")
+	var released := false
+	for product in product_dev_state.market_products:
+		if String(product.get("id", "")) == "studio_test_phone":
+			released = true
+			t.eq(int(product.get("price", 0)), 799, "produto lançado preserva o preço do Studio")
+	t.ok(released, "produto concluído entra no mercado e no inventário")
+	print("ECONOMIA-IA: desenvolvimento e lançamento de produto concluídos")

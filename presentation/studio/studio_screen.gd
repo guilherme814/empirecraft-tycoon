@@ -296,6 +296,7 @@ func _build_stages() -> Control:
 	_start_btn.radius = 16
 	_start_btn.font_size = HudTheme.FS_SMALL
 	_start_btn.disabled = true
+	_start_btn.pressed.connect(_start_development)
 	right.add_child(_start_btn)
 	_reason = HudTheme.label("", HudTheme.FS_SMALL - 2, HudTheme.AMBER)
 	_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -372,13 +373,44 @@ func _update_stages() -> void:
 	var plan := s.plan()
 	_stages_bar.stages = plan.stages
 	_stages_bar.queue_redraw()
-	_total_days.text = ("%d dias" % int(plan.total)) if int(plan.total) > 0 else "—"
-	if s.has_errors():
-		_reason.text = "Corrija os problemas do projeto"
-		_reason.add_theme_color_override("font_color", HudTheme.NEG)
+	_total_days.text = ("%d dias úteis" % int(plan.total)) if int(plan.total) > 0 else "—"
+	var development := s.development_report()
+	var active: Dictionary = development.get("active", {})
+	if not active.is_empty():
+		_start_btn.disabled = true
+		_start_btn.caption = "Desenvolvimento em andamento"
+		_reason.text = "%s · %d%% · %d dias restantes" % [
+			String(active.get("current_stage", "Desenvolvimento")),
+			int(round(float(active.get("progress", 0.0)) * 100.0)),
+			int(active.get("remaining_days", 0))]
+		_reason.add_theme_color_override("font_color", HudTheme.CYAN if String(active.get("status", "")) == "active" else HudTheme.AMBER)
+		return
+	var completed: Dictionary = development.get("last_completed", {})
+	if String(completed.get("draft_id", "")) == String(s.draft.id) and String(completed.get("status", "")) == "released":
+		_start_btn.disabled = true
+		_start_btn.caption = "Produto lançado"
+		_reason.text = "Produto publicado no mercado e disponível para venda."
+		_reason.add_theme_color_override("font_color", HudTheme.POS)
+		return
+	_start_btn.caption = "Iniciar Desenvolvimento"
+	var gate := s.can_start_development()
+	_start_btn.disabled = not bool(gate.get("ok", false))
+	if bool(gate.get("ok", false)):
+		var investment := int(s.ev.get("dev", {}).get("rnd_investment", 0))
+		_reason.text = "P&D: %s · %d dias úteis" % [MoneyText.usd(investment), int(plan.total)]
+		_reason.add_theme_color_override("font_color", HudTheme.MUTED)
 	else:
-		_reason.text = "As etapas entram na próxima atualização"
-		_reason.add_theme_color_override("font_color", HudTheme.AMBER)
+		_reason.text = String(gate.get("error", "Requisitos pendentes."))
+		_reason.add_theme_color_override("font_color", HudTheme.AMBER if not s.has_errors() else HudTheme.NEG)
+
+func _start_development() -> void:
+	_analysis.commit_name()
+	var result := s.start_development()
+	if bool(result.get("ok", false)):
+		flash("Desenvolvimento iniciado")
+	else:
+		flash(String(result.get("error", "Não foi possível iniciar o projeto.")), HudTheme.NEG)
+	refresh()
 
 func _rebuild_options() -> void:
 	var keep := _opt_scroll.scroll_vertical

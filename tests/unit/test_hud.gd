@@ -14,6 +14,7 @@ static func _all_text(dir: String, out: Array[String]) -> void:
 static func run(t) -> void:
 	run_nav(t)
 	run_hud(t)
+	run_live_data(t)
 	# --- exatamente 8 departamentos, ids únicos, cada um com ícone válido e seções
 	var depts: Array = DepartmentModel.DEPTS
 	t.eq(depts.size(), 8, "a barra inferior tem exatamente 8 departamentos")
@@ -74,6 +75,47 @@ static func run(t) -> void:
 	_all_text("res://domain", dom)
 	for body in dom:
 		t.ok(not body.contains("HudRoot") and not body.contains("presentation/"), "domínio não conhece a HUD")
+
+
+## Painéis financeiros e de mercado refletem os dados reais da campanha, sem zeros fixos.
+static func run_live_data(t) -> void:
+	var st := CompanyState.new()
+	st.company_name = "Empresa de Teste"
+	st.money = 5000
+	EconomyLedger.ensure_state(st)
+	EconomyLedger.post(st, "sales_revenue", 1200, "Vendas")
+	EconomyLedger.post(st, "cogs", 350, "Custo")
+	EconomyLedger.post(st, "payroll", 200, "Folha")
+	EconomyLedger.record_units(st, 13)
+	st.market_products = [{
+		"id": "hud_phone", "name": "Hud Phone", "category": "smartphone", "price": 800,
+		"unit_cost": 350, "quality": 82.0, "capacity": 10, "stock_on_hand": 7,
+		"units_produced": 20, "units_sold_total": 13, "last_produced": 10,
+		"last_production_capacity": 10, "active": true, "customer_rating": 4.4, "review_count": 13
+	}]
+	st.rival_companies = [{"id": "rival_a", "name": "Rival A", "strategy": "premium", "cash": 9000, "products": []}]
+	st.market_report = {
+		"market_share": 0.25, "market_units": 40, "player_units": 10, "lost_demand": 5,
+		"by_category": {"smartphone": {"units": 40, "player_units": 10, "lost_demand": 5, "market_share": 0.25}}
+	}
+	var finance_revenue := DepartmentModel.section_content("financas", 1, st, {})
+	var finance_expenses := DepartmentModel.section_content("financas", 2, st, {})
+	var finance_profit := DepartmentModel.section_content("financas", 3, st, {})
+	t.ok(str(finance_revenue.rows).contains("1,200") and str(finance_revenue.rows).contains("13"), "receitas mostra receita e unidades reais")
+	t.ok(str(finance_expenses.rows).contains("350") and str(finance_expenses.rows).contains("200"), "despesas mostra custos e folha reais")
+	t.ok(str(finance_profit.rows).contains("850"), "lucro bruto é calculado a partir do livro-caixa")
+	var inventory := DepartmentModel.section_content("producao", 2, st, {})
+	t.ok(str(inventory.rows).contains("Hud Phone") and str(inventory.rows).contains("7"), "estoque lista produto e quantidade reais")
+	var rivals := DepartmentModel.section_content("mercado", 0, st, {})
+	var share := DepartmentModel.section_content("mercado", 1, st, {})
+	var prices := DepartmentModel.section_content("mercado", 2, st, {})
+	t.ok(str(rivals.rows).contains("Rival A"), "concorrentes mostra a IA carregada")
+	t.ok(str(share.rows).contains("25.00%") and str(share.rows).contains("5"), "participação e demanda perdida usam o relatório do mercado")
+	t.ok(str(prices.rows).contains("Hud Phone") and str(prices.rows).contains("800"), "preços refletem o portfólio publicado")
+	var portfolio := DepartmentModel.section_content("produtos", 0, st, {})
+	t.ok(str(portfolio.rows).contains("Hud Phone"), "portfólio lista produtos ativos")
+	var shops := DepartmentModel.section_content("lojas", 0, st, {})
+	t.ok(String(shops.note).contains("lojas físicas"), "lojas ainda não implementadas são identificadas sem números fictícios")
 
 ## Navegação: hierarquia única, histórico, voltar, memória e alternância.
 static func run_nav(t) -> void:
