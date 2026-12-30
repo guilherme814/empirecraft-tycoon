@@ -11,7 +11,7 @@ const DEPTS := [
 		"missing": "Os dados de RH desta seção ainda não estão disponíveis."},
 	{"id": "produtos", "label": "Produtos", "nav": "Produtos", "icon": "cube",
 		"sections": ["Portfólio", "Criação de produtos", "Desenvolvimento", "Especificações", "Custos", "Qualidade", "Lançamentos"],
-		"missing": "O fluxo de desenvolvimento e lançamento ainda não está conectado ao Studio."},
+		"missing": "O Studio desenvolve smartphones; outras categorias ainda não estão disponíveis."},
 	{"id": "tecnologia", "label": "Tecnologia", "nav": "Tecnologia", "icon": "flask",
 		"sections": ["Pesquisa e desenvolvimento", "Árvore tecnológica", "Projetos", "Laboratórios", "Especializações", "Progresso científico"],
 		"missing": "Apenas a pesquisa de tecnologia e os pré-requisitos atuais estão implementados."},
@@ -121,7 +121,39 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 					rows.append([_product_label(product), "Estoque %d · vendidos %d" % [
 						int(product.get("stock_on_hand", 0)), int(product.get("units_sold_total", product.get("lifetime_units", 0))) ]])
 				rows.append(["Rascunhos salvos", str(st.drafts.size())])
-				note = "Nenhum produto publicado no mercado." if products.is_empty() else "O Studio ainda não inicia o ciclo de desenvolvimento e lançamento."
+				note = "Nenhum produto publicado no mercado." if products.is_empty() else "O portfólio e o estoque são atualizados automaticamente após o lançamento."
+			elif idx == 2:
+				var development := ProductDevelopmentSimulation.report(st)
+				var active: Dictionary = development.get("active", {})
+				if not active.is_empty():
+					rows = [["Produto", String(active.get("name", "Projeto"))],
+						["Etapa atual", String(active.get("current_stage", "Desenvolvimento"))],
+						["Progresso", "%d%%" % int(round(float(active.get("progress", 0.0)) * 100.0))],
+						["Dias úteis restantes", str(active.get("remaining_days", 0))],
+						["P&D já pago", _money(int(active.get("cost_paid", 0)))],
+						["P&D restante", _money(int(active.get("remaining_cost", 0)))],
+						["Status", String(active.get("status", "active"))]]
+					var last_error := String(active.get("last_error", ""))
+					note = last_error if last_error != "" else "O projeto avança em dias produtivos, desde que exista caixa livre."
+				else:
+					var completed: Dictionary = development.get("last_completed", {})
+					if completed.is_empty():
+						note = "Abra o Studio em Produtos > Criação de produtos para configurar e iniciar um smartphone."
+					else:
+						rows = [["Último projeto", String(completed.get("name", "Produto"))],
+							["Resultado", String(completed.get("status", ""))],
+							["Custo registrado", _money(int(completed.get("total_cost", 0)))]]
+						note = "O progresso e o resultado do projeto são salvos junto com a campanha."
+			elif idx == 6:
+				var completed: Dictionary = ProductDevelopmentSimulation.report(st).get("last_completed", {})
+				if String(completed.get("status", "")) == "released":
+					rows = [["Produto", String(completed.get("name", ""))],
+						["ID", String(completed.get("product_id", ""))],
+						["Dia do lançamento", str(completed.get("completed_day", 0))],
+						["Investimento de P&D", _money(int(completed.get("total_cost", 0)))]]
+					note = "O produto foi incorporado ao portfólio e participa do mercado."
+				else:
+					note = "Nenhum lançamento concluído nesta campanha."
 			elif idx == 3 or idx == 4 or idx == 5:
 				for product in products:
 					rows.append([String(product.get("name", "Produto")), "Qualidade %.0f · custo %s · preço %s" % [
@@ -267,7 +299,10 @@ static func right_rows(id: String, st: CompanyState, world: Dictionary) -> Array
 			return [["Funcionários", HudFormat.count(st.employee_count())], ["Presença hoje", str(wf.attendance_today)],
 				["Eficiência da equipe", "%d%%" % int(round(WorkforceSimulation.production_factor(st) * 100.0))]]
 		"produtos":
-			return [["Produtos ativos", str(products.size())], ["Em rascunho", str(st.drafts.size())]]
+			var development := ProductDevelopmentSimulation.report(st)
+			var active: Dictionary = development.get("active", {})
+			return [["Produtos ativos", str(products.size())], ["Em rascunho", str(st.drafts.size())],
+				["Desenvolvimento", String(active.get("current_stage", "Nenhum"))]]
 		"producao":
 			var stock := 0
 			for p in products:
