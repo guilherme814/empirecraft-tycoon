@@ -1,8 +1,9 @@
 class_name NotificationCenter
 extends PanelContainer
-## Lista de notificações da empresa (eventos reais do estado). Abrir marca como lidas.
+## Notificações operacionais da empresa. Novidades oficiais ficam no ReleaseCenter separado.
 
 signal read_all()
+signal release_center_requested()
 var _list: VBoxContainer
 
 func build() -> void:
@@ -12,10 +13,14 @@ func build() -> void:
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
 	v.add_child(head)
 	var t := HudTheme.label("Notificações", HudTheme.FS_TITLE, HudTheme.TEXT)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
+	var news := HudButton.make("bell", "Novidades", HudButton.Layout.TEXT, Vector2(140, 48))
+	news.pressed.connect(func() -> void: release_center_requested.emit())
+	head.add_child(news)
 	var x := HudButton.make("close", "Fechar", HudButton.Layout.ICON, Vector2(52, 52))
 	x.pressed.connect(func() -> void: visible = false)
 	head.add_child(x)

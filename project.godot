@@ -9,6 +9,14 @@ config/icon="res://assets/branding/icon.png"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+
+UpdateManager="*res://application/update_manager.gd"
+
+[updates]
+
+manifest_url="https://raw.githubusercontent.com/guilherme814/empirecraft-tycoon/main/data/updates/manifest.json"
+
 [display]
 
 window/size/viewport_width=1920

@@ -29,6 +29,7 @@ var rail: NavigationRail
 var dept_screen: DepartmentScreens
 var studio: StudioScreen
 var notif: NotificationCenter
+var release_center: ReleaseCenter
 var settings: SettingsPanel
 var tab_right: HudButton
 var diag_panel: PanelContainer
@@ -78,6 +79,10 @@ func setup(s: GameSession) -> void:
 	notif.name = "NotificationCenter"
 	root.add_child(notif)
 	notif.build()
+	release_center = ReleaseCenter.new()
+	release_center.name = "ReleaseCenter"
+	root.add_child(release_center)
+	release_center.build()
 	settings = SettingsPanel.new()
 	settings.name = "SettingsPanel"
 	root.add_child(settings)
@@ -103,6 +108,7 @@ func _wire() -> void:
 	top.pause_pressed.connect(session.cmd_toggle_pause)
 	top.speed_pressed.connect(session.cmd_set_speed)
 	top.notifications_pressed.connect(func() -> void:
+		release_center.visible = false
 		_studio_open = false
 		settings.visible = false
 		if compact:
@@ -110,6 +116,7 @@ func _wire() -> void:
 		notif.toggle(session.state)
 		_layout())
 	top.settings_pressed.connect(func() -> void:
+		release_center.visible = false
 		_studio_open = false
 		notif.visible = false
 		if not settings.visible:
@@ -119,6 +126,8 @@ func _wire() -> void:
 	top.chip_pressed.connect(func(id: String) -> void: open_department(id, CHIP_SECTION.get(id, 0)))
 	rail.selected.connect(func(id: String) -> void: _select_dept(id))
 	notif.read_all.connect(session.cmd_mark_notifications_read)
+	notif.release_center_requested.connect(open_release_center)
+	release_center.closed.connect(func() -> void: _layout())
 	ctx.selection_cleared.connect(clear_selection)
 	ctx.closed.connect(func() -> void: clear_selection())
 	right.closed.connect(func() -> void:
@@ -199,6 +208,13 @@ func open_department(id: String, idx: int) -> void:
 	navstate.jump(id, idx)
 
 ## Abre o Studio de Smartphone no lugar do painel de departamento. O projeto em edição fica guardado enquanto o jogo roda.
+func open_release_center() -> void:
+	notif.visible = false
+	settings.visible = false
+	_studio_open = false
+	release_center.open_center()
+	_layout()
+
 func open_studio() -> void:
 	if _studio_session == null or _studio_session.state != session.state:
 		_studio_session = StudioSession.create(session.state)
@@ -223,6 +239,8 @@ func studio_is_open() -> bool:
 	return _studio_open
 
 func _on_nav_changed() -> void:
+	if release_center != null and release_center.visible:
+		release_center.visible = false
 	rail.set_selected(navstate.dept if navstate.is_open else "")
 	if navstate.is_open:
 		_studio_open = false
@@ -286,6 +304,8 @@ func layout_for(size_v: Vector2) -> void:
 func _layout() -> void:
 	if top == null:
 		return
+	if release_center != null:
+		release_center.apply_layout()
 	var vp := _logical_size()
 	var was_compact := compact
 	compact = HudMetrics.is_compact(vp)
