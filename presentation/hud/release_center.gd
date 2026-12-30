@@ -49,21 +49,21 @@ func build() -> void:
 	v.add_child(actions)
 	_refresh_button = HudButton.make("resume", "Verificar agora", HudButton.Layout.TEXT, Vector2(0, 48))
 	_refresh_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_refresh_button.pressed.connect(func() -> void: UpdateManager.check_for_updates(true))
+	_refresh_button.pressed.connect(_check_updates)
 	actions.add_child(_refresh_button)
 	var page := HudButton.make("info", "Página oficial", HudButton.Layout.TEXT, Vector2(0, 48))
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.pressed.connect(func() -> void: UpdateManager.open_release_page())
+	page.pressed.connect(_open_release_page)
 	actions.add_child(page)
 	v.add_child(HudTheme.separator())
 	var channel_row := HBoxContainer.new()
 	v.add_child(channel_row)
 	channel_row.add_child(HudTheme.label("Canal:", HudTheme.FS_SMALL, HudTheme.MUTED))
 	_stable_button = HudButton.make("", "Estável", HudButton.Layout.TEXT, Vector2(110, 42))
-	_stable_button.pressed.connect(func() -> void: UpdateManager.set_channel("stable"))
+	_stable_button.pressed.connect(func() -> void: _set_channel("stable"))
 	channel_row.add_child(_stable_button)
 	_beta_button = HudButton.make("", "Beta", HudButton.Layout.TEXT, Vector2(90, 42))
-	_beta_button.pressed.connect(func() -> void: UpdateManager.set_channel("beta"))
+	_beta_button.pressed.connect(func() -> void: _set_channel("beta"))
 	channel_row.add_child(_beta_button)
 	var filters := HBoxContainer.new()
 	v.add_child(filters)
@@ -89,10 +89,11 @@ func build() -> void:
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(footer)
 	var read_all := HudButton.make("resume", "Marcar tudo como lido", HudButton.Layout.TEXT, Vector2(220, 44))
-	read_all.pressed.connect(func() -> void: UpdateManager.mark_all_read())
+	read_all.pressed.connect(_mark_all_read)
 	footer.add_child(read_all)
-	if not UpdateManager.changed.is_connected(_refresh):
-		UpdateManager.changed.connect(_refresh)
+	var manager := _manager()
+	if manager != null and not manager.is_connected("changed", Callable(self, "_refresh")):
+		manager.connect("changed", Callable(self, "_refresh"))
 	_refresh()
 	_layout()
 
@@ -123,7 +124,14 @@ func _layout() -> void:
 func _refresh() -> void:
 	if _status == null:
 		return
-	var snap := UpdateManager.snapshot()
+	var manager := _manager()
+	if manager == null:
+		_version.text = "Informações locais de atualização indisponíveis neste contexto."
+		_status.text = "A central de novidades será ativada quando o serviço de atualizações estiver carregado."
+		_refresh_button.disabled = true
+		_refresh_feed()
+		return
+	var snap: Dictionary = manager.call("snapshot")
 	var channel := String(snap.channel)
 	_version.text = "Instalada: %s   ·   Disponível: %s   ·   %d novidade(s) não lida(s)" % [String(snap.current_version), String(snap.latest_version), int(snap.unread_count)]
 	if bool(snap.update_required):
@@ -150,7 +158,11 @@ func _refresh_feed() -> void:
 	for child in _feed.get_children():
 		_feed.remove_child(child)
 		child.queue_free()
-	var rows := UpdateManager.get_items(_filter, 60)
+	var manager := _manager()
+	if manager == null:
+		_feed.add_child(HudTheme.label("O serviço de novidades ainda não está disponível.", HudTheme.FS_BODY, HudTheme.MUTED))
+		return
+	var rows: Array = manager.call("get_items", _filter, 60)
 	if rows.is_empty():
 		var empty := HudTheme.label("Não há novidades nesta categoria. As notas locais continuam disponíveis sem conexão.", HudTheme.FS_BODY, HudTheme.MUTED)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -170,7 +182,7 @@ func _refresh_feed() -> void:
 		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(meta)
 		var id := String(item.id)
-		var is_read := UpdateManager.is_item_read(id)
+		var is_read := bool(manager.call("is_item_read", id))
 		top.add_child(HudTheme.label("LIDA" if is_read else "NOVA", HudTheme.FS_SMALL, HudTheme.MUTED if is_read else HudTheme.AMBER))
 		var title := HudTheme.label(String(item.title), HudTheme.FS_BODY, HudTheme.TEXT)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -184,7 +196,7 @@ func _refresh_feed() -> void:
 		var button := HudButton.make("resume", "Marcar como lida", HudButton.Layout.TEXT, Vector2(0, 40))
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.disabled = is_read
-		button.pressed.connect(func() -> void: UpdateManager.mark_read(id))
+		button.pressed.connect(func() -> void: manager.call("mark_read", id))
 		box.add_child(button)
 
 func _kind_label(kind: String) -> String:
@@ -194,3 +206,29 @@ func _kind_label(kind: String) -> String:
 		"event": return "EVENTO"
 		"maintenance": return "MANUTENÇÃO"
 		_: return "GUIA"
+
+func _manager() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		return (loop as SceneTree).root.get_node_or_null("UpdateManager")
+	return null
+
+func _check_updates() -> void:
+	var manager := _manager()
+	if manager != null:
+		manager.call("check_for_updates", true)
+
+func _open_release_page() -> void:
+	var manager := _manager()
+	if manager != null:
+		manager.call("open_release_page")
+
+func _set_channel(channel: String) -> void:
+	var manager := _manager()
+	if manager != null:
+		manager.call("set_channel", channel)
+
+func _mark_all_read() -> void:
+	var manager := _manager()
+	if manager != null:
+		manager.call("mark_all_read")

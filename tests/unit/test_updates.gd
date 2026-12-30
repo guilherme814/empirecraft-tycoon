@@ -19,7 +19,7 @@ static func run(t) -> void:
 	t.eq(SemanticVersion.compare("1.0.0+one", "1.0.0+two"), 0, "build metadata não altera precedência")
 	t.eq(SemanticVersion.compare("1.3.0", "1.2.9"), 1, "minor maior")
 
-	var raw := JSON.parse_string(FileAccess.get_file_as_string("res://data/updates/manifest.json"))
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/updates/manifest.json"))
 	var parsed := ReleaseCatalog.parse_manifest(raw)
 	t.ok(bool(parsed.ok), "manifesto bundled válido: " + String(parsed.get("error", "")))
 	var manifest: Dictionary = parsed.manifest
