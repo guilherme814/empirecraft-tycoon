@@ -190,6 +190,15 @@ func snapshot() -> Dictionary:
 		"last_check_unix": int(_state.get("last_check_unix", 0)), "unread_count": ReleaseCatalog.unread_count(_manifest, channel, _state.get("read_item_ids", [])),
 		"message": message, "last_error": _last_error}
 
+## Disponibiliza somente um descriptor previamente validado pelo ReleaseCatalog.
+## O consumidor ainda precisa baixar, verificar e entregar ao instalador do SO.
+func get_update_package(platform: String, architecture: String) -> Dictionary:
+	var channel := String(_state.get("channel", "stable"))
+	return ReleaseCatalog.select_asset(_manifest, channel, platform, architecture)
+
+func verify_update_package(asset: Dictionary, bytes: PackedByteArray) -> bool:
+	return ReleaseCatalog.verify_asset_bytes(asset, bytes)
+
 func open_release_page() -> Error:
 	var url := String(snapshot().get("release_url", ""))
 	if not ReleaseCatalog.is_safe_release_url(url):
