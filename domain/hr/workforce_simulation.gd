@@ -93,6 +93,26 @@ static func _store(st: CompanyState, id: String, rec: Dictionary) -> void:
 	st.economy["workforce"] = wf
 	st.changed.emit()
 
+## Fator de eficiência aplicado à capacidade de fabricação do jogador.
+## A capacidade física do produto continua sendo o teto; presença, habilidade e fadiga
+## determinam quanto desse teto a equipe consegue operar no dia.
+static func production_factor(st: CompanyState) -> float:
+	ensure_state(st)
+	if st.employees.is_empty():
+		return 0.0
+	var wf: Dictionary = st.economy["workforce"]
+	var productivity := maxf(0.0, float(wf.get("productivity_today", 0.0)))
+	var baseline := float(st.employees.size()) * 0.70
+	var satisfaction_total := 0.0
+	var records: Dictionary = wf.get("employees", {})
+	for employee in st.employees:
+		var id := String(employee.get("id", ""))
+		var rec: Dictionary = records.get(id, {})
+		satisfaction_total += clampf(float(rec.get("satisfaction", 0.72)), 0.0, 1.0)
+	var average_satisfaction := satisfaction_total / float(st.employees.size())
+	var morale_factor := clampf(0.85 + (average_satisfaction - 0.5) * 0.30, 0.80, 1.05)
+	return clampf((productivity / baseline) * morale_factor, 0.0, 1.0)
+
 static func report(st: CompanyState) -> Dictionary:
 	ensure_state(st)
 	var wf: Dictionary = st.economy["workforce"]
