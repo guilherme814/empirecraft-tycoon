@@ -48,7 +48,8 @@ func has_errors() -> bool:
 	return not bool(ev.get("ok", false))
 
 func plan() -> Dictionary:
-	return DevPlan.estimate(ev)
+	var factor := WorkforceSimulation.development_factor(state)
+	return DevPlan.estimate(ev, 1.0 / maxf(0.25, factor)) if factor > 0.0 else DevPlan.estimate(ev)
 
 func development_report() -> Dictionary:
 	if game_session == null:
