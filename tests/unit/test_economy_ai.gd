@@ -53,6 +53,14 @@ static func run(t) -> void:
 	t.eq(d1.spend, d2.spend, "gasto da IA é determinístico")
 	t.ok(int(d1.spend) <= 10000, "IA não gasta acima do caixa excedente")
 	t.ok(int(d1.rival.cash) >= reserve, "IA preserva reserva operacional")
+	var volume_a := {"capacity": 100, "last_units": 100, "last_demand": 180, "quality": 60, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	var volume_b := {"capacity": 100, "last_units": 20, "last_demand": 30, "quality": 60, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	t.ok(RivalAI.product_opportunity_score(volume_a, "volume") > RivalAI.product_opportunity_score(volume_b, "volume"),
+		"estratégia de volume prioriza produto com procura não atendida")
+	var innovation_low := {"capacity": 100, "last_units": 30, "last_demand": 30, "quality": 30, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	var innovation_high := {"capacity": 100, "last_units": 30, "last_demand": 30, "quality": 85, "awareness": 0.4, "price": 100, "unit_cost": 70}
+	t.ok(RivalAI.product_opportunity_score(innovation_low, "innovator") > RivalAI.product_opportunity_score(innovation_high, "innovator"),
+		"estratégia inovadora prioriza produto com maior lacuna de qualidade")
 	var specialist: Dictionary = innovator.duplicate(true)
 	var specialist_products: Array = specialist.products
 	specialist_products[0]["last_units"] = int(specialist_products[0].capacity)
