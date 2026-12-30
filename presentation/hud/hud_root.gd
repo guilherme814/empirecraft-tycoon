@@ -217,7 +217,7 @@ func open_release_center() -> void:
 
 func open_studio() -> void:
 	if _studio_session == null or _studio_session.state != session.state:
-		_studio_session = StudioSession.create(session.state)
+		_studio_session = StudioSession.create(session.state, null, null, session)
 		if not _studio_session.ready():
 			session.state.notify("Studio indisponível", _studio_session.load_error)
 			_studio_session = null
