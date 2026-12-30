@@ -16,12 +16,16 @@ static func initialize_product(product: Dictionary) -> Dictionary:
 static func production_capacity(product: Dictionary) -> int:
 	return maxi(0, int(product.get("capacity", product.get("daily_capacity", 0))))
 
-static func produce(product: Dictionary) -> Dictionary:
+static func produce(product: Dictionary, capacity_factor: float = 1.0) -> Dictionary:
 	var p := initialize_product(product)
 	if not bool(p.get("active", true)):
 		p["last_produced"] = 0
 		return p
-	var cap := production_capacity(p)
+	var base_capacity := production_capacity(p)
+	var factor := clampf(capacity_factor, 0.0, 1.0)
+	var cap := int(floor(float(base_capacity) * factor))
+	p["last_production_factor"] = factor
+	p["last_production_capacity"] = cap
 	var max_stock := maxi(cap * 30, int(p.get("warehouse_capacity", cap * 30)))
 	var produced := mini(cap, maxi(0, max_stock - int(p.stock_on_hand)))
 	p["stock_on_hand"] = int(p.stock_on_hand) + produced
