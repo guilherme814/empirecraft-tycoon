@@ -18,13 +18,14 @@ static func decide(rival: Dictionary, market_report: Dictionary, day: int) -> Di
 	if products.is_empty() or available < 1000:
 		return {"rival": out, "action": "hold", "spend": 0, "reason": "Reserva operacional protegida."}
 	var chosen := posmod(int(day / 7), products.size())
-	var weakest := INF
+	var best_score := -INF
 	var rotation := chosen
 	for i in products.size():
 		var candidate: Dictionary = products[i]
-		var utilization := float(candidate.get("last_units", 0)) / maxf(1.0, float(candidate.get("capacity", 1)))
-		if utilization < weakest - 0.000001 or (is_equal_approx(utilization, weakest) and i == rotation):
-			weakest = utilization
+		var score := product_opportunity_score(candidate, strategy)
+		# Desempate estável por rotação semanal para manter partidas reproduzíveis.
+		if score > best_score + 0.000001 or (is_equal_approx(score, best_score) and i == rotation):
+			best_score = score
 			chosen = i
 	var p: Dictionary = products[chosen]
 	match strategy:
@@ -80,6 +81,33 @@ static func decide(rival: Dictionary, market_report: Dictionary, day: int) -> Di
 		history.pop_front()
 	out["ai_history"] = history
 	return {"rival": out, "action": action, "spend": spend, "reason": _reason(action)}
+
+## Prioriza o produto com maior oportunidade, em vez de sempre escolher o menos utilizado.
+## A estratégia altera o sinal dominante: volume procura procura não atendida; premium/innovator
+## procuram espaço de qualidade; value/balanced equilibram utilização, procura e margem.
+static func product_opportunity_score(product: Dictionary, strategy: String) -> float:
+	var capacity := maxf(1.0, float(product.get("capacity", 1)))
+	var sold := maxf(0.0, float(product.get("last_units", 0)))
+	var demand := maxf(0.0, float(product.get("last_demand", sold)))
+	var utilization := clampf(sold / capacity, 0.0, 1.5)
+	var unmet := clampf((demand - sold) / maxf(1.0, demand), 0.0, 1.0)
+	var quality := clampf(float(product.get("quality", 50.0)) / 100.0, 0.0, 1.0)
+	var awareness := clampf(float(product.get("awareness", 0.25)), 0.0, 1.0)
+	var price := maxf(1.0, float(product.get("price", 1)))
+	var cost := maxf(0.0, float(product.get("unit_cost", 0)))
+	var margin := clampf((price - cost) / price, -1.0, 1.0)
+	var idle_capacity := 1.0 - clampf(utilization, 0.0, 1.0)
+	match strategy:
+		"volume":
+			return unmet * 0.70 + clampf(utilization, 0.0, 1.0) * 0.30
+		"innovator":
+			return (1.0 - quality) * 0.55 + idle_capacity * 0.25 + unmet * 0.20
+		"premium":
+			return (1.0 - quality) * 0.45 + unmet * 0.30 + clampf(margin, 0.0, 1.0) * 0.25
+		"value":
+			return idle_capacity * 0.45 + unmet * 0.35 + (1.0 - awareness) * 0.20
+		_:
+			return idle_capacity * 0.40 + unmet * 0.35 + clampf(margin, 0.0, 1.0) * 0.25
 
 static func step_all(st: CompanyState, market_report: Dictionary) -> Array:
 	var decisions: Array = []
