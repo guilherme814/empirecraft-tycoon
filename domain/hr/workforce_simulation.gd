@@ -93,6 +93,33 @@ static func _store(st: CompanyState, id: String, rec: Dictionary) -> void:
 	st.economy["workforce"] = wf
 	st.changed.emit()
 
+## Estimativa de eficiência da equipe para planejar um projeto antes do próximo fechamento diário.
+## Não depende de attendance_today, que pode ainda não ter sido calculado no dia corrente.
+static func development_factor(st: CompanyState) -> float:
+	ensure_state(st)
+	if st.employees.is_empty():
+		return 0.0
+	var records: Dictionary = st.economy["workforce"].get("employees", {})
+	var skill_total := 0.0
+	var satisfaction_total := 0.0
+	var count := 0
+	for employee in st.employees:
+		var id := String(employee.get("id", ""))
+		var rec: Dictionary = records.get(id, {})
+		if int(rec.get("vacation_days", 0)) > 0:
+			continue
+		var skill := clampf(float(employee.get("skill", 0.5)), 0.1, 1.0)
+		var fatigue := clampf(float(rec.get("fatigue", 0.0)), 0.0, 1.0)
+		skill_total += skill * (1.0 - fatigue * 0.35)
+		satisfaction_total += clampf(float(rec.get("satisfaction", 0.72)), 0.0, 1.0)
+		count += 1
+	if count == 0:
+		return 0.0
+	var average_skill := skill_total / float(count)
+	var average_satisfaction := satisfaction_total / float(count)
+	var morale := clampf(0.85 + (average_satisfaction - 0.5) * 0.30, 0.80, 1.05)
+	return clampf((average_skill / 0.70) * morale, 0.25, 1.0)
+
 ## Fator de eficiência aplicado à capacidade de fabricação do jogador.
 ## A capacidade física do produto continua sendo o teto; presença, habilidade e fadiga
 ## determinam quanto desse teto a equipe consegue operar no dia.
