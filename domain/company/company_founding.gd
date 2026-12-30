@@ -58,7 +58,12 @@ static func to_save(s: CompanyState, cat: CountryCatalog = null) -> Dictionary:
 	var data := {"version": SAVE_VERSION, "company_name": s.company_name, "owner_name": s.owner_name, "slogan": s.slogan,
 		"logo_id": s.logo_id, "color_id": s.color_id, "country_id": s.country_id, "region_id": s.region_id,
 		"difficulty_id": s.difficulty_id, "era_id": s.era_id, "start_year": s.start_year, "hr_seed": s.hr_seed, "drafts": s.drafts.duplicate(true), "money": s.money, "day_index": s.day_index, "hq_level": s.hq_level,
-		"speed": s.speed, "employees": s.employees.duplicate(true), "notifications": notes, "founding": s.founding}
+		"speed": s.speed, "employees": s.employees.duplicate(true), "notifications": notes, "founding": s.founding,
+		"daily_delta": s.daily_delta, "economy": s.economy.duplicate(true), "market_products": s.market_products.duplicate(true),
+		"rival_companies": s.rival_companies.duplicate(true), "market_report": s.market_report.duplicate(true),
+		"researched_technologies": s.researched_technologies.duplicate(), "research_active": s.research_active.duplicate(true),
+		"research_count": s.research_count, "research_queue": s.research_queue.duplicate(true),
+		"stock_price": s.stock_price, "stock_change_pct": s.stock_change_pct}
 	return {"meta": meta, "data": data}
 
 ## Reconstrói o estado a partir de um save. Devolve null se o conteúdo for inválido (nunca estoura).
@@ -103,6 +108,33 @@ static func state_from_save(d: Dictionary) -> CompanyState:
 	s._next_note = maxid + 1
 	var f: Variant = d.get("founding", {})
 	s.founding = f if typeof(f) == TYPE_DICTIONARY else {}
+	s.daily_delta = int(d.get("daily_delta", 0))
+	var econ: Variant = d.get("economy", {})
+	s.economy = (econ as Dictionary).duplicate(true) if typeof(econ) == TYPE_DICTIONARY else {}
+	EconomyLedger.ensure_state(s)
+	for p in d.get("market_products", []):
+		if typeof(p) == TYPE_DICTIONARY and String(p.get("id", "")) != "" and String(p.get("category", "")) != "":
+			s.market_products.append(p.duplicate(true))
+	for rival in d.get("rival_companies", []):
+		if typeof(rival) == TYPE_DICTIONARY and String(rival.get("id", "")) != "":
+			s.rival_companies.append(rival.duplicate(true))
+	var mr: Variant = d.get("market_report", {})
+	s.market_report = (mr as Dictionary).duplicate(true) if typeof(mr) == TYPE_DICTIONARY else {}
+	var researched: Variant = d.get("researched_technologies", [])
+	if typeof(researched) == TYPE_ARRAY:
+		for tech_id in researched:
+			if typeof(tech_id) == TYPE_STRING and not s.researched_technologies.has(String(tech_id)):
+				s.researched_technologies.append(String(tech_id))
+	var active: Variant = d.get("research_active", {})
+	s.research_active = (active as Dictionary).duplicate(true) if typeof(active) == TYPE_DICTIONARY else {}
+	s.research_count = 1 if not s.research_active.is_empty() else 0
+	var queue: Variant = d.get("research_queue", [])
+	if typeof(queue) == TYPE_ARRAY:
+		for queued_item in queue:
+			if typeof(queued_item) == TYPE_DICTIONARY:
+				s.research_queue.append((queued_item as Dictionary).duplicate(true))
+	s.stock_price = float(d.get("stock_price", -1.0))
+	s.stock_change_pct = float(d.get("stock_change_pct", 0.0))
 	return s
 
 ## Funcionário vindo do save, com todos os campos validados (nunca confia no arquivo).

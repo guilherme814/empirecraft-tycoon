@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "notice": "Empresas e números fictícios para balanceamento e simulação.",
+  "rivals": [
+    {
+      "id": "aster_mobile",
+      "name": "Aster Mobile",
+      "strategy": "premium",
+      "cash": 4200000,
+      "monthly_payroll": 88000,
+      "fixed_monthly": 36000,
+      "products": [
+        {"id":"aster_s1","name":"Aster S1","category":"smartphone","price":899,"unit_cost":410,"quality":91,"capacity":420,"awareness":0.88},
+        {"id":"aster_studio_mic","name":"Aster Studio","category":"microphone","price":249,"unit_cost":105,"quality":90,"capacity":170,"awareness":0.72}
+      ]
+    },
+    {
+      "id": "nova_devices",
+      "name": "Nova Devices",
+      "strategy": "value",
+      "cash": 2800000,
+      "monthly_payroll": 72000,
+      "fixed_monthly": 27000,
+      "products": [
+        {"id":"nova_n5","name":"Nova N5","category":"smartphone","price":429,"unit_cost":250,"quality":68,"capacity":620,"awareness":0.76},
+        {"id":"nova_usb_mic","name":"Nova USB","category":"microphone","price":79,"unit_cost":31,"quality":63,"capacity":260,"awareness":0.62}
+      ]
+    },
+    {
+      "id": "orion_tech",
+      "name": "Orion Tech",
+      "strategy": "innovator",
+      "cash": 6100000,
+      "monthly_payroll": 125000,
+      "fixed_monthly": 52000,
+      "products": [
+        {"id":"orion_x","name":"Orion X","category":"smartphone","price":749,"unit_cost":380,"quality":86,"capacity":360,"awareness":0.69},
+        {"id":"orion_pro_mic","name":"Orion Pro Mic","category":"microphone","price":189,"unit_cost":82,"quality":87,"capacity":190,"awareness":0.67}
+      ]
+    },
+    {
+      "id": "vertex_electronics",
+      "name": "Vertex Electronics",
+      "strategy": "volume",
+      "cash": 3500000,
+      "monthly_payroll": 96000,
+      "fixed_monthly": 42000,
+      "products": [
+        {"id":"vertex_a","name":"Vertex A","category":"smartphone","price":529,"unit_cost":295,"quality":73,"capacity":580,"awareness":0.73},
+        {"id":"vertex_wireless","name":"Vertex Wireless","category":"microphone","price":129,"unit_cost":58,"quality":75,"capacity":230,"awareness":0.58}
+      ]
+    },
+    {
+      "id": "kairo_digital",
+      "name": "Kairo Digital",
+      "strategy": "balanced",
+      "cash": 2400000,
+      "monthly_payroll": 67000,
+      "fixed_monthly": 24000,
+      "products": [
+        {"id":"kairo_one","name":"Kairo One","category":"smartphone","price":599,"unit_cost":320,"quality":78,"capacity":490,"awareness":0.64},
+        {"id":"kairo_cast","name":"Kairo Cast","category":"microphone","price":119,"unit_cost":49,"quality":72,"capacity":210,"awareness":0.55}
+      ]
+    }
+  ]
+}

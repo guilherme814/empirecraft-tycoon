@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "notice": "Parâmetros de balanceamento de jogo, não estatísticas de mercado reais.",
+  "settings": {
+    "operating_cost_per_day": 220,
+    "employer_contribution_rate": 0.08,
+    "corporate_tax_rate": 0.18,
+    "max_free_float": 0.49,
+    "starting_shares": 1000000
+  },
+  "categories": [
+    {
+      "id": "smartphone",
+      "label": "Smartphones",
+      "daily_demand": 1600,
+      "reference_price": 650,
+      "elasticity": 1.25
+    },
+    {
+      "id": "microphone",
+      "label": "Microfones",
+      "daily_demand": 850,
+      "reference_price": 140,
+      "elasticity": 1.45
+    }
+  ]
+}

@@ -7,6 +7,10 @@ on:
     branches: ["remake/**"]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -42,8 +46,10 @@ jobs:
           fi
 
       - name: Testes
+        timeout-minutes: 3
         run: |
-          "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
+          set -o pipefail
+          timeout 150s "$GODOT_BIN" --headless --script res://tests/run_tests.gd 2>&1 | tee test.log
           grep -q "ALL TESTS PASSED" test.log
 
       - name: Testes de toque (toques reais injetados, no layout do celular)
@@ -69,6 +75,7 @@ jobs:
           fi
 
   android:
+    if: github.event_name != 'pull_request'
     name: APK Android (demonstração)
     needs: test
     runs-on: ubuntu-latest

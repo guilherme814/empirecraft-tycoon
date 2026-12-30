@@ -1,7 +1,7 @@
 class_name CompanyState
 extends RefCounted
-## Estado da empresa para a interface e para a simulação futura (domínio puro: sem Node, cena, arquivo ou autoload).
-## A HUD só LÊ daqui. Valores que ainda não têm sistema por trás (ações, pesquisas) ficam vazios, nunca inventados.
+## Estado persistente da campanha (domínio puro: sem Node, cena, arquivo ou autoload).
+## A HUD lê daqui; simulação e comandos atualizam os dados e mantêm o livro-caixa.
 
 signal changed()
 signal notification_added(n: Dictionary)
@@ -19,12 +19,17 @@ var day_index: int = 0            # dias desde a fundação (0 = primeiro dia)
 var paused: bool = false
 var speed: int = 1
 var money: int = 0                # dólares inteiros
+var economy: Dictionary = {}      # livro-caixa, reservas, fechamento mensal e dados da bolsa
+var market_products: Array[Dictionary] = []
+var rival_companies: Array[Dictionary] = []
+var market_report: Dictionary = {}
+var researched_technologies: Array[String] = []
 var daily_delta: int = 0          # variação média por dia (0 até existir economia)
 var hq_level: int = 1
 var employees: Array[Dictionary] = []   # {id, name, role, role_id, skill 0..1, salary, seat, look, hired_day}; só {id,name,role} no cenário de demonstração
 var drafts: Array = []            # rascunhos de smartphone (SmartphoneDraft.to_dict), ver DraftBook
 var hr_seed: int = 0              # semente dos candidatos da campanha
-var stock_price: float = -1.0     # < 0 = sem cotação (mercado de ações ainda não existe)
+var stock_price: float = -1.0     # < 0 = empresa ainda não listada na bolsa
 var stock_change_pct: float = 0.0
 var research_active: Dictionary = {}    # {} = nenhuma; senão {name, progress 0..1}
 var research_count: int = 0
@@ -77,11 +82,13 @@ func month_label() -> String:
 
 func advance_day() -> void:
 	day_index += 1
-	money += daily_delta
+	if daily_delta != 0:
+		EconomyLedger.post(self, "other_income" if daily_delta > 0 else "overhead", absi(daily_delta), "Ajuste diário legado", false)
+		money += daily_delta
 	if founded and date_today().z == 1:
 		var pay := HrRules.monthly_payroll(self)
 		if pay > 0:
-			money -= pay
+			EconomyLedger.post(self, "payroll", pay, "Folha de pagamento")
 			notify("Folha de pagamento", "Salários do mês pagos: %s." % MoneyText.usd(pay))
 	changed.emit()
 
