@@ -163,8 +163,18 @@ static func run(t) -> void:
 	var product_offer := {"id":"studio_test_phone","draft_id":"sp_test","name":"Studio Test Phone","category":"smartphone",
 		"price":799,"unit_cost":360,"capacity":12,"quality":84.0,"awareness":0.08,"rnd_investment":20000}
 	var product_plan := {"total":2,"stages":[{"id":"concept","label":"Conceito","days":2}]}
+	var no_team_state := _state(data)
+	var no_team_start := ProductDevelopmentSimulation.start(no_team_state, product_offer, product_plan)
+	t.ok(not bool(no_team_start.ok), "desenvolvimento bloqueia empresa sem funcionários")
 	var dev_start := ProductDevelopmentSimulation.start(product_dev_state, product_offer, product_plan)
 	t.ok(bool(dev_start.ok), "desenvolvimento de produto inicia com equipe e reserva suficientes")
+	var dev_save := CompanyFounding.to_save(product_dev_state)
+	var dev_restored := CompanyFounding.state_from_save(dev_save.data)
+	t.ok(dev_restored != null, "save com projeto ativo é carregado")
+	if dev_restored != null:
+		var restored_project := ProductDevelopmentSimulation.report(dev_restored).active
+		t.eq(String(restored_project.name), "Studio Test Phone", "projeto ativo persiste dentro da campanha")
+		t.eq(int(restored_project.remaining_days), 2, "cronograma de desenvolvimento persiste no save")
 	var cash_after_signal := product_dev_state.money
 	EconomySimulation.after_day(product_dev_state, data, techs)
 	t.ok(product_dev_state.money < cash_after_signal, "parcela diária de P&D é debitada durante o projeto")
