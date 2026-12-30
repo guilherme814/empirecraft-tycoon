@@ -147,7 +147,8 @@ func _refresh() -> void:
 		_status.text = "VERSÃO ATUALIZADA — " + String(snap.message)
 		_status.add_theme_color_override("font_color", HudTheme.POS)
 	_refresh_button.disabled = bool(snap.checking)
-	_refresh_button.text = "Verificando…" if bool(snap.checking) else "Verificar agora"
+	_refresh_button.caption = "Verificando…" if bool(snap.checking) else "Verificar agora"
+	_refresh_button.tooltip_text = _refresh_button.caption
 	_stable_button.active = channel == "stable"
 	_beta_button.active = channel == "beta"
 	_refresh_feed()
