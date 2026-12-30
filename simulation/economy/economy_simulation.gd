@@ -14,6 +14,7 @@ static func ensure_state(st: CompanyState, data: Dictionary, techs: TechCatalog)
 	WorkforceSimulation.ensure_state(st)
 	CustomerExperience.ensure_state(st)
 	NewsSimulation.ensure_state(st)
+	ProductDevelopmentSimulation.ensure_state(st)
 
 ## Fecha o mês anterior antes de avançar para o primeiro dia do mês seguinte.
 static func before_day(st: CompanyState, data: Dictionary) -> void:
@@ -35,6 +36,10 @@ static func after_day(st: CompanyState, data: Dictionary, techs: TechCatalog) ->
 	run_marketing(st)
 	WorkforceSimulation.step_day(st)
 	var workforce_factor := WorkforceSimulation.production_factor(st)
+	var development := ProductDevelopmentSimulation.step_day(st)
+	if bool(development.get("completed", false)):
+		var publication := publish_product(st, development.get("offer", {}), data)
+		ProductDevelopmentSimulation.finish(st, publication)
 	var report := MarketSimulation.run_day(st, data.get("categories", []), workforce_factor)
 	st.economy["last_workforce_production_factor"] = workforce_factor
 	CustomerExperience.record_day(st)
