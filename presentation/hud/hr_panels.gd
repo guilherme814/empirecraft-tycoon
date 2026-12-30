@@ -65,7 +65,7 @@ static func build_staff(parent: Control, st: CompanyState, pending: String, on_f
 		details.add_theme_constant_override("separation", 8)
 		var shift := String(rec.get("shift", "morning"))
 		var shift_order := ["morning", "evening", "night"]
-		var next_shift := shift_order[(shift_order.find(shift) + 1) % shift_order.size()]
+		var next_shift: String = String(shift_order[(shift_order.find(shift) + 1) % shift_order.size()])
 		var shift_btn := HudButton.make("", "Turno: %s" % WorkforceSimulation.shift_name(shift), HudButton.Layout.TEXT, Vector2(0, 48))
 		shift_btn.name = "Turno_" + id
 		shift_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
