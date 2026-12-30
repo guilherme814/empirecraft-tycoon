@@ -9,6 +9,8 @@ signal close_requested()
 signal section_requested(idx: int)
 signal hire_requested(id: String)
 signal fire_requested(id: String)
+signal shift_requested(id: String, shift: String)
+signal vacation_requested(id: String, days: int)
 signal studio_requested()
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
