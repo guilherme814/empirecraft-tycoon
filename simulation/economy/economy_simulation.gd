@@ -34,7 +34,9 @@ static func after_day(st: CompanyState, data: Dictionary, techs: TechCatalog) ->
 		EconomyLedger.post(st, "overhead", overhead, "Despesas operacionais diárias")
 	run_marketing(st)
 	WorkforceSimulation.step_day(st)
-	var report := MarketSimulation.run_day(st, data.get("categories", []))
+	var workforce_factor := WorkforceSimulation.production_factor(st)
+	var report := MarketSimulation.run_day(st, data.get("categories", []), workforce_factor)
+	st.economy["last_workforce_production_factor"] = workforce_factor
 	CustomerExperience.record_day(st)
 	RivalAI.pay_daily_costs(st)
 	if (st.day_index + 1) % 7 == 0:
