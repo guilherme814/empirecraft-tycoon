@@ -225,9 +225,22 @@ static func run_flows(t) -> void:
 	t.ok(texts.any(func(x): return String(x).contains("Pode ser produzido")), "a simulação diz se pode produzir")
 	t.ok(texts.any(func(x): return String(x).contains("Por que cada nota")), "a simulação explica as notas")
 	st._dialog.close()
-	# o que ainda não existe aparece desativado, com o motivo
-	t.ok((_find(st, "IniciarDesenvolvimento") as HudButton).disabled, "Iniciar Desenvolvimento fica desativado até existir o sistema de projetos")
-	t.ok(st._reason.text != "", "e diz por quê")
+	# desenvolvimento real: sem equipe o comando é bloqueado; com equipe e caixa livre inicia o projeto persistente
+	var start_button := _find(st, "IniciarDesenvolvimento") as HudButton
+	t.ok(start_button.disabled and st._reason.text.contains("Contrate"), "desenvolvimento exige equipe contratada")
+	h.session.state.money = 1000000
+	h.session.state.employees = [{
+		"id": "dev_test", "name": "Alex", "role": "Engenheiro", "role_id": "engineer",
+		"skill": 0.85, "salary": 3000, "seat": 0
+	}]
+	WorkforceSimulation.step_day(h.session.state)
+	st.refresh()
+	t.ok(not start_button.disabled, "projeto válido pode ser iniciado com equipe e caixa suficientes")
+	start_button.pressed.emit()
+	var development := h.session.query_product_development()
+	t.ok(not (development.active as Dictionary).is_empty(), "iniciar desenvolvimento cria projeto persistente")
+	t.ok(String(development.active.current_stage) != "" and int(development.active.total_days) > 0, "projeto registra etapa e cronograma")
+	t.ok(start_button.disabled, "não permite iniciar outro projeto enquanto existe um ativo")
 	t.ok((_find(st, "AbaTablet") as HudButton).disabled and not (_find(st, "AbaSmartphone") as HudButton).disabled, "só a aba Smartphone funciona")
 	# portfólio e departamento
 	t.eq(DepartmentModel.summary_rows("produtos", h.session.state, {})[1][1], "0 rascunhos", "Produtos mostra a contagem de rascunhos")
