@@ -32,6 +32,7 @@ func _init() -> void:
 	await _seq_dialogs()
 	await _seq_departments_scroll()
 	await _seq_camera_not_stolen()
+	await _seq_build()
 	print("%d verificações de toque, %d falhas" % [r.checks, r.fails])
 	print("TOUCH FLOW PASSED" if r.fails == 0 else "TOUCH FLOW FAILED")
 	quit(0 if r.fails == 0 else 1)
@@ -223,3 +224,91 @@ func _seq_departments_scroll() -> void:
 		var x := r.find(h.dept_screen, "Fechar") as Control
 		await r.tap(x)
 		await r.settle(4)
+
+## Modo construção de ponta a ponta, só com toques: entrar, escolher no catálogo, arrastar o item, girar a câmera fora dele,
+## confirmar, tocar num item colocado, vender, sair. Confere também que nada engole o arraste e que os alvos cabem no dedo.
+func _screen_of(c: Vector2, floor_y: float, lift: float = 0.5) -> Vector2:
+	var cam: OrbitCamera = d.cam
+	return r.win_pt(cam.unproject_position(Vector3(c.x, floor_y + lift, c.y)))
+
+func _seq_build() -> void:
+	print("-- sequência: modo construção")
+	h.navstate.close()
+	await r.settle()
+	var ctl: BuildController = d.build_ctl
+	var bh: BuildHud = h.build_hud
+	var cam: OrbitCamera = d.cam
+	var st := h.session.state
+	ok(ctl != null and bh != null, "construção: controlador e interface existem")
+	h.open_department("sede", 3)
+	await r.settle(6)
+	var enter := r.find(h.dept_screen, "EntrarConstrucao") as Control
+	ok(enter != null, "construção: Sede › Modo construção tem o botão de entrar")
+	await r.tap(enter)
+	await r.settle(20)
+	ok(ctl.active and h.build_is_open(), "construção: tocar em entrar liga o modo")
+	ok(not h.rail.visible, "construção: o trilho some e a tela fica só com a construção")
+	ok(r.scroll_blockers(bh).is_empty(), "construção: nada engole o arraste " + str(r.scroll_blockers(bh)))
+	var tiny: Array = r.small_targets(bh, 44.0)
+	ok(tiny.is_empty(), "construção: alvos de toque >= 44 " + str(tiny))
+	for sc in r.scrolls(bh):
+		ok((sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "construção: lista sem barra de rolagem")
+	# categorias sempre visíveis, sem faixa para arrastar
+	for cid in ["trabalho", "reuniao", "descanso", "plantas", "decoracao"]:
+		var cb := r.find(bh, "Cat_" + cid) as Control
+		ok(cb != null and cb.is_visible_in_tree() and bh.get_global_rect().encloses(cb.get_global_rect()), "construção: categoria %s visível" % cid)
+	# escolher o item no catálogo
+	var money0 := st.money
+	await r.tap(r.find(bh, "Item_desk") as Control)
+	await r.settle(8)
+	ok(ctl.mode == "place" and ctl.item_id == "desk", "construção: tocar no cartão escolhe o item")
+	# arrastar o item com o dedo: ele anda e a câmera não gira
+	var fy := ctl._floor_y()
+	var g0 := ctl.ghost_center()
+	var yaw0 := cam.yaw
+	var a := _screen_of(g0, fy)
+	await r.drag(a, a + Vector2(120, 40), 10)
+	await r.settle(6)
+	ok(ctl.ghost_center().distance_to(g0) > 0.5, "construção: arrastar o item o move (%s -> %s)" % [str(g0), str(ctl.ghost_center())])
+	ok(is_equal_approx(cam.yaw, yaw0), "construção: arrastar o item não gira a câmera")
+	# arrastar no chão livre, longe do item: gira a câmera e o item fica onde estava
+	var g1 := ctl.ghost_center()
+	var far := r.win_pt(Vector2(420, 190))
+	ok(not bh.blocked_rects().any(func(rc: Rect2) -> bool: return rc.has_point(Vector2(420, 190))), "construção: ponto de arraste livre da interface")
+	await r.drag(far, far + Vector2(-220, 0), 8)
+	await r.settle(6)
+	ok(not is_equal_approx(cam.yaw, yaw0), "construção: arrastar o cenário livre gira a câmera")
+	ok(ctl.ghost_center().distance_to(g1) < 0.01, "construção: girar a câmera não move o item")
+	# confirmar (se o lugar estiver bloqueado, leva o item para um canto livre antes)
+	ctl._move_center(Vector2(8.0, -21.0), true)
+	ctl._after_change()
+	await r.settle(4)
+	var n0 := st.build_items.size()
+	await r.tap(r.find(bh, "Confirmar") as Control)
+	await r.settle(6)
+	ok(st.build_items.size() == n0 + 1, "construção: tocar em Colocar grava o item (%d -> %d)" % [n0, st.build_items.size()])
+	ok(st.money == money0 - 240, "construção: o dinheiro desce o preço do item (%d)" % (money0 - st.money))
+	# cancelar, tocar no item colocado, vender
+	await r.tap(r.find(bh, "Cancelar") as Control)
+	await r.settle(6)
+	ok(ctl.mode == "idle", "construção: Cancelar volta ao estado livre")
+	var placed: Dictionary = st.build_items[st.build_items.size() - 1]
+	var pc := BuildRules.center_m(h.session.build_catalog.item(String(placed.id)), int(placed.cx), int(placed.cz), int(placed.rot), h.session.build_catalog.cell_m)
+	cam.go_to("Construção")
+	await r.settle(40)
+	var tp := _screen_of(pc, fy, 0.3)
+	await r.touch(tp, true)
+	await r.touch(tp, false)
+	await r.settle(8)
+	ok(ctl.mode == "edit", "construção: tocar num item colocado o seleciona")
+	var cash := st.money
+	await r.tap(r.find(bh, "Vender") as Control)
+	await r.settle(6)
+	ok(st.build_items.size() == n0 and st.money > cash, "construção: vender devolve parte do dinheiro (%d -> %d)" % [cash, st.money])
+	# andar de cima e saída
+	await r.tap(r.find(bh, "Andar_upper") as Control)
+	await r.settle(6)
+	ok(ctl.floor_id == "upper", "construção: tocar em 1º andar troca o andar")
+	await r.tap(r.find(bh, "Sair") as Control)
+	await r.settle(10)
+	ok(not ctl.active and not h.build_is_open() and h.rail.visible, "construção: Sair devolve o trilho e a câmera normal")

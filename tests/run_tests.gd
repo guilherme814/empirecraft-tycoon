@@ -7,6 +7,7 @@ class T extends RefCounted:
 	var failed := 0
 	var checks := 0
 	var suite := ""
+	var tree: SceneTree = null   # para suítes que precisam de nós na árvore (câmera, controladores)
 	func ok(cond: bool, msg: String) -> void:
 		checks += 1
 		if not cond:
@@ -19,6 +20,7 @@ class T extends RefCounted:
 
 func _init() -> void:
 	var t := T.new()
+	t.tree = self
 	var files: Array[String] = []
 	var dir := DirAccess.open("res://tests/unit")
 	if dir != null:

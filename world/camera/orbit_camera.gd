@@ -58,6 +58,10 @@ func go_to(preset: String, duration: float = 1.4) -> void:
 func _process(_dt: float) -> void:
 	_apply()
 
+## Verdadeiro se o ponto está sobre uma área da interface (o toque ali não move a câmera nem a cena).
+func is_blocked(pos: Vector2) -> bool:
+	return _blocked(pos)
+
 func _blocked(pos: Vector2) -> bool:
 	var rects: Array = block_rects
 	if block_provider.is_valid():

@@ -5,8 +5,8 @@ extends RefCounted
 
 const DEPTS := [
 	{"id": "sede", "label": "Sede", "nav": "Sedes", "icon": "building",
-		"sections": ["Administração", "Níveis e capacidade", "Setores", "Melhorias", "Expansão", "Seleção de edifícios"],
-		"missing": "O modo construção traz melhorias, expansão e seleção de edifícios."},
+		"sections": ["Administração", "Níveis e capacidade", "Setores", "Modo construção", "Melhorias", "Expansão", "Seleção de edifícios"],
+		"missing": "Melhorias, expansão e seleção de edifícios virão depois do modo construção."},
 	{"id": "equipe", "label": "Equipe", "nav": "Equipe", "icon": "people",
 		"sections": ["Funcionários", "Contratação e demissão", "RH", "Salários e aumentos", "Férias", "Satisfação", "Produtividade", "Departamentos e cargos"],
 		"missing": "O sistema de RH ainda não foi implementado."},
@@ -49,7 +49,7 @@ static func summary_rows(id: String, st: CompanyState, world: Dictionary) -> Arr
 	match id:
 		"sede":
 			rows = [["Visão geral", "", 0], ["Setores", str((world.get("sectors", []) as Array).size()), 2],
-				["Funcionários", HudFormat.count(st.employee_count()), 0], ["Capacidade", "%d postos" % seats, 1], ["Melhorias", "", 3]]
+				["Funcionários", HudFormat.count(st.employee_count()), 0], ["Capacidade", "%d postos" % seats, 1], ["Modo construção", "%d itens" % st.build_items.size(), 3]]
 		"equipe":
 			rows = [["Funcionários", HudFormat.count(st.employee_count()), 0], ["Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st)), 0], ["Contratação e demissão", "", 1], ["RH", "", 2], ["Departamentos e cargos", "", 7]]
 		"produtos":

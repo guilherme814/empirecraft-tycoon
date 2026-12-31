@@ -1,0 +1,472 @@
+{
+ "schema_version": 1,
+ "data_status": "provisional",
+ "notice": "Preços e reembolso são regras provisórias de jogo para a construção funcionar; o equilíbrio final vem do sistema econômico. Não são valores de mercado.",
+ "cell_m": 0.4,
+ "refund_rate": 0.6,
+ "categories": [
+  {
+   "id": "trabalho",
+   "label": "Trabalho",
+   "icon": "people"
+  },
+  {
+   "id": "reuniao",
+   "label": "Reunião",
+   "icon": "building"
+  },
+  {
+   "id": "descanso",
+   "label": "Descanso",
+   "icon": "home"
+  },
+  {
+   "id": "plantas",
+   "label": "Plantas",
+   "icon": "globe"
+  },
+  {
+   "id": "decoracao",
+   "label": "Decoração",
+   "icon": "layers"
+  }
+ ],
+ "items": [
+  {
+   "id": "workstation",
+   "name": "Estação de trabalho",
+   "category": "trabalho",
+   "size": [
+    4,
+    4
+   ],
+   "price": 520,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "desk",
+     "x": 0,
+     "z": -0.4,
+     "yaw": 0.0
+    },
+    {
+     "spec": "desk_detail:0",
+     "x": 0,
+     "z": -0.4,
+     "yaw": 0.0
+    },
+    {
+     "spec": "monitor:0",
+     "x": 0,
+     "z": -0.52,
+     "yaw": 0.0
+    },
+    {
+     "spec": "chair",
+     "x": 0,
+     "z": 0.41,
+     "yaw": 3.14159265
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "desk",
+   "name": "Mesa de trabalho",
+   "category": "trabalho",
+   "size": [
+    4,
+    2
+   ],
+   "price": 240,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "desk",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "chair",
+   "name": "Cadeira de escritório",
+   "category": "trabalho",
+   "size": [
+    2,
+    2
+   ],
+   "price": 95,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "chair",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "reception",
+   "name": "Balcão de recepção",
+   "category": "trabalho",
+   "size": [
+    13,
+    4
+   ],
+   "price": 1800,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "reception_desk",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "meeting_table",
+   "name": "Mesa de reunião",
+   "category": "reuniao",
+   "size": [
+    10,
+    4
+   ],
+   "price": 780,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "meeting_table",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "meeting_set",
+   "name": "Sala de reunião (mesa e 8 cadeiras)",
+   "category": "reuniao",
+   "size": [
+    10,
+    8
+   ],
+   "price": 1500,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "meeting_table",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    },
+    {
+     "spec": "chair",
+     "x": -1.35,
+     "z": 1.15,
+     "yaw": 3.14159265
+    },
+    {
+     "spec": "chair",
+     "x": -0.45,
+     "z": 1.15,
+     "yaw": 3.14159265
+    },
+    {
+     "spec": "chair",
+     "x": 0.45,
+     "z": 1.15,
+     "yaw": 3.14159265
+    },
+    {
+     "spec": "chair",
+     "x": 1.35,
+     "z": 1.15,
+     "yaw": 3.14159265
+    },
+    {
+     "spec": "chair",
+     "x": -1.35,
+     "z": -1.15,
+     "yaw": 0.0
+    },
+    {
+     "spec": "chair",
+     "x": -0.45,
+     "z": -1.15,
+     "yaw": 0.0
+    },
+    {
+     "spec": "chair",
+     "x": 0.45,
+     "z": -1.15,
+     "yaw": 0.0
+    },
+    {
+     "spec": "chair",
+     "x": 1.35,
+     "z": -1.15,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "sofa",
+   "name": "Sofá de 3 lugares",
+   "category": "descanso",
+   "size": [
+    5,
+    3
+   ],
+   "price": 640,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "sofa:{c}",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05,
+   "colors": [
+    "3B4A5A",
+    "5A3B3B",
+    "3B5A4A",
+    "6B6B6B",
+    "A8702E",
+    "2F3946"
+   ]
+  },
+  {
+   "id": "armchair",
+   "name": "Poltrona",
+   "category": "descanso",
+   "size": [
+    3,
+    3
+   ],
+   "price": 260,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "armchair:{c}",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05,
+   "colors": [
+    "3B4A5A",
+    "5A3B3B",
+    "3B5A4A",
+    "6B6B6B",
+    "A8702E",
+    "2F3946"
+   ]
+  },
+  {
+   "id": "coffee_table",
+   "name": "Mesa de centro",
+   "category": "descanso",
+   "size": [
+    3,
+    2
+   ],
+   "price": 140,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "coffee_table",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "plant_areca",
+   "name": "Palmeira areca",
+   "category": "plantas",
+   "size": [
+    4,
+    4
+   ],
+   "price": 55,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "plant:areca",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.3
+  },
+  {
+   "id": "plant_monstera",
+   "name": "Costela-de-adão",
+   "category": "plantas",
+   "size": [
+    4,
+    4
+   ],
+   "price": 75,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "plant:monstera",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.3
+  },
+  {
+   "id": "plant_snake",
+   "name": "Espada-de-são-jorge",
+   "category": "plantas",
+   "size": [
+    4,
+    4
+   ],
+   "price": 65,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "plant:snake",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.3
+  },
+  {
+   "id": "planter_s",
+   "name": "Jardineira pequena",
+   "category": "plantas",
+   "size": [
+    6,
+    4
+   ],
+   "price": 130,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "planter:2.0",
+     "x": 0.055,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "planter_l",
+   "name": "Jardineira grande",
+   "category": "plantas",
+   "size": [
+    11,
+    4
+   ],
+   "price": 220,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "planter:4.0",
+     "x": 0.09,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05
+  },
+  {
+   "id": "rug",
+   "name": "Tapete",
+   "category": "decoracao",
+   "size": [
+    8,
+    6
+   ],
+   "price": 160,
+   "floors": [
+    "ground",
+    "upper"
+   ],
+   "parts": [
+    {
+     "spec": "rug:{c}",
+     "x": 0.0,
+     "z": 0.0,
+     "yaw": 0.0
+    }
+   ],
+   "overhang_m": 0.05,
+   "colors": [
+    "3A4350",
+    "2F3946",
+    "5A4A3A",
+    "4A5A3A",
+    "6B3B4A",
+    "8A8A8A"
+   ],
+   "walkable": true
+  }
+ ]
+}

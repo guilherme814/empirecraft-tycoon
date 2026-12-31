@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS := ["home", "building", "people", "cube", "flask", "factory", "store", "globe", "coins", "chart", "pause", "play",
 	"ff", "calendar", "wallet", "user", "bell", "gear", "menu", "close", "chev_r", "chev_l", "list", "gauge", "layers", "key", "tag",
-	"folder", "resume", "book", "info", "exit"]
+	"folder", "resume", "book", "info", "exit", "rotate", "check", "trash", "palette"]
 
 static func _pt(r: Rect2, x: float, y: float) -> Vector2:
 	return r.position + Vector2(x, y) / 24.0 * r.size
@@ -151,6 +151,22 @@ static func paint(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> void:
 			ci.draw_arc(_pt(r, 12, 12), 9.0 / 24.0 * r.size.x, 0, TAU, 28, col, w, true)
 			_line(ci, r, [[12, 11], [12, 17]], col, w * 1.15)
 			ci.draw_circle(_pt(r, 12, 7.6), w * 0.62, col)
+		"rotate":
+			_arc(ci, r, 12, 12, 7.5, PI * 0.15, PI * 1.65, col, w)
+			_line(ci, r, [[13.6, 2.4], [16.4, 5.4], [12.6, 6.6]], col, w)
+		"check":
+			_line(ci, r, [[4.5, 12.5], [10, 18], [19.5, 6.5]], col, w * 1.35)
+		"trash":
+			_line(ci, r, [[4, 7], [20, 7]], col, w)
+			_line(ci, r, [[9, 7], [9, 4], [15, 4], [15, 7]], col, w)
+			_line(ci, r, [[6, 7], [7, 20], [17, 20], [18, 7]], col, w)
+			_line(ci, r, [[10.2, 10.5], [10.2, 17]], col, w * 0.8)
+			_line(ci, r, [[13.8, 10.5], [13.8, 17]], col, w * 0.8)
+		"palette":
+			_arc(ci, r, 12, 12, 9.0, PI * 0.1, PI * 1.9, col, w)
+			_line(ci, r, [[21, 12], [17, 12]], col, w)
+			for pt in [[8.0, 9.0], [12.5, 7.0], [16.0, 9.5], [7.5, 14.0]]:
+				ci.draw_circle(_pt(r, pt[0], pt[1]), w * 0.55, col)
 		"exit":
 			_line(ci, r, [[10, 4], [4, 4], [4, 20], [10, 20]], col, w)
 			_line(ci, r, [[9, 12], [20, 12]], col, w)

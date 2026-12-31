@@ -10,6 +10,7 @@ signal quality_requested()
 signal diag_toggled(on: bool)
 signal selection_cleared()
 signal draft_saved()
+signal build_requested()
 
 var session: GameSession
 var world: Dictionary = {}
@@ -28,6 +29,7 @@ var right: RightInformationPanel
 var rail: NavigationRail
 var dept_screen: DepartmentScreens
 var studio: StudioScreen
+var build_hud: BuildHud = null
 var notif: NotificationCenter
 var settings: SettingsPanel
 var tab_right: HudButton
@@ -40,6 +42,7 @@ var _sel_info: Dictionary = {}
 var _right_on: bool = false      # painel direito desejado pelo jogador (só com um departamento aberto)
 var _shown_dept: String = ""
 var _studio_open: bool = false
+var _build_open: bool = false
 var _studio_session: StudioSession
 
 func setup(s: GameSession) -> void:
@@ -74,6 +77,11 @@ func setup(s: GameSession) -> void:
 	studio.name = "StudioScreen"
 	studio.visible = false
 	root.add_child(studio)
+	if session.build_ready():
+		build_hud = BuildHud.new()
+		build_hud.visible = false
+		root.add_child(build_hud)
+		build_hud.build(session)
 	notif = NotificationCenter.new()
 	notif.name = "NotificationCenter"
 	root.add_child(notif)
@@ -116,7 +124,9 @@ func _wire() -> void:
 			navstate.close()   # um painel por vez: abrir as configurações fecha o departamento (em qualquer tela)
 		settings.visible = not settings.visible
 		_layout())
-	top.chip_pressed.connect(func(id: String) -> void: open_department(id, CHIP_SECTION.get(id, 0)))
+	top.chip_pressed.connect(func(id: String) -> void:
+		if not _build_open:
+			open_department(id, CHIP_SECTION.get(id, 0)))
 	rail.selected.connect(func(id: String) -> void: _select_dept(id))
 	notif.read_all.connect(session.cmd_mark_notifications_read)
 	ctx.selection_cleared.connect(clear_selection)
@@ -131,6 +141,7 @@ func _wire() -> void:
 	dept_screen.hire_requested.connect(func(id: String) -> void: session.cmd_hire(id))
 	dept_screen.fire_requested.connect(func(id: String) -> void: session.cmd_fire(id))
 	dept_screen.studio_requested.connect(open_studio)
+	dept_screen.build_requested.connect(func() -> void: build_requested.emit())
 	studio.close_requested.connect(close_studio)
 	studio.draft_saved.connect(func() -> void: draft_saved.emit())
 	navstate.changed.connect(_on_nav_changed)
@@ -222,6 +233,28 @@ func close_studio() -> void:
 func studio_is_open() -> bool:
 	return _studio_open
 
+## Modo construção: some o resto da HUD (trilho, departamentos, painéis) e aparece a tela de construção.
+func enter_build_mode() -> void:
+	if build_hud == null:
+		return
+	_build_open = true
+	_studio_open = false
+	settings.visible = false
+	notif.visible = false
+	navstate.close()
+	clear_selection()
+	_layout()
+
+func leave_build_mode() -> void:
+	if not _build_open:
+		return
+	_build_open = false
+	_layout()
+	_refresh()
+
+func build_is_open() -> bool:
+	return _build_open
+
 func _on_nav_changed() -> void:
 	rail.set_selected(navstate.dept if navstate.is_open else "")
 	if navstate.is_open:
@@ -302,6 +335,15 @@ func _layout() -> void:
 	_place(top, Vector2(0, 0), Vector2(1, 0), m + sf.x, m + sf.y, -(m + sf.z), m + sf.y + top_h)
 	var below := m + sf.y + top_h + 10.0
 	var bottom_margin := m + sf.w
+	if _build_open and build_hud != null:
+		for c in [rail, dept_screen, studio, ctx, right, tab_right, settings, notif]:
+			(c as Control).visible = false
+		build_hud.visible = true
+		build_hud.layout(vp, m, sf, below, bottom_margin, compact)
+		return
+	if build_hud != null:
+		build_hud.visible = false
+	rail.visible = true
 	# nível 1: trilho vertical; a altura dos botões se ajusta à tela para caber sem rolagem
 	var rail_w := 92.0 if compact else 108.0
 	var gap := 3.0 if compact else 6.0
@@ -359,4 +401,6 @@ func blocked_rects() -> Array[Rect2]:
 		var ctl := c as Control
 		if ctl != null and ctl.visible:
 			out.append(ctl.get_global_rect())
+	if build_hud != null:
+		out.append_array(build_hud.blocked_rects())
 	return out

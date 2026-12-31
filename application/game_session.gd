@@ -43,3 +43,25 @@ func cmd_delete_draft(id: String) -> bool:
 
 func cmd_mark_notifications_read() -> void:
 	state.mark_all_read()
+
+# --- construção (o catálogo e a planta vêm de quem chama: a cena conhece o prédio, a sessão não lê arquivo)
+var build_catalog: BuildCatalog = null
+var build_plan: BuildPlan = null
+
+func build_ready() -> bool:
+	return build_catalog != null and build_catalog.is_valid() and build_plan != null
+
+func cmd_build_place(item_id: String, floor_id: String, cx: int, cz: int, rot: int, color: String) -> Dictionary:
+	if not build_ready():
+		return {"ok": false, "error": "Construção indisponível."}
+	return BuildRules.place(state, build_catalog, build_plan, item_id, floor_id, cx, cz, rot, color)
+
+func cmd_build_edit(uid: int, cx: int, cz: int, rot: int, color: String) -> Dictionary:
+	if not build_ready():
+		return {"ok": false, "error": "Construção indisponível."}
+	return BuildRules.edit(state, build_catalog, build_plan, uid, cx, cz, rot, color)
+
+func cmd_build_remove(uid: int) -> Dictionary:
+	if not build_ready():
+		return {"ok": false, "error": "Construção indisponível.", "refund": 0}
+	return BuildRules.remove(state, build_catalog, uid)

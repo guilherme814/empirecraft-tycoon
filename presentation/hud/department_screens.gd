@@ -10,6 +10,7 @@ signal section_requested(idx: int)
 signal hire_requested(id: String)
 signal fire_requested(id: String)
 signal studio_requested()
+signal build_requested()
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
 
@@ -165,6 +166,9 @@ func _show_section() -> void:
 		return
 	if dept_id == "produtos" and section == 1:
 		ProductPanels.build_creation(_content, _st, func() -> void: studio_requested.emit())
+		return
+	if dept_id == "sede" and section == 3:
+		BuildPanels.build_entry(_content, _st, bool(_world.get("build_available", false)), func() -> void: build_requested.emit())
 		return
 	var cnt := DepartmentModel.section_content(dept_id, section, _st, _world)
 	if cnt.get("thumb", false) and ResourceLoader.exists(THUMB):

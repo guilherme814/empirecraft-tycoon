@@ -22,6 +22,10 @@ var env: Environment
 var world_env: WorldEnvironment
 var sky_mat: ProceduralSkyMaterial
 var cut_state: int = 0
+var build_layer: BuildLayer
+var build_ctl: BuildController
+var _thumbs: ItemThumbs
+var _pre_build_cut: int = 0
 var night: float = 0.0
 var _night_target: float = 0.0
 var _world: Node3D
@@ -230,6 +234,7 @@ func _publish_world_info() -> void:
 		"seats_total": building.bench_seats.size(),
 		"seats_occupied": occupied,
 		"sectors": ["Recepção", "Escritório aberto", "Sala de reunião", "Showroom", "Pavimento superior"],
+		"build_available": build_ctl != null,
 	})
 
 func _build_camera_and_ui() -> void:
@@ -240,12 +245,15 @@ func _build_camera_and_ui() -> void:
 		"Recepção": {"target": Vector3(-14, 1.5, -8), "distance": 8.0, "yaw": deg_to_rad(22.0), "pitch": deg_to_rad(4.0), "fov": 66.0},
 		"Escritório": {"target": Vector3(11, 1.3, -8), "distance": 17.5, "yaw": deg_to_rad(-149.0), "pitch": deg_to_rad(4.0), "fov": 62.0},
 		"Aérea": {"target": Vector3(0, 2.0, -13), "distance": 62.0, "yaw": deg_to_rad(24.0), "pitch": deg_to_rad(52.0), "fov": 48.0},
+		"Construção": {"target": Vector3(0, 0.0, -13), "distance": 38.0, "yaw": 0.0, "pitch": deg_to_rad(63.0), "fov": 50.0},
 	}
 	add_child(cam)
 	cam.current = true
 	if menu_mode:
 		cam.set_process_unhandled_input(false)
 		return
+	session.build_catalog = BuildDataLoader.load_catalog()
+	session.build_plan = OfficePlan.make()
 	hud = HudRoot.new()
 	hud.name = "HUD"
 	add_child(hud)
@@ -258,10 +266,69 @@ func _build_camera_and_ui() -> void:
 	hud.diag_toggled.connect(func(on: bool) -> void: _diag_on = on)
 	hud.selection_cleared.connect(_clear_ring)
 	cam.block_provider = hud.blocked_rects
+	_setup_build()
 	_publish_world_info()
 	hud.settings.set_label("qualidade", "Qualidade: " + String(prof.name))
 	hud.settings.set_label("corte", "Corte: Fechado")
 	hud.settings.set_label("hora", "Dia")
+
+# ------------------------------------------------------------------ modo construção
+
+func _setup_build() -> void:
+	if not session.build_ready():
+		return
+	build_layer = BuildLayer.new()
+	build_layer.setup(building, session.build_catalog)
+	build_ctl = BuildController.new()
+	add_child(build_ctl)   # depois da câmera: recebe o toque primeiro e decide se o dedo é do item ou da câmera
+	build_ctl.setup(session, cam, build_layer)
+	_thumbs = ItemThumbs.new()
+	_thumbs.name = "Miniaturas"
+	add_child(_thumbs)
+	var bh := hud.build_hud
+	if bh == null:
+		return
+	bh.thumbs = _thumbs
+	_thumbs.thumb_ready.connect(bh.on_thumb_ready)
+	hud.build_requested.connect(_enter_build)
+	bh.exit_pressed.connect(_leave_build)
+	bh.item_picked.connect(build_ctl.pick_item)
+	bh.rotate_pressed.connect(build_ctl.rotate_item)
+	bh.cancel_pressed.connect(build_ctl.cancel)
+	bh.confirm_pressed.connect(build_ctl.confirm)
+	bh.sell_pressed.connect(build_ctl.sell)
+	bh.color_picked.connect(build_ctl.set_color)
+	bh.floor_picked.connect(_on_build_floor)
+	build_ctl.state_changed.connect(_on_build_state)
+	build_ctl.message.connect(bh.show_message)
+	build_ctl.committed.connect(_autosave)
+
+func _enter_build() -> void:
+	if build_ctl == null:
+		return
+	_clear_ring()
+	_pre_build_cut = cut_state
+	set_cutaway(2)
+	hud.enter_build_mode()
+	build_ctl.enter("ground")
+	cam.go_to("Construção")
+
+func _leave_build() -> void:
+	if build_ctl == null or not build_ctl.active:
+		return
+	build_ctl.leave()
+	hud.leave_build_mode()
+	set_cutaway(_pre_build_cut)
+
+func _on_build_floor(f: String) -> void:
+	build_ctl.set_floor(f)
+	set_cutaway(2 if f == "ground" else 1)
+
+func _on_build_state() -> void:
+	if hud == null or hud.build_hud == null:
+		return
+	hud.build_hud.refresh({"mode": build_ctl.mode, "item_id": build_ctl.item_id, "rot": build_ctl.rot, "color": build_ctl.color,
+		"valid": build_ctl.valid, "reason": build_ctl.reason, "floor": build_ctl.floor_id})
 
 func _on_preset(name: String) -> void:
 	cam.go_to(name)
@@ -396,6 +463,8 @@ const BUILDING_BOX := AABB(Vector3(-20.5, 0.0, -26.5), Vector3(41.0, 8.6, 27.5))
 func _unhandled_input(e: InputEvent) -> void:
 	if cam == null or hud == null:
 		return
+	if build_ctl != null and build_ctl.active:
+		return   # na construção o toque é do item e da câmera, não da seleção de funcionários
 	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb := e as InputEventMouseButton
 		if mb.pressed:
