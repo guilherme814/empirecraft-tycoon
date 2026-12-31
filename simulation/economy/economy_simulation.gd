@@ -15,6 +15,7 @@ static func ensure_state(st: CompanyState, data: Dictionary, techs: TechCatalog)
 	CustomerExperience.ensure_state(st)
 	NewsSimulation.ensure_state(st)
 	ProductDevelopmentSimulation.ensure_state(st)
+	AnalyticsSimulation.ensure_state(st)
 
 ## Fecha o mês anterior antes de avançar para o primeiro dia do mês seguinte.
 static func before_day(st: CompanyState, data: Dictionary) -> void:
@@ -24,6 +25,7 @@ static func before_day(st: CompanyState, data: Dictionary) -> void:
 	if st.day_index <= 0 or next_date.z != 1:
 		return
 	close_month(st, data)
+	AnalyticsSimulation.record_day(st) # atualiza o último dia com os tributos do fechamento
 
 static func after_day(st: CompanyState, data: Dictionary, techs: TechCatalog) -> void:
 	if not st.founded:
@@ -50,6 +52,7 @@ static func after_day(st: CompanyState, data: Dictionary, techs: TechCatalog) ->
 			st.economy["last_rival_actions"] = changes
 		NewsSimulation.step_week(st)
 	st.economy["last_daily_net"] = st.money - cash_before
+	AnalyticsSimulation.record_day(st)
 
 static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
 	EconomyLedger.ensure_state(st)
@@ -66,6 +69,11 @@ static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
 	if taxes > 0:
 		EconomyLedger.post(st, "tax", taxes, "Contribuições e imposto sobre lucro")
 	var net := revenue - int(st.economy["month"].expenses)
+	var month_before_close: Dictionary = st.economy["month"]
+	month_before_close["employer_contribution_tax"] = employer_tax
+	month_before_close["corporate_income_tax"] = corporate_tax
+	month_before_close["taxes"] = taxes
+	st.economy["month"] = month_before_close
 	st.economy["retained_earnings"] = int(st.economy.get("retained_earnings", 0)) + net
 	st.economy["last_month_profit"] = net
 	st.economy["dividend_allowance"] = int(floor(float(maxi(0, net)) * StockMarket.MAX_PAYOUT_RATIO))
@@ -74,6 +82,16 @@ static func close_month(st: CompanyState, data: Dictionary) -> Dictionary:
 	StockMarket.revalue_monthly(st, net, share)
 	var closed := EconomyLedger.close_month(st, "%02d/%d" % [date.y, date.x], date.x, date.y, net)
 	closed["taxes"] = taxes
+	closed["employer_contribution_tax"] = employer_tax
+	closed["corporate_income_tax"] = corporate_tax
+	var month_history: Array = st.economy.get("months", [])
+	if not month_history.is_empty():
+		var last_record: Dictionary = month_history.back()
+		last_record["taxes"] = taxes
+		last_record["employer_contribution_tax"] = employer_tax
+		last_record["corporate_income_tax"] = corporate_tax
+		month_history[month_history.size() - 1] = last_record
+		st.economy["months"] = month_history
 	st.economy["last_month"] = closed
 	if net < 0:
 		st.notify("Fechamento mensal negativo", "Resultado do mês: %s. Revise custos, equipe e preços." % MoneyText.usd(net))

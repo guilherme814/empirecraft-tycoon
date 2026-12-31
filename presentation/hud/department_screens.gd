@@ -10,8 +10,10 @@ signal section_requested(idx: int)
 signal hire_requested(id: String)
 signal fire_requested(id: String)
 signal shift_requested(id: String, shift: String)
+signal schedule_requested(id: String, schedule_id: String, hours_per_day: int)
 signal vacation_requested(id: String, days: int)
 signal studio_requested()
+signal analytics_requested()
 
 const THUMB := "res://assets/ui/sede_miniatura.png"
 
@@ -162,7 +164,7 @@ func _show_section() -> void:
 	_sub.text = String(secs[section]) if section < secs.size() else ""
 	if dept_id == "equipe" and (section == 0 or section == 1) and _st.founded:
 		if section == 0:
-			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap, func(id: String, shift: String) -> void: shift_requested.emit(id, shift), func(id: String, days: int) -> void: vacation_requested.emit(id, days))
+			HrPanels.build_staff(_content, _st, _pending_fire, _on_fire_tap, func(id: String, shift: String) -> void: shift_requested.emit(id, shift), func(id: String, schedule_id: String, hours: int) -> void: schedule_requested.emit(id, schedule_id, hours), func(id: String, days: int) -> void: vacation_requested.emit(id, days))
 		else:
 			HrPanels.build_hiring(_content, _st, int(_world.get("seats_total", 0)), func(id: String) -> void: hire_requested.emit(id))
 		return
@@ -172,6 +174,16 @@ func _show_section() -> void:
 	if dept_id == "produtos" and section == 1:
 		ProductPanels.build_creation(_content, _st, func() -> void: studio_requested.emit())
 		return
+	if dept_id == "financas" and section == 6:
+		var analytics_title := HudTheme.label("Análise detalhada", HudTheme.FS_BODY, HudTheme.CYAN)
+		_content.add_child(analytics_title)
+		var analytics_button := HudButton.make("", "Abrir central de gráficos", HudButton.Layout.TEXT, Vector2(0, 56))
+		analytics_button.name = "AbrirAnalise"
+		analytics_button.radius = 14
+		analytics_button.outlined = true
+		analytics_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		analytics_button.pressed.connect(func() -> void: analytics_requested.emit())
+		_content.add_child(analytics_button)
 	var cnt := DepartmentModel.section_content(dept_id, section, _st, _world)
 	if cnt.get("thumb", false) and ResourceLoader.exists(THUMB):
 		var tr := TextureRect.new()

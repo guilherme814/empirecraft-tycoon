@@ -59,3 +59,17 @@ Auditoria e plano: `docs/HUD_V2_AUDITORIA.md`.
 mensagem e ação; falha crítica mostra "Tentar novamente"/"Sair" sem tocar nos arquivos. `MainMenu` usa a sede 3D como fundo
 (`VisualDemo.menu_mode`). `SaveManager` (atômico, versionado, com soma de verificação) e `UserSettings` (qualidade e reduzir
 movimento) ficam em `infrastructure/`. Plano e estado: `docs/INICIALIZACAO_AUDITORIA.md`.
+
+## Economia, jornadas e analytics (integração de gestão)
+
+A campanha usa um único CompanyState. GameSession é a API de comandos e consultas; EconomySimulation coordena o relógio. WorkforceSimulation calcula presença, turnos, escalas semanais, horas, fadiga, satisfação e produtividade. WorkSchedule mantém as regras puras para 4×3, 5×2, 6×1 e 7×0, com opções de 6, 8, 10 e 12 horas e turnos dia/tarde-noite/madrugada. HrRules calcula a folha efetiva incluindo horas extras e adicional noturno de balanceamento.
+
+A ordem do dia é definida em simulation/economy/economy_simulation.gd. A equipe altera a capacidade de produção e o ritmo de desenvolvimento; o resultado entra no mercado, no livro-caixa e no histórico.
+
+AnalyticsSimulation captura snapshots diários idempotentes a partir do EconomyLedger e do estado operacional. CompanyAnalytics prepara KPIs e séries; AnalyticsDashboard e AnalyticsChart apenas apresentam. A central possui cinco grupos (crescimento, finanças/impostos, mercado/produtos, operações e pessoas/jornadas), períodos selecionáveis e estado vazio explícito. Razões financeiras usam totais do mesmo período: impostos/receita e lucro líquido/receita. Não se tira média de percentuais diários para representar um fechamento mensal.
+
+O histórico diário mantém até 1.095 pontos por campanha. O histórico mensal retém até 36 fechamentos, com imposto corporativo e contribuição patronal separados. Essa persistência vive em CompanyState.economy e é incluída pelo sistema de saves existente.
+
+## Integração do legado
+
+A migração de funcionalidades das branches antigas é acompanhada em docs/architecture/legacy-to-remake-map.md. Código antigo em src/ não deve ser copiado diretamente para domain/simulation/presentation; regras e dados devem ser portados para os módulos canônicos, com teste e remoção de duplicidade.

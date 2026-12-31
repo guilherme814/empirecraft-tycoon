@@ -172,9 +172,10 @@ static func run(t) -> void:
 	var dev_restored := CompanyFounding.state_from_save(dev_save.data)
 	t.ok(dev_restored != null, "save com projeto ativo é carregado")
 	if dev_restored != null:
-		var restored_project := ProductDevelopmentSimulation.report(dev_restored).active
-		t.eq(String(restored_project.name), "Studio Test Phone", "projeto ativo persiste dentro da campanha")
-		t.eq(int(restored_project.remaining_days), 2, "cronograma de desenvolvimento persiste no save")
+		var restored_report: Dictionary = ProductDevelopmentSimulation.report(dev_restored)
+		var restored_project: Dictionary = restored_report.get("active", {})
+		t.eq(String(restored_project.get("name", "")), "Studio Test Phone", "projeto ativo persiste dentro da campanha")
+		t.eq(int(restored_project.get("remaining_days", 0)), 2, "cronograma de desenvolvimento persiste no save")
 	var cash_after_signal := product_dev_state.money
 	EconomySimulation.after_day(product_dev_state, data, techs)
 	t.ok(product_dev_state.money < cash_after_signal, "parcela diária de P&D é debitada durante o projeto")

@@ -76,6 +76,11 @@ static func run_rules(t) -> void:
 	gs.seat_capacity = 3
 	t.ok(bool(gs.cmd_hire(String(cs[0].id)).ok), "comando contratar")
 	t.ok(not bool(gs.cmd_hire("lixo").ok), "candidato inexistente")
+	t.ok(bool(gs.cmd_set_employee_shift(String(cs[0].id), "night").ok), "sessão altera o turno do funcionário")
+	var session_payroll_before := HrRules.monthly_payroll(gs.state)
+	var session_schedule := gs.cmd_set_employee_schedule(String(cs[0].id), "6x1", 10)
+	t.ok(bool(session_schedule.ok) and int(session_schedule.weekly_hours) == 60, "sessão altera escala e carga horária")
+	t.ok(HrRules.monthly_payroll(gs.state) > session_payroll_before, "sessão conecta jornada à folha de pagamento")
 	t.ok(bool(gs.cmd_fire(String(cs[0].id)).ok), "comando demitir")
 
 static func run_payroll_save(t) -> void:
@@ -111,6 +116,52 @@ static func run_payroll_save(t) -> void:
 	HrRules.hire(same, cs[0], 5)
 	var back2 := CompanyFounding.state_from_save(JSON.parse_string(JSON.stringify(CompanyFounding.to_save(same).data)))
 	t.eq(HrRules.candidates(back2).size(), 7, "no mesmo mês, quem foi contratado continua fora da lista depois de carregar")
+
+	# jornada e adicionais de turno: saves antigos recebem 5x2/8h sem alteração salarial
+	var base_employee := {"id":"base","name":"Base","salary":1000}
+	t.eq(WorkSchedule.monthly_salary(base_employee, {"schedule_id":"5x2","hours_per_day":6,"shift":"morning"}), 750,
+		"jornada parcial de 30 horas ajusta salário proporcionalmente")
+	t.eq(WorkSchedule.monthly_salary(base_employee, {"schedule_id":"4x3","hours_per_day":8,"shift":"morning"}), 800,
+		"escala 4x3 de 32 horas ajusta salário proporcionalmente")
+	t.eq(WorkSchedule.shift_window("night", 10), "23:00–09:00 (+1 dia)", "janela do turno se expande com a carga horária")
+	t.eq(WorkSchedule.night_hours_per_day({"schedule_id":"5x2","hours_per_day":8,"shift":"night"}), 6,
+		"adicional noturno usa horas efetivas entre 22h e 5h")
+	var schedule_state := _st()
+	HrRules.hire(schedule_state, cs[0], 5)
+	var employee_id := String(cs[0].id)
+	var base_payroll := HrRules.monthly_payroll(schedule_state)
+	var schedule_result := WorkforceSimulation.set_work_schedule(schedule_state, employee_id, "6x1", 10)
+	t.ok(bool(schedule_result.ok), "escala 6x1 e jornada de 10h são aceitas")
+	t.near(float(schedule_result.weekly_hours), 60.0, "escala calcula 60 horas semanais")
+	t.ok(HrRules.monthly_payroll(schedule_state) > base_payroll, "horas extras elevam a folha mensal")
+	var night_result := WorkforceSimulation.set_shift(schedule_state, employee_id, "night")
+	t.ok(bool(night_result.ok) and HrRules.monthly_payroll(schedule_state) > base_payroll, "madrugada aplica adicional salarial")
+	var schedule_save := CompanyFounding.to_save(schedule_state)
+	var schedule_loaded := CompanyFounding.state_from_save(JSON.parse_string(JSON.stringify(schedule_save.data)))
+	var saved_record := WorkforceSimulation.employee_record(schedule_loaded, employee_id)
+	t.eq(String(saved_record.schedule_id), "6x1", "escala persiste no save")
+	t.eq(int(saved_record.hours_per_day), 10, "carga horária persiste no save")
+	t.eq(String(saved_record.shift), "night", "turno persiste no save")
+	var rest_state := _st()
+	rest_state.employees = [{"id":"rest","name":"Rest","role":"Designer","skill":0.8,"salary":3000}]
+	WorkforceSimulation.ensure_state(rest_state)
+	WorkforceSimulation.set_work_schedule(rest_state, "rest", "4x3", 8)
+	var off_day_found := false
+	for day in 7:
+		if not WorkSchedule.works_today(day, WorkforceSimulation.employee_record(rest_state, "rest")):
+			off_day_found = true
+	t.ok(off_day_found, "escala 4x3 gera dias de descanso semanais")
+
+	var attendance_state := _st()
+	attendance_state.employees = [{"id":"rotation","name":"Rotation","role":"Operator","role_id":"operator","skill":0.8,"salary":3000,"seat":0}]
+	WorkforceSimulation.ensure_state(attendance_state)
+	WorkforceSimulation.set_work_schedule(attendance_state, "rotation", "4x3", 8)
+	var present_days := 0
+	for day in 7:
+		attendance_state.day_index = day
+		WorkforceSimulation.step_day(attendance_state)
+		present_days += int(WorkforceSimulation.report(attendance_state).attendance_today)
+	t.eq(present_days, 4, "escala 4x3 produz quatro dias efetivos de presença por semana")
 
 static func run_efficiency(t) -> void:
 	var st := _st()
@@ -164,6 +215,14 @@ static func run_ui(t) -> void:
 	t.ok(shift_btn != null, "controle de turno aparece no cartão do funcionário")
 	shift_btn.pressed.emit()
 	t.eq(shift_requests.size(), 1, "controle de turno envia comando")
+	var schedule_requests := []
+	ds.schedule_requested.connect(func(id: String, schedule_id: String, hours: int) -> void: schedule_requests.append([id, schedule_id, hours]))
+	var schedule_btn := _find(ds, "Escala_" + String(cs[0].id)) as HudButton
+	var hours_btn := _find(ds, "Carga_" + String(cs[0].id)) as HudButton
+	t.ok(schedule_btn != null and hours_btn != null, "escala e carga horária aparecem no cartão")
+	schedule_btn.pressed.emit()
+	hours_btn.pressed.emit()
+	t.eq(schedule_requests.size(), 2, "controles enviam mudanças de escala e horas")
 	var vacation_btn := _find(ds, "Ferias_" + String(cs[0].id)) as HudButton
 	t.ok(vacation_btn != null and vacation_btn.disabled, "férias bloqueadas sem saldo")
 	var fb := _find(ds, "Demitir_" + String(cs[0].id)) as HudButton
