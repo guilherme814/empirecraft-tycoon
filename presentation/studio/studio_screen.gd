@@ -322,9 +322,9 @@ func set_narrow(n: bool) -> void:
 		refresh()
 
 func _apply_metrics() -> void:
-	_cfg_panel.custom_minimum_size.x = 150.0 if narrow else (190.0 if compact else 250.0)
-	_opt_panel.custom_minimum_size.x = 280.0 if narrow else (300.0 if compact else 360.0)
-	_ana_panel.custom_minimum_size.x = 300.0 if narrow else (330.0 if compact else 440.0)
+	_cfg_panel.custom_minimum_size.x = 130.0 if narrow else (190.0 if compact else 250.0)
+	_opt_panel.custom_minimum_size.x = 260.0 if narrow else (300.0 if compact else 360.0)
+	_ana_panel.custom_minimum_size.x = 280.0 if narrow else (330.0 if compact else 440.0)
 	_preview.visible = not narrow
 	_preview.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(200, 150)
 	_subtitle.visible = not compact and not narrow
@@ -348,7 +348,7 @@ func _apply_metrics() -> void:
 		(b as HudButton).custom_minimum_size.x = 112.0 if compact else 140.0
 	_stages_bar.compact = compact
 	_stages_bar.custom_minimum_size.y = 62.0 if compact else 74.0
-	_start_btn.custom_minimum_size.x = 226.0 if compact else 270.0
+	_start_btn.custom_minimum_size.x = 190.0 if narrow else (226.0 if compact else 270.0)
 	_analysis.compact = compact
 
 # ------------------------------------------------------------------ atualização
