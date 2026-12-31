@@ -110,11 +110,29 @@ static func section_content(id: String, idx: int, st: CompanyState, world: Dicti
 				note = "Nenhum funcionário contratado." if rows.is_empty() else ""
 			elif idx == 2 or idx == 5 or idx == 6:
 				var wf := WorkforceSimulation.report(st)
-				rows = [["Funcionários", str(wf.employees)], ["Presença hoje", str(wf.attendance_today)],
-					["Satisfação média", "%d%%" % int(round(float(wf.average_satisfaction) * 100.0))],
-					["Fadiga média", "%d%%" % int(round(float(wf.average_fatigue) * 100.0))],
-					["Produtividade diária", "%.2f" % float(wf.productivity_today)]]
-				note = ""
+				var shifts: Dictionary = wf.get("shift_distribution", {})
+				var scales: Dictionary = wf.get("schedule_distribution", {})
+				if idx == 2:
+					rows = [["Funcionários contratados", str(wf.employees)],
+						["Escalados hoje", str(wf.scheduled_today)],
+						["Presentes hoje", str(wf.attendance_today)],
+						["Horas realizadas hoje", "%d h" % int(wf.hours_worked_today)],
+						["Horas semanais médias", "%.1f h" % float(wf.average_weekly_hours)],
+						["Em férias", str(wf.on_vacation)]]
+					for schedule_id in WorkSchedule.SCHEDULE_ORDER:
+						rows.append(["Escala %s" % WorkSchedule.schedule_name(schedule_id), str(scales.get(schedule_id, 0))])
+				elif idx == 5:
+					rows = [["Satisfação média", "%d%%" % int(round(float(wf.average_satisfaction) * 100.0))],
+						["Fadiga média", "%d%%" % int(round(float(wf.average_fatigue) * 100.0))],
+						["Em férias", str(wf.on_vacation)],
+						["Horas semanais médias", "%.1f h" % float(wf.average_weekly_hours)]]
+				else:
+					rows = [["Produtividade média hoje", "%.2f" % float(wf.productivity_today)],
+						["Eficiência na produção", "%d%%" % int(round(float(wf.production_factor) * 100.0))],
+						["Horas realizadas hoje", "%d h" % int(wf.hours_worked_today)]]
+					for shift_id in WorkSchedule.SHIFT_ORDER:
+						rows.append(["Turno %s" % WorkSchedule.shift_name(shift_id), "%d presentes" % int(wf.shift_attendance.get(shift_id, 0))])
+				note = "As escolhas de jornada afetam presença, fadiga, satisfação, produtividade e folha de pagamento."
 		"produtos":
 			if idx == 0:
 				for product in products:
@@ -296,7 +314,9 @@ static func right_rows(id: String, st: CompanyState, world: Dictionary) -> Array
 			return [["Postos de trabalho", str(seats)], ["Funcionários", HudFormat.count(st.employee_count())], ["Nível da sede", str(st.hq_level)]]
 		"equipe":
 			var wf := WorkforceSimulation.report(st)
-			return [["Funcionários", HudFormat.count(st.employee_count())], ["Presença hoje", str(wf.attendance_today)],
+			return [["Funcionários", HudFormat.count(st.employee_count())], ["Presentes / escalados", "%d / %d" % [int(wf.attendance_today), int(wf.scheduled_today)]],
+				["Horas hoje", "%d h" % int(wf.hours_worked_today)],
+				["Horas semanais médias", "%.1f h" % float(wf.average_weekly_hours)],
 				["Eficiência da equipe", "%d%%" % int(round(WorkforceSimulation.production_factor(st) * 100.0))]]
 		"produtos":
 			var development := ProductDevelopmentSimulation.report(st)

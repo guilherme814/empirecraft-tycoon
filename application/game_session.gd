@@ -53,6 +53,10 @@ func cmd_set_employee_shift(employee_id: String, shift: String) -> Dictionary:
 	_ensure_economy()
 	return WorkforceSimulation.set_shift(state, employee_id, shift)
 
+func cmd_set_employee_schedule(employee_id: String, schedule_id: String, hours_per_day: int) -> Dictionary:
+	_ensure_economy()
+	return WorkforceSimulation.set_work_schedule(state, employee_id, schedule_id, hours_per_day)
+
 func cmd_request_vacation(employee_id: String, days: int) -> Dictionary:
 	_ensure_economy()
 	return WorkforceSimulation.request_vacation(state, employee_id, days)
@@ -153,6 +157,15 @@ func query_rivals() -> Array:
 func query_monthly_history() -> Array:
 	_ensure_economy()
 	return state.economy.get("months", []).duplicate(true)
+
+## Painel analítico único: dados históricos capturados pela simulação e totais atuais do livro-caixa.
+func query_analytics(period_days: int = 90) -> Dictionary:
+	_ensure_economy()
+	AnalyticsSimulation.record_day(state)
+	var daily := AnalyticsSimulation.daily_history(state)
+	var monthly: Array = state.economy.get("months", []).duplicate(true)
+	var current := {"cash": state.money, "finance": FinanceModel.metrics(state)}
+	return CompanyAnalytics.dashboard(daily, monthly, current, period_days)
 
 ## Rascunhos de smartphone. O catálogo vem de quem chama (a interface), para a sessão não ler arquivo.
 func cmd_save_draft(d: SmartphoneDraft, cat: SmartphoneCatalog) -> Dictionary:

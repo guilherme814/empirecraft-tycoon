@@ -62,6 +62,8 @@ static func fire(st: CompanyState, id: String) -> Dictionary:
 
 static func monthly_payroll(st: CompanyState) -> int:
 	var sum := 0
-	for e in st.employees:
-		sum += int(e.get("salary", 0))
+	for employee in st.employees:
+		var id := String(employee.get("id", ""))
+		var record := WorkforceSimulation.employee_record(st, id)
+		sum += WorkSchedule.monthly_salary(employee, record)
 	return sum

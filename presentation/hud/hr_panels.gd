@@ -41,7 +41,7 @@ static func _card(parent: Control, title: String, sub: String, skill: float, mon
 		v.add_child(_wrap(HudTheme.label(reason, HudTheme.FS_SMALL, HudTheme.AMBER)))
 
 ## Funcionários da empresa. `pending`: id aguardando o segundo toque para demitir.
-static func build_staff(parent: Control, st: CompanyState, pending: String, on_fire: Callable, on_shift: Callable, on_vacation: Callable) -> void:
+static func build_staff(parent: Control, st: CompanyState, pending: String, on_fire: Callable, on_shift: Callable, on_schedule: Callable, on_vacation: Callable) -> void:
 	parent.add_child(HudRow.make("Folha mensal", MoneyText.usd(HrRules.monthly_payroll(st)), false, 46.0))
 	if st.employees.is_empty():
 		parent.add_child(_wrap(HudTheme.label("Você começa sozinho. Abra \"Contratação e demissão\" para formar sua primeira equipe.", HudTheme.FS_BODY, HudTheme.AMBER)))
@@ -60,7 +60,8 @@ static func build_staff(parent: Control, st: CompanyState, pending: String, on_f
 		b.active = asking
 		b.font_size = HudTheme.FS_SMALL
 		b.pressed.connect(func() -> void: on_fire.call(id))
-		_card(parent, String(e.name), String(e.role), float(e.get("skill", 0.0)), "%s/mês" % MoneyText.usd(int(e.salary)), b)
+		var effective_salary := WorkSchedule.monthly_salary(e, rec)
+		_card(parent, String(e.name), String(e.role), float(e.get("skill", 0.0)), "%s/mês" % MoneyText.usd(effective_salary), b)
 		var details := HBoxContainer.new()
 		details.add_theme_constant_override("separation", 8)
 		var shift := String(rec.get("shift", "morning"))
@@ -78,6 +79,32 @@ static func build_staff(parent: Control, st: CompanyState, pending: String, on_f
 		leave.pressed.connect(func() -> void: on_vacation.call(id, 5))
 		details.add_child(leave)
 		parent.add_child(details)
+		var schedule_row := HBoxContainer.new()
+		schedule_row.add_theme_constant_override("separation", 8)
+		var schedule_id := String(rec.get("schedule_id", "5x2"))
+		var schedule_index := WorkSchedule.SCHEDULE_ORDER.find(schedule_id)
+		var next_schedule := String(WorkSchedule.SCHEDULE_ORDER[(schedule_index + 1) % WorkSchedule.SCHEDULE_ORDER.size()])
+		var hours := int(rec.get("hours_per_day", 8))
+		var next_hours := 8
+		for option in WorkSchedule.HOURS_OPTIONS:
+			if int(option) > hours:
+				next_hours = int(option)
+				break
+		if next_hours == hours:
+			next_hours = int(WorkSchedule.HOURS_OPTIONS[0])
+		var schedule_btn := HudButton.make("", "Escala: %s" % WorkSchedule.schedule_name(schedule_id), HudButton.Layout.TEXT, Vector2(0, 48))
+		schedule_btn.name = "Escala_" + id
+		schedule_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		schedule_btn.pressed.connect(func() -> void: on_schedule.call(id, next_schedule, hours))
+		schedule_row.add_child(schedule_btn)
+		var hours_btn := HudButton.make("", "Carga: %dh" % hours, HudButton.Layout.TEXT, Vector2(0, 48))
+		hours_btn.name = "Carga_" + id
+		hours_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hours_btn.pressed.connect(func() -> void: on_schedule.call(id, schedule_id, next_hours))
+		schedule_row.add_child(hours_btn)
+		parent.add_child(schedule_row)
+		var weekly_hours := int(round(WorkSchedule.weekly_hours(rec)))
+		parent.add_child(HudRow.make("Jornada semanal", "%dh/semana · %s" % [weekly_hours, WorkSchedule.shift_window(shift, hours)], false, 40.0))
 		parent.add_child(HudRow.make("Satisfação / fadiga", "%d%% / %d%%" % [int(round(float(rec.get("satisfaction", 0.72)) * 100.0)), int(round(float(rec.get("fatigue", 0.0)) * 100.0))], false, 40.0))
 	if pending != "":
 		parent.add_child(_wrap(HudTheme.label("Toque em Confirmar para demitir. A rescisão custa um salário.", HudTheme.FS_SMALL, HudTheme.MUTED)))

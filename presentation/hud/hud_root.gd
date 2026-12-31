@@ -30,6 +30,7 @@ var dept_screen: DepartmentScreens
 var studio: StudioScreen
 var notif: NotificationCenter
 var release_center: ReleaseCenter
+var analytics: AnalyticsDashboard
 var settings: SettingsPanel
 var tab_right: HudButton
 var diag_panel: PanelContainer
@@ -41,6 +42,7 @@ var _sel_info: Dictionary = {}
 var _right_on: bool = false      # painel direito desejado pelo jogador (só com um departamento aberto)
 var _shown_dept: String = ""
 var _studio_open: bool = false
+var _analytics_open: bool = false
 var _studio_session: StudioSession
 
 func setup(s: GameSession) -> void:
@@ -95,6 +97,12 @@ func setup(s: GameSession) -> void:
 	diag_panel.add_child(diag_label)
 	diag_panel.visible = false
 	root.add_child(diag_panel)
+	analytics = AnalyticsDashboard.new()
+	analytics.name = "AnalyticsDashboard"
+	analytics.visible = false
+	analytics.z_index = 50
+	root.add_child(analytics)
+	analytics.build(session)
 	_wire()
 	session.state.changed.connect(func() -> void: _dirty = true)
 	_on_nav_changed()
@@ -109,6 +117,8 @@ func _wire() -> void:
 	top.speed_pressed.connect(session.cmd_set_speed)
 	top.notifications_pressed.connect(func() -> void:
 		release_center.visible = false
+		analytics.visible = false
+		_analytics_open = false
 		_studio_open = false
 		settings.visible = false
 		if compact:
@@ -117,6 +127,8 @@ func _wire() -> void:
 		_layout())
 	top.settings_pressed.connect(func() -> void:
 		release_center.visible = false
+		analytics.visible = false
+		_analytics_open = false
 		_studio_open = false
 		notif.visible = false
 		if not settings.visible:
@@ -139,7 +151,12 @@ func _wire() -> void:
 	dept_screen.section_requested.connect(func(idx: int) -> void: navstate.open_section(idx))
 	dept_screen.hire_requested.connect(func(id: String) -> void: session.cmd_hire(id))
 	dept_screen.fire_requested.connect(func(id: String) -> void: session.cmd_fire(id))
+	dept_screen.shift_requested.connect(func(id: String, shift: String) -> void: session.cmd_set_employee_shift(id, shift))
+	dept_screen.schedule_requested.connect(func(id: String, schedule_id: String, hours: int) -> void: session.cmd_set_employee_schedule(id, schedule_id, hours))
+	dept_screen.vacation_requested.connect(func(id: String, days: int) -> void: session.cmd_request_vacation(id, days))
 	dept_screen.studio_requested.connect(open_studio)
+	dept_screen.analytics_requested.connect(open_analytics)
+	analytics.close_requested.connect(close_analytics)
 	studio.close_requested.connect(close_studio)
 	studio.draft_saved.connect(func() -> void: draft_saved.emit())
 	navstate.changed.connect(_on_nav_changed)
@@ -192,6 +209,8 @@ func _refresh() -> void:
 	top.refresh(st)
 	if notif.visible:
 		notif.refresh(st)
+	if analytics.visible:
+		analytics.refresh()
 	dept_screen.render(navstate, st, world)
 	if navstate.is_open:
 		var d := DepartmentModel.dept(navstate.dept)
@@ -211,11 +230,36 @@ func open_department(id: String, idx: int) -> void:
 func open_release_center() -> void:
 	notif.visible = false
 	settings.visible = false
+	analytics.visible = false
+	_analytics_open = false
 	_studio_open = false
 	release_center.open_center()
 	_layout()
 
+func open_analytics() -> void:
+	if analytics == null:
+		return
+	_analytics_open = true
+	analytics.visible = true
+	analytics.refresh()
+	notif.visible = false
+	settings.visible = false
+	release_center.visible = false
+	_studio_open = false
+	navstate.close()
+	_layout()
+
+func close_analytics() -> void:
+	if not _analytics_open:
+		return
+	_analytics_open = false
+	analytics.visible = false
+	navstate.jump("financas", 6)
+	_layout()
+
 func open_studio() -> void:
+	analytics.visible = false
+	_analytics_open = false
 	if _studio_session == null or _studio_session.state != session.state:
 		_studio_session = StudioSession.create(session.state, null, null, session)
 		if not _studio_session.ready():
@@ -243,6 +287,8 @@ func _on_nav_changed() -> void:
 		release_center.visible = false
 	rail.set_selected(navstate.dept if navstate.is_open else "")
 	if navstate.is_open:
+		analytics.visible = false
+		_analytics_open = false
 		_studio_open = false
 		settings.visible = false
 		notif.visible = false
@@ -355,6 +401,9 @@ func _layout() -> void:
 	_place(settings, Vector2(0.5, 0), Vector2(0.5, 0), -280.0 + cx, below, 280.0 + cx, below + 100.0)
 	_place(notif, Vector2(1, 0), Vector2(1, 0), -(m + sf.z) - 430.0, below, -(m + sf.z), below + 100.0)
 	_place(diag_panel, Vector2(0, 1), Vector2(0, 1), m + sf.x, -(m + sf.w) - 150.0, m + sf.x + 330.0, -(m + sf.w))
+	analytics.visible = _analytics_open
+	analytics.apply_layout(vp)
+	_place(analytics, Vector2(0, 0), Vector2(1, 1), m + sf.x, m + sf.y, -(m + sf.z), -(m + sf.w))
 	for c in [ctx, right, settings, notif, diag_panel]:
 		(c as Control).reset_size()
 
@@ -375,7 +424,7 @@ func set_diag_text(t: String) -> void:
 ## Retângulos ocupados pela HUD (a câmera não deve reagir a toques dentro deles).
 func blocked_rects() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c in [top, ctx, right, rail, dept_screen, studio, notif, settings, tab_right, diag_panel]:
+	for c in [top, ctx, right, rail, dept_screen, studio, notif, settings, tab_right, diag_panel, analytics]:
 		var ctl := c as Control
 		if ctl != null and ctl.visible:
 			out.append(ctl.get_global_rect())

@@ -1,37 +1,76 @@
-# Plano do remake
+# Plano de evolução do remake
 
-Fonte: documentos de referência do remake (visual, ferramentas/assets, interface/HUD, pacotes 3D) enviados pelo responsável do projeto.
-Este arquivo é a versão em vigor do plano. Substitui, onde houver conflito, o `REMAKE_RESET_PLAN.md`.
+## Decisões fixas
 
-## Decisão
-Reconstrução completa, do zero. **Não** se reaproveita interface, cenas, scripts, modelos nem sistemas do jogo antigo — incluindo a economia, que será reescrita com arquitetura própria. Reutilizar qualquer parte do original só após decisão explícita, caso a caso.
+- Godot 4.8, renderizador Compatibility e Android como plataforma prioritária.
+- A branch main preserva o jogo anterior; o remake tem arquitetura e estado próprios.
+- O código legado não é copiado diretamente. Regras e dados úteis são portados para o domínio canônico e documentados em docs/architecture/legacy-to-remake-map.md.
+- Cada sistema pertence a uma camada única. Telas não implementam fórmulas; simulações não conhecem cenas nem arquivos.
+- Só considerar uma fase concluída depois de CI completo, testes de integração e build executável verificáveis.
 
-## Preservação
-- `main` guarda o jogo original e não é modificada durante o remake.
-- Toda limpeza e todo desenvolvimento novo acontecem em `remake/visual-foundation-2026`.
+## Estado funcional atual
 
-## Referências visuais
-1. **Partida:** escritório 3D em corte/isométrico de vários andares, painéis de gestão e indicadores em tempo real. Barra superior (nível, reputação, empresa, pesquisa, caixa, fãs, energia, atalhos e velocidade), menu lateral (Escritório, Desenvolver, Lojas, Pesquisa & P&D, Finanças & Mercado, Marketing, Equipe/RH, Fábrica/Produção, Conquistas), painel direito (mercado e rendimento, objetivos, operações), rodapé (projeto atual, ações rápidas e notícias).
-2. **Menu inicial:** sede corporativa moderna ao fundo; marca "EmpireCraft Tycoon" à esquerda; botões Nova Empresa, Carregar Jogo, Continuar, Opções, Tutorial, Sair; cartão de perfil no canto superior direito.
+- Fundação de empresa, identidade, país/região e campanha persistente.
+- Menu/boot, HUD Liquid Glass, departamentos e sede 3D demonstrativa.
+- RH com contratação/demissão, férias, turnos, escalas 4×3/5×2/6×1/7×0 e cargas de 6/8/10/12 horas.
+- Livro-caixa, folha, custos operacionais, marketing, fechamento mensal, tributação, reserva, ações e dividendos.
+- Mercado por demanda, inventário de produtos acabados, empresas rivais e IA baseada em oportunidade.
+- Pesquisa e desenvolvimento tecnológico.
+- Studio de smartphones, avaliação de compatibilidade, cronograma, gastos de P&D e publicação automática ao concluir.
+- Notícias, feedback de clientes e centro de releases.
+- Central analítica em cinco grupos com mais de 35 gráficos renderizados a partir de snapshots reais do livro-caixa e estado diário.
 
-Arte: azul-marinho/grafite na interface; ciano para seleção e progresso; verde para lucro; dourado, com moderação, para marca e conquistas. Referência de experiência, não cópia literal de nenhum outro jogo.
+O estado acima descreve implementação em andamento no ramo de integração; não representa aprovação automática nem a versão final de lançamento.
 
-## Fases
-0. **Fundação** (esta): limpar a branch, fixar a Godot, estrutura, convenções, CI e testes mínimos.
-1. **Identidade e menu:** menu principal, perfil, navegação, opções, fluxo de nova empresa/carregar/continuar.
-2. **Núcleo jogável:** estado de campanha, relógio, empresa, dinheiro, salvamento, primeiro ciclo de gestão.
-3. **Escritório 3D:** ambiente modular, câmera, seleção, salas, móveis, iluminação, personagens básicos.
-4. **Gestão empresarial:** equipe, pesquisa, desenvolvimento de dispositivos, produção, lojas, marketing, finanças.
-5. **Mercado e IA:** concorrentes, demanda, preços, reputação, vendas, eventos dinâmicos.
-6. **Polimento:** animações, áudio, efeitos, tutoriais, acessibilidade, otimização, compatibilidade, testes completos.
+## Fases restantes, em ordem de dependência
 
-**Ordem de trabalho combinada:** primeiro uma demonstração visual de alta qualidade (modelos de escritório, móveis, computadores, fachada, iluminação e personagens); depois laboratórios, fábricas e lojas. O HUD é implementado e aprovado antes do escritório 3D definitivo.
+### 1. Fechar a fatia de gestão
+- Validar importação Godot, testes unitários, integração e APK Android no CI.
+- Corrigir os defeitos revelados pela execução; não cancelar ou substituir jobs antes de concluírem.
+- Validar cálculos do livro-caixa, folha, impostos, ratios, gráficos e round-trip de saves.
+- Testar a central analítica em desktop e telas móveis com grandes séries históricas.
 
-## Regras de controle
-- Cada fase termina com testes e uma demonstração executável antes de avançar.
-- Começar por uma fatia vertical jogável e estável; expandir conteúdo depois.
-- Um único estilo visual para personagens, mobiliário e objetos; sem misturar low-poly estilizado com realismo na mesma cena.
-- Assets de terceiros: só gratuitos ou autorizados; compra só com aprovação do responsável. Origem, autor, licença e data registrados em `assets/licenses/` antes de entrar no jogo. GLB/glTF como formato padrão. Modelos exclusivos para os elementos icônicos da marca.
+### 2. Portar o ecossistema de hardware
+- Completar famílias de produtos: smartphones, tablets, notebooks, smartwatches e acessórios.
+- Migrar os dados de componentes e estimativas do jogo anterior para catálogos versionados no remake.
+- Conectar P&D, custo dos componentes, qualidade, produção, capacidade e inventário.
 
-## Ferramentas previstas
-Godot 4.8 (motor), Blender (modelagem/animação, exportação GLB), Krita (texturas 2D, ícones), Material Maker (materiais PBR procedurais), Audacity (áudio). Bibliotecas candidatas: Poly Haven, ambientCG, Kenney, Quaternius, KayKit (verificar a licença de cada pacote antes de usar).
+### 3. Produção industrial e logística
+- Compras e fornecedores de componentes, lead time, contratos, preço e risco de falta.
+- Estoque de matéria-prima e produtos acabados, lotes, qualidade, devoluções e desperdício.
+- Fábricas, linhas, turnos, máquinas, manutenção, eficiência e consumo de recursos.
+- Conectar cada fábrica à força de trabalho e à demanda do mercado.
+
+### 4. Rede comercial
+- Lojas com localização, aluguel, equipe, capacidade, estoque, preço, vendas, marketing local e despesas.
+- Distribuição e logística entre fábricas, centros de armazenamento e lojas.
+- Clientes, atendimento, reputação, concorrência local e sazonalidade.
+
+### 5. Sede e mundo 3D
+- Construção com grid, snap, posicionamento, rotação, colisão, orçamento, upgrade e demolição.
+- Salas/setores que geram postos de trabalho e alteram produtividade/qualidade de vida.
+- Bibliotecas de Blender integradas com registro de licença, LOD, colisões, materiais e orçamento mobile.
+- Personagens com rotinas coerentes com turno, escala, ausência e tarefa atribuída.
+
+### 6. Atualizações e proteção
+- Manifesto com assinatura assimétrica verificável, versão, canal, notas, hash e compatibilidade.
+- Transporte com retomada, validação e staged update; instalação Android só via instalador do sistema com autorização.
+- Migração segura de saves, recuperação em falhas e testes de integridade.
+- Segurança por camadas, sem prometer proteção absoluta contra engenharia reversa.
+
+### 7. Balanceamento e release
+- Simulações de campanhas longas, inflação, falência, crescimento, concorrência e cenários de dificuldade.
+- Testes de desempenho em Eco/Equilibrado/Alto e orçamento de memória/GPU em Android.
+- Testes de UI/toque, save/load, pause/resume, perda de rede, upgrade e compatibilidade.
+- APK assinado de release e validação manual no aparelho do responsável.
+
+## Métricas de qualidade
+
+- Nenhum gráfico com números de exemplo apresentados como dados reais.
+- Nenhuma operação financeira fora do EconomyLedger.
+- Nenhuma mudança de jornada sem refletir em presença, fadiga, produtividade e folha.
+- Nenhum produto vendido sem estoque entregue.
+- Nenhuma fábrica/loja aparece como funcional sem custo, equipe, capacidade e efeito no fluxo econômico.
+- Sem sistemas duplicados entre arquitetura legada e remake.
+- Performance medida no dispositivo-alvo; não inferir FPS a partir de benchmarks de PC.
+

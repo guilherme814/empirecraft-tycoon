@@ -327,8 +327,8 @@ func _apply_metrics() -> void:
 	_ana_panel.custom_minimum_size.x = 300.0 if narrow else (330.0 if compact else 440.0)
 	_preview.visible = not narrow
 	_preview.custom_minimum_size = Vector2(0, 0) if narrow else Vector2(200, 150)
-	_subtitle.visible = not compact
-	_tab_row.visible = not compact          # só o Smartphone funciona por enquanto; no celular a faixa de abas some
+	_subtitle.visible = not compact and not narrow
+	_tab_row.visible = not compact and not narrow # em janelas estreitas, evita abas de dispositivos ainda indisponíveis
 	_color_caption.visible = not compact and not narrow
 	for sw in _swatches:
 		(sw as Control).custom_minimum_size = Vector2(44, 50) if compact else Vector2(56, 56)
@@ -336,9 +336,14 @@ func _apply_metrics() -> void:
 		(b as HudButton).custom_minimum_size.y = 52.0 if compact else 58.0
 	for b in _head_buttons:
 		var hb := b as HudButton
-		hb.custom_minimum_size.x = 128.0 if compact else (206.0 if hb.name == &"Salvar" else 168.0)
+		if narrow:
+			hb.layout = HudButton.Layout.ICON
+			hb.custom_minimum_size = Vector2(52, 52)
+		else:
+			hb.layout = HudButton.Layout.ICON_LABEL_RIGHT
+			hb.custom_minimum_size.x = 128.0 if compact else (206.0 if hb.name == &"Salvar" else 168.0)
 		if hb.name == &"Salvar":
-			hb.caption = "Salvar" if compact else "Salvar rascunho"
+			hb.caption = "Salvar" if compact or narrow else "Salvar rascunho"
 	for b in _tab_buttons:
 		(b as HudButton).custom_minimum_size.x = 112.0 if compact else 140.0
 	_stages_bar.compact = compact

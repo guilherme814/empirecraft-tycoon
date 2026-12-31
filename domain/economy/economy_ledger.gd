@@ -4,7 +4,7 @@ extends RefCounted
 
 const SCHEMA := 1
 const MAX_TRANSACTIONS := 180
-const MAX_MONTHS := 24
+const MAX_MONTHS := 36
 const CASH_IN := ["sales_revenue", "other_income", "equity_issue", "research_refund"]
 const CASH_OUT := ["cogs", "payroll", "overhead", "marketing", "research", "tax", "hiring_fee", "severance", "dividend", "buyback", "interest"]
 const REVENUES := ["sales_revenue", "other_income"]
