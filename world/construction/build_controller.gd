@@ -1,7 +1,8 @@
 class_name BuildController
 extends Node3D
-## Modo construção: fantasma do item (verde = cabe, vermelho = não cabe), grade que aparece perto do fantasma,
-## zonas bloqueadas, arrastar com o dedo, girar, colocar, mover e vender. As regras vivem em `BuildRules`;
+## Modo construção: fantasma do item (verde = cabe, amarelo = cabe com aviso, vermelho = não cabe), grade que aparece
+## perto do fantasma, zonas bloqueadas e corredores, arrastar com o dedo, girar (15°, 45° ou 90°), colocar, mover, vender
+## e desfazer/refazer. As regras vivem em `BuildRules`;
 ## aqui só entram a câmera, o toque e o desenho. Sem barras: tudo se faz tocando e arrastando.
 
 signal state_changed
@@ -39,11 +40,15 @@ var floor_id := "ground"
 var mode := "idle"          # idle | place | edit
 var item_id := ""
 var rot := 0
+var tilt := 0               # ajuste fino do giro, em graus (−45..45, de 15 em 15), por cima de rot·90°
+var rot_step := 90          # quanto cada toque em Girar gira: 15, 45 ou 90 graus
 var color := ""
 var cx := 0
 var cz := 0
 var edit_uid := 0
 var valid := false
+var warn := false           # válido, mas com aviso (amarelo)
+var warning := ""
 var reason := ""
 var last_message := ""
 
@@ -132,15 +137,21 @@ func _rebuild_floor_visuals() -> void:
 	_grid.position = Vector3(b.position.x + b.size.x * 0.5, y + 0.012, b.position.y + b.size.y * 0.5)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for kind in ["hard", "soft"]:
-		var col := Color(0.95, 0.25, 0.25, 0.26) if kind == "hard" else Color(0.95, 0.45, 0.2, 0.11)
-		var rects: Array = session.build_plan.hard(floor_id) if kind == "hard" else session.build_plan.soft(floor_id)
+	for kind in ["hard", "soft", "walk"]:
+		var col := Color(0.95, 0.25, 0.25, 0.26)
+		var rects: Array = session.build_plan.hard(floor_id)
+		if kind == "soft":
+			col = Color(0.95, 0.45, 0.2, 0.11)
+			rects = session.build_plan.soft(floor_id)
+		elif kind == "walk":
+			col = Color(0.3, 0.9, 0.6, 0.10)     # corredor: pode receber móvel, mas estreitar a passagem gera aviso
+			rects = session.build_plan.walk(floor_id)
 		for r in rects:
 			var x0: float = r.position.x
 			var z0: float = r.position.y
 			var x1: float = x0 + r.size.x
 			var z1: float = z0 + r.size.y
-			var yy := y + (0.008 if kind == "soft" else 0.01)
+			var yy := y + (0.01 if kind == "hard" else 0.008)
 			for v in [Vector3(x0, yy, z0), Vector3(x1, yy, z0), Vector3(x1, yy, z1), Vector3(x0, yy, z0), Vector3(x1, yy, z1), Vector3(x0, yy, z1)]:
 				st.set_color(col)
 				st.set_normal(Vector3.UP)
@@ -215,21 +226,59 @@ func pick_item(id: String) -> void:
 	mode = "place"
 	item_id = id
 	rot = 0
+	tilt = 0
 	color = session.build_catalog.default_color(id)
 	var c := _screen_center_on_floor()
 	_move_center(c, true)
 	_after_change()
 
+## Gira o item `rot_step` graus (15, 45 ou 90), mantendo o centro. O ajuste fino fica entre −45° e 45°; o resto vira
+## passos de 90° (`rot`), que trocam largura e profundidade da pegada.
 func rotate_item() -> void:
 	if mode == "idle":
 		return
 	var it := item()
-	var nr := (rot + 1) % 4
+	var nr := rot
+	var nt := tilt
+	if rot_step >= 90:
+		nr = (rot + 1) % 4
+	else:
+		nt = tilt + rot_step
+		while nt > BuildRules.TILT_MAX:
+			nt -= 90
+			nr = (nr + 1) % 4
 	var o := BuildRules.rotated_origin(it, cx, cz, rot, nr)
 	rot = nr
+	tilt = nt
 	cx = o.x
 	cz = o.y
 	_after_change()
+
+func set_rot_step(step: int) -> void:
+	if not [15, 45, 90].has(step) or step == rot_step:
+		return
+	rot_step = step
+	state_changed.emit()
+
+func undo() -> void:
+	_history_step(session.cmd_build_undo(), "Desfeito")
+
+func redo() -> void:
+	_history_step(session.cmd_build_redo(), "Refeito")
+
+func _history_step(r: Dictionary, verb: String) -> void:
+	if mode == "edit":
+		cancel()   # o item em edição pode ter mudado ou sumido
+	if bool(r.ok):
+		_say("%s: %s." % [verb, String(r.label)], true)
+		committed.emit()
+	else:
+		_say(String(r.error), false)
+	if mode != "idle":
+		_after_change()
+	else:
+		_dirty = true
+		state_changed.emit()
 
 func set_color(c: String) -> void:
 	if mode == "idle" or c == color:
@@ -247,10 +296,10 @@ func cancel() -> void:
 
 func confirm() -> void:
 	if mode == "place":
-		var r := session.cmd_build_place(item_id, floor_id, cx, cz, rot, color)
+		var r := session.cmd_build_place(item_id, floor_id, cx, cz, rot, color, tilt)
 		if bool(r.ok):
 			var it := item()
-			_say("%s colocado (−%s)." % [String(it.name), _money(int(r.cost))], true)
+			_say("%s colocado (−%s).%s" % [String(it.name), _money(int(r.cost)), (" Atenção: " + String(r.warning)) if bool(r.warn) else ""], not bool(r.warn))
 			committed.emit()
 			var c := BuildRules.center_m(it, cx, cz, rot, session.build_catalog.cell_m)
 			_move_center(c, true)   # a próxima peça vai para o lugar livre mais perto
@@ -258,9 +307,9 @@ func confirm() -> void:
 		else:
 			_say(String(r.error), false)
 	elif mode == "edit":
-		var r2 := session.cmd_build_edit(edit_uid, cx, cz, rot, color)
+		var r2 := session.cmd_build_edit(edit_uid, cx, cz, rot, color, tilt)
 		if bool(r2.ok):
-			_say("Alteração aplicada.", true)
+			_say("Alteração aplicada.%s" % ((" Atenção: " + String(r2.warning)) if bool(r2.warn) else ""), not bool(r2.warn))
 			committed.emit()
 			edit_uid = 0
 			cancel()
@@ -289,6 +338,7 @@ func select_at(point: Vector2) -> bool:
 	edit_uid = uid
 	item_id = String(p.id)
 	rot = int(p.rot)
+	tilt = int(p.get("tilt", 0))
 	color = String(p.get("color", ""))
 	cx = int(p.cx)
 	cz = int(p.cz)
@@ -336,7 +386,7 @@ func _move_center(c: Vector2, snap_free: bool) -> void:
 			cz = best.y
 
 func _fits(x: int, z: int) -> bool:
-	return bool(BuildRules.check(session.state, session.build_catalog, session.build_plan, item_id, floor_id, x, z, rot, edit_uid).ok)
+	return bool(BuildRules.check(session.state, session.build_catalog, session.build_plan, item_id, floor_id, x, z, rot, edit_uid, tilt).ok)
 
 func _find_free_near(c: Vector2) -> Vector2i:
 	var it := item()
@@ -360,9 +410,11 @@ func _find_free_near(c: Vector2) -> Vector2i:
 	return best
 
 func _after_change() -> void:
-	var chk := BuildRules.check(session.state, session.build_catalog, session.build_plan, item_id, floor_id, cx, cz, rot, edit_uid)
+	var chk := BuildRules.check(session.state, session.build_catalog, session.build_plan, item_id, floor_id, cx, cz, rot, edit_uid, tilt)
 	valid = bool(chk.ok)
 	reason = String(chk.reason)
+	warn = bool(chk.warn)
+	warning = String(chk.warning)
 	if mode != "idle":
 		_update_ghost()
 	_dirty = true
@@ -373,7 +425,7 @@ func _update_ghost() -> void:
 	var cell := session.build_catalog.cell_m
 	var c := BuildRules.center_m(it, cx, cz, rot, cell)
 	_ghost.visible = active
-	_ghost.transform = Transform3D(Basis(Vector3.UP, ItemMeshes.yaw_of(rot)), Vector3(c.x, _floor_y(), c.y))
+	_ghost.transform = Transform3D(Basis(Vector3.UP, ItemMeshes.yaw_of(rot, tilt)), Vector3(c.x, _floor_y(), c.y))
 	_ghost_mesh.mesh = ItemMeshes.mesh_for(it, color)
 	var sz: Array = it.size
 	var w := float(sz[0]) * cell
@@ -384,10 +436,16 @@ func _update_ghost() -> void:
 	_pad.position = Vector3(0, 0.014, 0)
 	_arrow.mesh = _build_arrow(d)
 	_arrow.position = Vector3(0, 0.018, 0)
-	var tint := Color(0.3, 0.95, 0.5) if valid else Color(1.0, 0.28, 0.28)
+	var tint := tint_color()
 	_pad_mat.albedo_color = Color(tint.r, tint.g, tint.b, 0.38)
 	_ghost_mat.albedo_color = Color(tint.r, tint.g, tint.b, 0.62)
 	_ghost_mat.emission = tint
+
+## Cor do fantasma: verde (pode colocar), amarelo (pode, com aviso) ou vermelho (não pode).
+func tint_color() -> Color:
+	if not valid:
+		return Color(1.0, 0.28, 0.28)
+	return Color(1.0, 0.82, 0.2) if warn else Color(0.3, 0.95, 0.5)
 
 func ghost_center() -> Vector2:
 	return BuildRules.center_m(item(), cx, cz, rot, session.build_catalog.cell_m)
@@ -405,7 +463,7 @@ func _hits_ghost(pos: Vector2) -> bool:
 	var c := ghost_center()
 	var hit: Variant = _floor_point(pos)
 	if hit != null:
-		var r := BuildRules.rect_m(item(), cx, cz, rot, session.build_catalog.cell_m).grow(0.45)
+		var r := BuildRules.footprint(item(), cx, cz, rot, tilt, session.build_catalog.cell_m).aabb.grow(0.45)
 		if r.has_point(hit):
 			return true
 	var sp := cam.unproject_position(Vector3(c.x, _floor_y() + 0.5, c.y))

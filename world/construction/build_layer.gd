@@ -46,7 +46,7 @@ func sync(items: Array, exclude_uid: int = 0) -> void:
 			groups[key] = {"floor": String(p.floor), "item": it, "color": String(p.get("color", "")), "xfs": []}
 		var c := BuildRules.center_m(it, int(p.cx), int(p.cz), int(p.rot), _catalog.cell_m)
 		var y: float = float(OfficePlan.FLOOR_Y.get(String(p.floor), 0.02))
-		(groups[key].xfs as Array).append(Transform3D(Basis(Vector3.UP, ItemMeshes.yaw_of(int(p.rot))), Vector3(c.x, y, c.y)))
+		(groups[key].xfs as Array).append(Transform3D(Basis(Vector3.UP, ItemMeshes.yaw_of(int(p.rot), int(p.get("tilt", 0)))), Vector3(c.x, y, c.y)))
 		count += 1
 	for key in groups:
 		var g: Dictionary = groups[key]

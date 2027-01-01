@@ -294,6 +294,9 @@ func _setup_build() -> void:
 	bh.exit_pressed.connect(_leave_build)
 	bh.item_picked.connect(build_ctl.pick_item)
 	bh.rotate_pressed.connect(build_ctl.rotate_item)
+	bh.rot_step_picked.connect(build_ctl.set_rot_step)
+	bh.undo_pressed.connect(build_ctl.undo)
+	bh.redo_pressed.connect(build_ctl.redo)
 	bh.cancel_pressed.connect(build_ctl.cancel)
 	bh.confirm_pressed.connect(build_ctl.confirm)
 	bh.sell_pressed.connect(build_ctl.sell)
@@ -327,8 +330,11 @@ func _on_build_floor(f: String) -> void:
 func _on_build_state() -> void:
 	if hud == null or hud.build_hud == null:
 		return
-	hud.build_hud.refresh({"mode": build_ctl.mode, "item_id": build_ctl.item_id, "rot": build_ctl.rot, "color": build_ctl.color,
-		"valid": build_ctl.valid, "reason": build_ctl.reason, "floor": build_ctl.floor_id})
+	hud.build_hud.refresh({"mode": build_ctl.mode, "item_id": build_ctl.item_id, "rot": build_ctl.rot, "tilt": build_ctl.tilt,
+		"rot_step": build_ctl.rot_step, "color": build_ctl.color, "valid": build_ctl.valid, "reason": build_ctl.reason,
+		"warn": build_ctl.warn, "warning": build_ctl.warning, "floor": build_ctl.floor_id,
+		"can_undo": session.build_can_undo(), "can_redo": session.build_can_redo(),
+		"undo_label": session.build_history.undo_label(), "redo_label": session.build_history.redo_label()})
 
 func _on_preset(name: String) -> void:
 	cam.go_to(name)

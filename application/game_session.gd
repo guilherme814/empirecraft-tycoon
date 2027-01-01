@@ -51,17 +51,55 @@ var build_plan: BuildPlan = null
 func build_ready() -> bool:
 	return build_catalog != null and build_catalog.is_valid() and build_plan != null
 
-func cmd_build_place(item_id: String, floor_id: String, cx: int, cz: int, rot: int, color: String) -> Dictionary:
+func cmd_build_place(item_id: String, floor_id: String, cx: int, cz: int, rot: int, color: String, tilt: int = 0) -> Dictionary:
 	if not build_ready():
 		return {"ok": false, "error": "Construção indisponível."}
-	return BuildRules.place(state, build_catalog, build_plan, item_id, floor_id, cx, cz, rot, color)
+	var r := BuildRules.place(state, build_catalog, build_plan, item_id, floor_id, cx, cz, rot, color, tilt)
+	if bool(r.ok):
+		_history().record({"op": "place", "item": r.item, "price": int(r.cost), "label": "colocar %s" % _name_of(item_id)})
+	return r
 
-func cmd_build_edit(uid: int, cx: int, cz: int, rot: int, color: String) -> Dictionary:
+func cmd_build_edit(uid: int, cx: int, cz: int, rot: int, color: String, tilt: int = 0) -> Dictionary:
 	if not build_ready():
 		return {"ok": false, "error": "Construção indisponível."}
-	return BuildRules.edit(state, build_catalog, build_plan, uid, cx, cz, rot, color)
+	var r := BuildRules.edit(state, build_catalog, build_plan, uid, cx, cz, rot, color, tilt)
+	if bool(r.ok) and r.before != r.after:
+		_history().record({"op": "edit", "uid": uid, "before": r.before, "after": r.after, "label": "alterar %s" % _name_of(String(r.after.id))})
+	return r
 
 func cmd_build_remove(uid: int) -> Dictionary:
 	if not build_ready():
 		return {"ok": false, "error": "Construção indisponível.", "refund": 0}
-	return BuildRules.remove(state, build_catalog, uid)
+	var r := BuildRules.remove(state, build_catalog, uid)
+	if bool(r.ok):
+		_history().record({"op": "remove", "item": r.item, "refund": int(r.refund), "label": "vender %s" % _name_of(String(r.item.id))})
+	return r
+
+## Histórico de desfazer/refazer da construção. Atrelado ao estado: se a campanha for trocada, recomeça vazio.
+var build_history: BuildHistory = BuildHistory.new()
+var _history_state: CompanyState = null
+
+func _history() -> BuildHistory:
+	if _history_state != state:
+		build_history.clear()
+		_history_state = state
+	return build_history
+
+func _name_of(item_id: String) -> String:
+	return String(build_catalog.item(item_id).get("name", item_id)) if build_catalog != null else item_id
+
+func build_can_undo() -> bool:
+	return _history().can_undo()
+
+func build_can_redo() -> bool:
+	return _history().can_redo()
+
+func cmd_build_undo() -> Dictionary:
+	if not build_ready():
+		return {"ok": false, "error": "Construção indisponível.", "label": ""}
+	return _history().undo(state, build_catalog, build_plan)
+
+func cmd_build_redo() -> Dictionary:
+	if not build_ready():
+		return {"ok": false, "error": "Construção indisponível.", "label": ""}
+	return _history().redo(state, build_catalog, build_plan)

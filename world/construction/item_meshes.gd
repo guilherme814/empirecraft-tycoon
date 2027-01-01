@@ -21,5 +21,6 @@ static func mesh_for(item: Dictionary, color: String) -> ArrayMesh:
 	_cache[key] = mesh
 	return mesh
 
-static func yaw_of(rot: int) -> float:
-	return float(posmod(rot, 4)) * PI * 0.5
+## Giro em torno de Y, em radianos: rot·90° + ajuste fino (tilt, graus).
+static func yaw_of(rot: int, tilt: int = 0) -> float:
+	return deg_to_rad(float(posmod(rot, 4)) * 90.0 + float(tilt))

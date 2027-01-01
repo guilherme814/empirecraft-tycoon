@@ -7,6 +7,9 @@ extends Control
 signal exit_pressed()
 signal item_picked(id: String)
 signal rotate_pressed()
+signal rot_step_picked(step: int)
+signal undo_pressed()
+signal redo_pressed()
 signal cancel_pressed()
 signal confirm_pressed()
 signal sell_pressed()
@@ -37,6 +40,10 @@ var _msg: Label
 var _swatch_row: HBoxContainer
 var _btn_row: HBoxContainer
 var _rotate: HudButton
+var _undo: HudButton
+var _redo: HudButton
+var _step_row: HBoxContainer
+var _step_buttons: Dictionary = {}
 var _cancel: HudButton
 var _sell: HudButton
 var _confirm: HudButton
@@ -86,9 +93,28 @@ func _build_left() -> void:
 		v.add_child(b)
 		_floor_buttons[fid] = b
 	v.add_child(HudTheme.separator())
+	var hist := HBoxContainer.new()
+	hist.name = "Historico"
+	hist.add_theme_constant_override("separation", 6)
+	v.add_child(hist)
+	_undo = _hist_button("undo", "Desfazer", "Desfazer")
+	_undo.pressed.connect(func() -> void: undo_pressed.emit())
+	hist.add_child(_undo)
+	_redo = _hist_button("redo", "Refazer", "Refazer")
+	_redo.pressed.connect(func() -> void: redo_pressed.emit())
+	hist.add_child(_redo)
+	v.add_child(HudTheme.separator())
 	_stat = HudTheme.label("", HudTheme.FS_SMALL, HudTheme.MUTED)
 	_stat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_stat)
+
+func _hist_button(kind: String, cap: String, nm: String) -> HudButton:
+	var b := HudButton.make(kind, cap, HudButton.Layout.ICON_LABEL_BELOW, Vector2(0, 66))
+	b.name = nm
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.outlined = true
+	b.font_size = 12
+	return b
 
 func _build_catalog() -> void:
 	catalog_panel = PanelContainer.new()
@@ -143,7 +169,8 @@ func _build_actions() -> void:
 	v.add_child(_title)
 	_status = HudTheme.label("", HudTheme.FS_BODY, HudTheme.POS)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(240, 0)
+	# altura fixa de 3 linhas: o aviso muda de tamanho (verde, amarelo, vermelho) e os botões abaixo não podem pular
+	_status.custom_minimum_size = Vector2(240, ceilf(HudTheme.FS_BODY * 1.4 * 3.0))
 	v.add_child(_status)
 	_msg = HudTheme.label("", HudTheme.FS_SMALL, HudTheme.CYAN)
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -153,6 +180,21 @@ func _build_actions() -> void:
 	_swatch_row.name = "Cores"
 	_swatch_row.add_theme_constant_override("separation", 4)
 	v.add_child(_swatch_row)
+	_step_row = HBoxContainer.new()
+	_step_row.name = "PassoDeGiro"
+	_step_row.add_theme_constant_override("separation", 6)
+	v.add_child(_step_row)
+	_step_row.add_child(HudTheme.label("Giro", HudTheme.FS_SMALL, HudTheme.MUTED))
+	for st in [15, 45, 90]:
+		var sb := HudButton.make("", "%d°" % st, HudButton.Layout.TEXT, Vector2(0, 52))
+		sb.name = "Passo_%d" % st
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.outlined = true
+		sb.font_size = HudTheme.FS_BODY
+		var step: int = st
+		sb.pressed.connect(func() -> void: rot_step_picked.emit(step))
+		_step_row.add_child(sb)
+		_step_buttons[st] = sb
 	_btn_row = HBoxContainer.new()
 	_btn_row.add_theme_constant_override("separation", 8)
 	v.add_child(_btn_row)
@@ -229,6 +271,13 @@ func refresh(view: Dictionary) -> void:
 	var st := session.state
 	var cat := session.build_catalog
 	_stat.text = "Itens: %s\nInvestido:\n%s" % [HudFormat.count(st.build_items.size()), HudFormat.usd(BuildRules.invested(st, cat))]
+	_undo.disabled = not bool(view.get("can_undo", false))
+	_redo.disabled = not bool(view.get("can_redo", false))
+	_undo.queue_redraw()
+	_redo.queue_redraw()
+	var rs := int(view.get("rot_step", 90))
+	for sv in _step_buttons:
+		(_step_buttons[sv] as HudButton).active = int(sv) == rs
 	_selected_id = String(view.get("item_id", "")) if mode == "place" else ""
 	for id in _cards:
 		var c := _cards[id] as BuildItemCard
@@ -240,17 +289,23 @@ func refresh(view: Dictionary) -> void:
 	_status.visible = not idle
 	_swatch_row.visible = false
 	_btn_row.visible = not idle
+	_step_row.visible = not idle
 	if idle:
 		return
 	var it := cat.item(String(view.get("item_id", "")))
 	var price := cat.price_of(String(it.get("id", "")))
 	var editing := mode == "edit"
-	_title.text = "%s — %s" % [String(it.get("name", "")), ("editando" if editing else HudFormat.usd(price))]
+	var tilt := int(view.get("tilt", 0))
+	var angle := "" if tilt == 0 else " · %d°" % posmod(int(view.get("rot", 0)) * 90 + tilt, 360)
+	_title.text = "%s — %s%s" % [String(it.get("name", "")), ("editando" if editing else HudFormat.usd(price)), angle]
 	var ok := bool(view.get("valid", false))
 	var short := not editing and st.money < price
 	if short:
 		_status.text = "Dinheiro insuficiente (faltam %s)." % HudFormat.usd(price - st.money)
 		_status.add_theme_color_override("font_color", HudTheme.NEG)
+	elif ok and bool(view.get("warn", false)):
+		_status.text = "Atenção: %s" % String(view.get("warning", ""))
+		_status.add_theme_color_override("font_color", HudTheme.AMBER)
 	elif ok:
 		_status.text = "Pode colocar aqui." if not editing else "Posição livre."
 		_status.add_theme_color_override("font_color", HudTheme.POS)

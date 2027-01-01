@@ -35,7 +35,7 @@ static func _plan(t, s: GameSession) -> void:
 	# o prédio de verdade: cada posto de trabalho e cada ponto de circulação cai dentro de um obstáculo declarado
 	var b3 := Building.new()
 	b3.build(QualityProfile.settings(QualityProfile.Level.BALANCED))
-	var ground: Array = plan.hard("ground") + plan.soft("ground")
+	var ground: Array = plan.hard("ground") + plan.soft("ground") + plan.walk("ground")   # os corredores são área funcional (walk)
 	for seat in b3.bench_seats:
 		t.ok(_in_any(ground, Vector2(seat.pos.x, seat.pos.z)), "posto %d (térreo) está coberto pela planta" % int(seat.bench))
 	for k in b3.anchors:

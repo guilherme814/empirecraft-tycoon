@@ -71,7 +71,20 @@
      "yaw": 3.14159265
     }
    ],
-   "overhang_m": 0.05
+   "overhang_m": 0.05,
+   "access": [
+    {
+     "label": "cadeira",
+     "center": [
+      0.0,
+      1.15
+     ],
+     "size": [
+      1.2,
+      0.7
+     ]
+    }
+   ]
   },
   {
    "id": "desk",
@@ -94,7 +107,20 @@
      "yaw": 0.0
     }
    ],
-   "overhang_m": 0.05
+   "overhang_m": 0.05,
+   "access": [
+    {
+     "label": "cadeira",
+     "center": [
+      0.0,
+      0.8
+     ],
+     "size": [
+      1.2,
+      0.8
+     ]
+    }
+   ]
   },
   {
    "id": "chair",
@@ -117,7 +143,8 @@
      "yaw": 0.0
     }
    ],
-   "overhang_m": 0.05
+   "overhang_m": 0.05,
+   "ignores_access": true
   },
   {
    "id": "reception",
@@ -265,6 +292,19 @@
     "6B6B6B",
     "A8702E",
     "2F3946"
+   ],
+   "access": [
+    {
+     "label": "sentar",
+     "center": [
+      0.0,
+      1.0
+     ],
+     "size": [
+      1.6,
+      0.8
+     ]
+    }
    ]
   },
   {
@@ -296,6 +336,19 @@
     "6B6B6B",
     "A8702E",
     "2F3946"
+   ],
+   "access": [
+    {
+     "label": "sentar",
+     "center": [
+      0.0,
+      0.95
+     ],
+     "size": [
+      0.9,
+      0.7
+     ]
+    }
    ]
   },
   {
@@ -319,7 +372,8 @@
      "yaw": 0.0
     }
    ],
-   "overhang_m": 0.05
+   "overhang_m": 0.05,
+   "ignores_access": true
   },
   {
    "id": "plant_areca",

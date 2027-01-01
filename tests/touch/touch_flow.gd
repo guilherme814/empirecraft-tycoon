@@ -279,6 +279,19 @@ func _seq_build() -> void:
 	await r.settle(6)
 	ok(not is_equal_approx(cam.yaw, yaw0), "construção: arrastar o cenário livre gira a câmera")
 	ok(ctl.ghost_center().distance_to(g1) < 0.01, "construção: girar a câmera não move o item")
+	# os botões de baixo não pulam quando o aviso muda de tamanho (verde numa linha, vermelho em duas)
+	var conf := r.find(bh, "Confirmar") as Control
+	ctl._move_center(Vector2(-18.0, -22.9), false)
+	ctl._after_change()
+	await r.settle(4)
+	var y_ok := conf.get_global_rect().position.y
+	var txt_ok := String(bh._status.text)
+	ctl._move_center(Vector2(-3.8, -7.0), false)
+	ctl._after_change()
+	await r.settle(4)
+	var y_bad := conf.get_global_rect().position.y
+	ok(String(bh._status.text) != txt_ok and not String(bh._status.text).is_empty(), "construção: o aviso muda entre o lugar livre e o bloqueado")
+	ok(absf(y_ok - y_bad) < 0.5, "construção: o botão Colocar não pula quando o aviso muda (%.1f -> %.1f)" % [y_ok, y_bad])
 	# confirmar (se o lugar estiver bloqueado, leva o item para um canto livre antes)
 	ctl._move_center(Vector2(8.0, -21.0), true)
 	ctl._after_change()
@@ -305,6 +318,33 @@ func _seq_build() -> void:
 	await r.tap(r.find(bh, "Vender") as Control)
 	await r.settle(6)
 	ok(st.build_items.size() == n0 and st.money > cash, "construção: vender devolve parte do dinheiro (%d -> %d)" % [cash, st.money])
+	# desfazer e refazer pela tela
+	var und := r.find(bh, "Desfazer") as Control
+	var red := r.find(bh, "Refazer") as Control
+	ok(und != null and red != null and und.get_global_rect().size.y >= 44.0 and red.get_global_rect().size.y >= 44.0, "construção: Desfazer e Refazer existem e são grandes o bastante")
+	var cash2 := st.money
+	await r.tap(und)
+	await r.settle(6)
+	ok(st.build_items.size() == n0 + 1 and st.money < cash2, "construção: Desfazer traz a venda de volta (%d itens, saldo %d)" % [st.build_items.size(), st.money])
+	await r.tap(red)
+	await r.settle(6)
+	ok(st.build_items.size() == n0 and st.money == cash2, "construção: Refazer vende de novo (%d itens, saldo %d)" % [st.build_items.size(), st.money])
+	# passo de giro: 15° e 90°
+	await r.tap(r.find(bh, "Item_desk") as Control)
+	await r.settle(8)
+	var tiny2: Array = r.small_targets(bh, 44.0)
+	ok(tiny2.is_empty(), "construção: alvos de toque >= 44 com o item na mão " + str(tiny2))
+	ok(r.scroll_blockers(bh).is_empty(), "construção: nada engole o arraste com o item na mão " + str(r.scroll_blockers(bh)))
+	await r.tap(r.find(bh, "Passo_15") as Control)
+	await r.tap(r.find(bh, "Girar") as Control)
+	await r.settle(4)
+	ok(ctl.rot_step == 15 and ctl.tilt == 15 and ctl.rot == 0, "construção: passo de 15° gira 15° (tilt %d)" % ctl.tilt)
+	await r.tap(r.find(bh, "Passo_90") as Control)
+	await r.tap(r.find(bh, "Girar") as Control)
+	await r.settle(4)
+	ok(ctl.rot_step == 90 and ctl.rot == 1 and ctl.tilt == 15, "construção: passo de 90° soma 90° (rot %d, tilt %d)" % [ctl.rot, ctl.tilt])
+	await r.tap(r.find(bh, "Cancelar") as Control)
+	await r.settle(6)
 	# andar de cima e saída
 	await r.tap(r.find(bh, "Andar_upper") as Control)
 	await r.settle(6)

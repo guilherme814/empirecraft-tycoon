@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS := ["home", "building", "people", "cube", "flask", "factory", "store", "globe", "coins", "chart", "pause", "play",
 	"ff", "calendar", "wallet", "user", "bell", "gear", "menu", "close", "chev_r", "chev_l", "list", "gauge", "layers", "key", "tag",
-	"folder", "resume", "book", "info", "exit", "rotate", "check", "trash", "palette"]
+	"folder", "resume", "book", "info", "exit", "rotate", "check", "trash", "palette", "undo", "redo"]
 
 static func _pt(r: Rect2, x: float, y: float) -> Vector2:
 	return r.position + Vector2(x, y) / 24.0 * r.size
@@ -154,6 +154,12 @@ static func paint(ci: CanvasItem, kind: String, r: Rect2, col: Color) -> void:
 		"rotate":
 			_arc(ci, r, 12, 12, 7.5, PI * 0.15, PI * 1.65, col, w)
 			_line(ci, r, [[13.6, 2.4], [16.4, 5.4], [12.6, 6.6]], col, w)
+		"undo":
+			_line(ci, r, [[9, 5], [4.5, 9.5], [9, 14]], col, w)
+			_line(ci, r, [[4.5, 9.5], [14.5, 9.5], [19.5, 12.5], [19.5, 16.5], [15.5, 19.5], [8, 19.5]], col, w)
+		"redo":
+			_line(ci, r, [[15, 5], [19.5, 9.5], [15, 14]], col, w)
+			_line(ci, r, [[19.5, 9.5], [9.5, 9.5], [4.5, 12.5], [4.5, 16.5], [8.5, 19.5], [16, 19.5]], col, w)
 		"check":
 			_line(ci, r, [[4.5, 12.5], [10, 18], [19.5, 6.5]], col, w * 1.35)
 		"trash":

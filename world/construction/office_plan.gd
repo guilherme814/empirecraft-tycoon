@@ -1,7 +1,8 @@
 class_name OfficePlan
 extends RefCounted
 ## Planta construível da sede atual, em metros (x: -20..20, z: -26..0; frente do prédio em z = 0).
-## Declara o que já existe na cena `Building`: paredes e colunas (hard), móveis fixos e corredores de passagem (soft).
+## Declara o que já existe na cena `Building`: paredes e colunas (hard), móveis fixos e áreas reservadas (soft) e os
+## corredores de circulação dos funcionários (walk, área funcional).
 ## Se a sede mudar, esta lista muda junto; `tests/unit/test_build_rules.gd` confere que ela cobre o essencial.
 
 const GROUND := "ground"
@@ -37,7 +38,7 @@ static func _ground(p: BuildPlan) -> void:
 		_bench(p, GROUND, 3.6, z, 3)
 		_bench(p, GROUND, 11.0, z, 3)
 		_bench(p, GROUND, 17.0, z, 2)
-	p.add_soft(GROUND, Rect2(6.1, -24.0, 2.4, 22.5))                    # corredor do escritório
+	p.add_walk(GROUND, Rect2(6.1, -24.0, 2.4, 22.5))                    # corredor do escritório (área funcional: estreitar gera aviso)
 	# recepção, saguão e sala de espera
 	p.add_soft(GROUND, Rect2(-16.8, -11.4, 5.6, 5.0))                   # balcão e parede de logotipo
 	p.add_soft(GROUND, Rect2(-19.8, -5.7, 4.2, 3.8))                    # lounge
@@ -53,7 +54,7 @@ static func _upper(p: BuildPlan) -> void:
 	for x in [3.6, 11.0]:
 		for z in [-8.0, -16.5]:
 			_bench(p, UPPER, x, z, 3)
-	p.add_soft(UPPER, Rect2(6.1, -24.0, 2.4, 22.5))                     # corredor
+	p.add_walk(UPPER, Rect2(6.1, -24.0, 2.4, 22.5))                     # corredor (área funcional)
 	p.add_soft(UPPER, Rect2(-13.1, -24.0, 2.2, 3.0))                    # sofá e mesa de centro
 	p.add_soft(UPPER, Rect2(-12.1, -11.6, 4.2, 3.2))                    # mesa de reunião e cadeiras
 	for c in [Vector2(-18.5, -2.0), Vector2(18.5, -2.0)]:
