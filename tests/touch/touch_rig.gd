@@ -52,6 +52,17 @@ func tap(c: Control) -> void:
 	await touch(p, false)
 	await settle(3)
 
+## Espera a câmera terminar um movimento animado (tempo real, não quadros). Sem isso, o teste mede a posição de um
+## item na tela e a câmera ainda está andando: em máquinas rápidas (CI) o dedo erra o item e gira a câmera.
+func settle_camera(cam: Node, max_ms: int = 4000) -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < max_ms:
+		var tw: Tween = cam.get("_tw")
+		if tw == null or not tw.is_valid() or not tw.is_running():
+			break
+		await tree.process_frame
+	await settle(2)
+
 func settle(n: int = 12) -> void:
 	for i in n:
 		await tree.process_frame

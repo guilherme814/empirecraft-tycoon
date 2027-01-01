@@ -246,6 +246,7 @@ func _seq_build() -> void:
 	ok(enter != null, "construção: Sede › Modo construção tem o botão de entrar")
 	await r.tap(enter)
 	await r.settle(20)
+	await r.settle_camera(cam)   # a câmera anima 1,4 s ao entrar; só medimos o item na tela depois
 	ok(ctl.active and h.build_is_open(), "construção: tocar em entrar liga o modo")
 	ok(not h.rail.visible, "construção: o trilho some e a tela fica só com a construção")
 	ok(r.scroll_blockers(bh).is_empty(), "construção: nada engole o arraste " + str(r.scroll_blockers(bh)))
