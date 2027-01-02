@@ -80,8 +80,8 @@ func _environment() -> void:
 	env.fog_density = 0.0014
 	env.fog_sky_affect = 0.25
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = LightingProfile.CONTRAST
+	env.adjustment_saturation = LightingProfile.SATURATION
 	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	_world.add_child(world_env)
@@ -101,12 +101,16 @@ func _environment() -> void:
 	fill.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-150.0), 0.0)
 	fill.light_cull_mask = 2
 	fill.shadow_enabled = false
-	fill.light_color = Color(0.82, 0.88, 1.0)
+	fill.light_color = LightingProfile.kelvin_color(6500.0)
 	_world.add_child(fill)
 
 func apply_profile() -> void:
 	sun.shadow_enabled = bool(prof.sun_shadow)
 	sun.directional_shadow_max_distance = float(prof.shadow_dist)
+	var sh := LightingProfile.shadows(level)   # sombras suaves: filtro, desfoque e opacidade por perfil
+	sun.shadow_blur = float(sh.blur)
+	sun.shadow_opacity = float(sh.opacity)
+	RenderingServer.directional_soft_shadow_filter_set_quality(int(sh.filter))
 	env.glow_enabled = bool(prof.glow)
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.04
@@ -361,30 +365,24 @@ func toggle_time() -> void:
 
 func _apply_time(n: float) -> void:
 	night = n
-	var d := Color(0.30, 0.52, 0.86)
-	var nt := Color(0.015, 0.03, 0.09)
-	sky_mat.sky_top_color = d.lerp(nt, n)
-	sky_mat.sky_horizon_color = Color(0.70, 0.80, 0.93).lerp(Color(0.10, 0.15, 0.27), n)
-	sky_mat.ground_horizon_color = Color(0.66, 0.72, 0.80).lerp(Color(0.07, 0.10, 0.18), n)
-	sky_mat.ground_bottom_color = Color(0.25, 0.3, 0.32).lerp(Color(0.02, 0.03, 0.05), n)
-	sun.light_energy = lerpf(1.3, 0.12, n)
-	sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(0.55, 0.65, 1.0), n)
+	var w := LightingProfile.natural(n, golden)
+	sky_mat.sky_top_color = w.sky_top
+	sky_mat.sky_horizon_color = w.sky_horizon
+	sky_mat.ground_horizon_color = w.ground_horizon
+	sky_mat.ground_bottom_color = w.ground_bottom
+	sun.light_energy = w.sun_energy
+	sun.light_color = w.sun_color
 	if golden > 0.0:
-		# fim de tarde do menu: sol baixo e quente, céu em degradê, sombras longas
-		sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.17, 0.32, 0.64), golden * (1.0 - n))
-		sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color(0.98, 0.70, 0.46), golden * (1.0 - n))
-		sky_mat.ground_horizon_color = sky_mat.ground_horizon_color.lerp(Color(0.78, 0.60, 0.48), golden * (1.0 - n))
-		sun.light_energy = lerpf(sun.light_energy, 1.9, golden * (1.0 - n))
-		sun.light_color = sun.light_color.lerp(Color(1.0, 0.72, 0.44), golden * (1.0 - n))
-		sun.rotation = Vector3(deg_to_rad(-17.0), deg_to_rad(52.0), 0.0)
-	env.ambient_light_energy = lerpf(1.0, 0.55, n)
-	fill.light_energy = lerpf(0.18, 0.75, n)
-	env.fog_light_color = Color(0.75, 0.84, 0.95).lerp(Color(0.05, 0.08, 0.16), n)
-	if golden > 0.0:
-		env.fog_light_color = env.fog_light_color.lerp(Color(0.95, 0.74, 0.56), golden * (1.0 - n))
-	env.glow_intensity = lerpf(0.5, 1.0, n)
-	Mats.set_emissive_scale(lerpf(1.0, 1.7, n))
-	building.set_interior_energy(lerpf(1.0, 1.5, n))
+		sun.rotation = Vector3(deg_to_rad(-17.0), deg_to_rad(52.0), 0.0)   # fim de tarde do menu: sol baixo, sombras longas
+	env.ambient_light_color = w.ambient_color
+	env.ambient_light_sky_contribution = w.ambient_sky
+	env.ambient_light_energy = w.ambient_energy
+	fill.light_energy = w.fill_energy
+	fill.light_color = w.fill_color
+	env.fog_light_color = w.fog_color
+	env.glow_intensity = w.glow
+	Mats.set_emissive_scale(w.emissive)
+	building.set_interior_energy(w.interior)
 
 func cycle_quality() -> void:
 	level = (level + 1) % 3

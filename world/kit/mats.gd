@@ -259,7 +259,7 @@ static func _paint(kind: String, x: int, y: int, S: int, a: float, b: float, c: 
 			var v3 := 0.82 + b * 0.3 + (a - 0.5) * 0.1
 			if edge < 1:
 				v3 *= 0.8
-			return Vector4(0.40 * v3, 0.41 * v3, 0.43 * v3, 0.4 + b * 0.5)
+			return Vector4(0.43 * v3, 0.42 * v3, 0.40 * v3, 0.4 + b * 0.5)
 		"slat":
 			var sw := S / 4
 			var sx := x % sw
@@ -286,7 +286,7 @@ static func _paint(kind: String, x: int, y: int, S: int, a: float, b: float, c: 
 			var v5 := 0.17 + b * 0.20 + a * 0.06
 			if b > 0.78:
 				v5 += 0.16
-			return Vector4(v5, v5 * 1.02, v5 * 1.06, 0.5 + b * 0.5)
+			return Vector4(v5, v5 * 1.01, v5 * 1.02, 0.5 + b * 0.5)
 		"weave":
 			var w := 0.5 + 0.25 * sin(float(x) * 2.2) + 0.25 * sin(float(y) * 2.2)
 			var v6 := 0.78 + 0.2 * w + (b - 0.5) * 0.08

@@ -9,6 +9,8 @@ var upper: Node3D
 var roof: Node3D
 var interior_lights: Array[OmniLight3D] = []
 var interior_light_base: Array[float] = []
+var room_lights: Dictionary = {}   # id do ambiente -> {light, base, on}
+var _interior_scale := 1.0
 var doors: Array[AutoDoor] = []
 var anchors: Dictionary = {}
 var bench_seats: Array[Dictionary] = []   # {pos, yaw, bench, row, i}
@@ -417,44 +419,54 @@ func _benches() -> void:
 # ------------------------------------------------------------------ luzes
 
 func _lights() -> void:
-	var defs: Array = [
-		[Vector3(-14.0, 3.3, -5.0), Color(1.0, 0.85, 0.65), 1.7, 11.0],
-		[Vector3(-10.0, 3.3, -18.0), Color(1.0, 0.86, 0.68), 1.3, 11.0],
-		[Vector3(-3.85, 3.3, -7.0), Color(0.85, 0.92, 1.0), 1.0, 6.5],
-		[Vector3(4.0, 3.3, -6.0), Color(0.88, 0.94, 1.0), 1.1, 10.0],
-		[Vector3(14.0, 3.3, -6.0), Color(0.88, 0.94, 1.0), 1.1, 10.0],
-		[Vector3(4.0, 3.3, -17.0), Color(0.88, 0.94, 1.0), 1.1, 10.0],
-		[Vector3(14.0, 3.3, -17.0), Color(0.88, 0.94, 1.0), 1.1, 10.0],
-		[Vector3(-10.0, 7.2, -8.0), Color(0.88, 0.94, 1.0), 1.1, 12.0],
-		[Vector3(10.0, 7.2, -14.0), Color(0.88, 0.94, 1.0), 1.1, 14.0],
-	]
-	var n: int = mini(int(prof.get("interior_lights", 7)), defs.size())
+	var rooms := LightingProfile.rooms()
+	var n: int = mini(int(prof.get("interior_lights", 7)), rooms.size())
 	for i in n:
-		var d: Array = defs[i]
+		var d: Dictionary = rooms[i]
 		var l := OmniLight3D.new()
-		l.position = d[0]
-		l.light_color = d[1]
-		l.light_energy = d[2]
-		l.omni_range = d[3]
+		l.position = d.pos
+		l.light_color = LightingProfile.kelvin_color(float(d.kelvin))   # 3500 a 4500 K: branco quente de escritório
+		l.light_energy = float(d.energy)
+		l.omni_range = float(d.range)
 		l.omni_attenuation = 1.3
 		l.shadow_enabled = false
-		l.name = "LuzInterna%d" % i
-		var holder: Node3D = upper if (d[0] as Vector3).y > 6.0 else self
+		l.name = "Luz_%s" % d.id
+		var holder: Node3D = upper if bool(d.upper) else self
 		holder.add_child(l)
 		interior_lights.append(l)
-		interior_light_base.append(d[2])
+		interior_light_base.append(float(d.energy))
+		room_lights[String(d.id)] = {"light": l, "base": float(d.energy), "on": true}
 	var sp := SpotLight3D.new()
 	sp.position = Vector3(-14.0, 3.5, -4.5)
-	sp.light_color = Color(1.0, 0.86, 0.62)
+	sp.light_color = LightingProfile.kelvin_color(3300.0)
 	sp.light_energy = 3.0
 	sp.spot_range = 8.0
 	sp.spot_angle = 38.0
 	sp.transform = Transform3D(Basis.looking_at(Vector3(-14.0, 2.2, -11.0) - sp.position, Vector3.UP), sp.position)
 	add_child(sp)
 
+## Escala de todas as luzes internas (sobe à noite). Cada ambiente continua com o seu liga/desliga.
 func set_interior_energy(scale: float) -> void:
-	for i in interior_lights.size():
-		interior_lights[i].light_energy = interior_light_base[i] * scale
+	_interior_scale = scale
+	_refresh_room_lights()
+
+## Liga ou desliga a luz de UM ambiente, sem mexer nos outros. Devolve false se o ambiente não tem luz neste perfil gráfico.
+func set_room_light(id: String, on: bool) -> bool:
+	if not room_lights.has(id):
+		return false
+	room_lights[id].on = on
+	_refresh_room_lights()
+	return true
+
+func room_light_on(id: String) -> bool:
+	return room_lights.has(id) and bool(room_lights[id].on)
+
+func _refresh_room_lights() -> void:
+	for id in room_lights:
+		var r: Dictionary = room_lights[id]
+		var l: OmniLight3D = r.light
+		l.light_energy = float(r.base) * _interior_scale if bool(r.on) else 0.0
+		l.visible = bool(r.on)
 
 
 # ------------------------------------------------------------------ identidade da marca (fachada)
