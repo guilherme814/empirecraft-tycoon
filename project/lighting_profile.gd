@@ -58,10 +58,11 @@ static func natural(night: float, golden: float = 0.0) -> Dictionary:
 	var w := {}
 	w.sky_top = Color(0.36, 0.56, 0.84).lerp(Color(0.03, 0.04, 0.09), n)
 	w.sky_horizon = Color(0.80, 0.85, 0.90).lerp(Color(0.12, 0.15, 0.22), n)
-	w.ground_horizon = Color(0.70, 0.72, 0.74).lerp(Color(0.07, 0.09, 0.13), n)
-	w.ground_bottom = Color(0.30, 0.31, 0.32).lerp(Color(0.025, 0.03, 0.045), n)
+	# chão quente: o ambiente vindo de baixo imita o rebote do piso bege no teto (luz indireta aproximada)
+	w.ground_horizon = Color(0.74, 0.70, 0.64).lerp(Color(0.07, 0.09, 0.13), n)
+	w.ground_bottom = Color(0.34, 0.31, 0.27).lerp(Color(0.025, 0.03, 0.045), n)
 	w.sun_color = kelvin_color(K_DAYLIGHT).lerp(Color(0.72, 0.78, 0.92), n)
-	w.sun_energy = lerpf(1.25, 0.14, n)
+	w.sun_energy = lerpf(1.25, 0.24, n)
 	# O ambiente mistura uma cor neutra com o céu. Com o céu inteiro (1,0), o azul dele tingia o escritório todo.
 	w.ambient_color = Color(0.86, 0.85, 0.83).lerp(Color(0.18, 0.18, 0.20), n)
 	w.ambient_sky = lerpf(0.35, 0.30, n)
@@ -85,6 +86,32 @@ static func natural(night: float, golden: float = 0.0) -> Dictionary:
 static func effective_ambient(w: Dictionary) -> Color:
 	var sky := ((w.sky_top as Color) + (w.sky_horizon as Color) + (w.ground_horizon as Color)) / 3.0
 	return (w.ambient_color as Color).lerp(sky, float(w.ambient_sky))
+
+## Kelvin de um ambiente (para os LEDs do teto acompanharem a luz do ambiente). 4200 K se o id for desconhecido.
+static func kelvin_of(id: String) -> float:
+	for r in rooms():
+		if String(r.id) == id:
+			return float(r.kelvin)
+	return 4200.0
+
+## Distâncias do vidro (m, da câmera ao centro do prédio): perto/dentro = transparente; longe = espelho suave do céu.
+const GLASS_NEAR := 14.0
+const GLASS_FAR := 60.0
+
+## Parâmetros do vidro para a distância da câmera. `alpha`/`dark_alpha` = opacidade do vidro claro e do escuro,
+## `rough` = rugosidade, `specular` = força do reflexo, `tint` = cor. À noite, por fora, o vidro fica mais claro
+## para o interior aceso aparecer, porque o céu escuro quase não reflete.
+static func glass(distance: float, night: float) -> Dictionary:
+	var t := smoothstep(GLASS_NEAR, GLASS_FAR, distance)
+	var n := clampf(night, 0.0, 1.0)
+	var see_in := 1.0 - 0.45 * n * t
+	return {
+		"alpha": lerpf(0.10, 0.34, t) * see_in,
+		"dark_alpha": lerpf(0.40, 0.66, t) * see_in,
+		"rough": lerpf(0.07, 0.02, t),
+		"specular": lerpf(0.55, 1.0, t),
+		"tint": Color(0.62, 0.78, 0.86).lerp(Color(0.50, 0.66, 0.76), t),
+	}
 
 ## Sombras suaves por perfil gráfico. `filter` é o nível de RenderingServer.ShadowQuality (0 duro ... 5 ultra).
 static func shadows(level: int) -> Dictionary:

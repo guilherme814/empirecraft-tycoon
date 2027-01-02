@@ -8,6 +8,10 @@ static func run(t) -> void:
 	_natural(t)
 	_shadows(t)
 	_building_rooms(t)
+	_glass(t)
+	_bounce(t)
+	_pbr(t)
+	_room_emit(t)
 
 static func _kelvin(t) -> void:
 	var c35 := LightingProfile.kelvin_color(3500.0)
@@ -107,6 +111,25 @@ static func _building_rooms(t) -> void:
 	b.set_room_light("escritorio_a", true)
 	t.ok(esc.light_energy > 0.0 and esc.visible, "religar devolve a energia da hora atual")
 	t.ok(not b.set_room_light("nao_existe", false), "ambiente inexistente devolve falso")
+	# os LEDs do forro são criados por ambiente e acompanham o liga/desliga da luz dele
+	var led_a := Mats.m("emit_room:escritorio_a")
+	var led_b := Mats.m("emit_room:escritorio_b")
+	var on_a := led_a.emission_energy_multiplier
+	b.set_room_light("escritorio_a", false)
+	t.ok(led_a.emission_energy_multiplier < on_a * 0.1, "apagar a luz do escritório A apaga o LED dele")
+	t.ok(led_b.emission_energy_multiplier > on_a * 0.5, "o LED do escritório B continua aceso")
+	b.set_room_light("escritorio_a", true)
+	t.near(led_a.emission_energy_multiplier, on_a, "religar a luz religa o LED")
+	var strips := 0
+	for mi in b.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (mi as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for si in mesh.get_surface_count():
+			var sm := mesh.surface_get_material(si)
+			if sm != null and String(sm.resource_name).begins_with("emit_room:"):
+				strips += 1
+	t.ok(strips >= 3, "o prédio usa os LEDs por ambiente (%d superfícies)" % strips)
 	b.free()
 	# perfil Eco: só alguns ambientes têm luz; os outros respondem falso, sem erro
 	var eco := Building.new()
@@ -114,3 +137,90 @@ static func _building_rooms(t) -> void:
 	t.ok(eco.room_lights.size() == int(QualityProfile.settings(QualityProfile.Level.ECO).interior_lights), "Eco cria só as luzes do perfil")
 	t.ok(not eco.set_room_light("andar_b", false), "ambiente sem luz no Eco devolve falso")
 	eco.free()
+
+static func _glass(t) -> void:
+	var near := LightingProfile.glass(4.0, 0.0)
+	var far := LightingProfile.glass(90.0, 0.0)
+	t.ok(float(near.alpha) < float(far.alpha), "vidro perto é mais transparente que longe (%.2f < %.2f)" % [near.alpha, far.alpha])
+	t.ok(float(near.specular) < float(far.specular), "o reflexo do vidro cresce com a distância")
+	t.ok(float(near.rough) > float(far.rough), "vidro longe é mais liso (espelho suave)")
+	t.ok(float(near.dark_alpha) < float(far.dark_alpha), "vidro escuro segue a mesma regra")
+	t.near(float(LightingProfile.glass(LightingProfile.GLASS_NEAR, 0.0).alpha), float(near.alpha), "no limite perto já é o vidro mais transparente")
+	t.near(float(LightingProfile.glass(LightingProfile.GLASS_FAR, 0.0).alpha), float(far.alpha), "no limite longe já é o vidro mais opaco")
+	var prev := -1.0
+	var mono := true
+	for i in 30:
+		var a := float(LightingProfile.glass(float(i) * 3.0, 0.0).alpha)
+		if a < prev - 0.0001:
+			mono = false
+		prev = a
+	t.ok(mono, "a opacidade do vidro nunca diminui com a distância (sem saltos)")
+	var day_far := LightingProfile.glass(60.0, 0.0)
+	var night_far := LightingProfile.glass(60.0, 1.0)
+	t.ok(float(night_far.alpha) < float(day_far.alpha), "à noite, por fora, o vidro deixa ver o interior aceso")
+	t.near(float(LightingProfile.glass(4.0, 1.0).alpha), float(LightingProfile.glass(4.0, 0.0).alpha), "por dentro a noite não muda o vidro")
+	for d in [0.0, 14.0, 40.0, 60.0, 500.0]:
+		var g := LightingProfile.glass(d, 0.5)
+		t.ok(float(g.alpha) > 0.0 and float(g.alpha) < 1.0 and float(g.dark_alpha) < 1.0 and float(g.specular) <= 1.0, "valores do vidro válidos a %d m" % int(d))
+	Mats.clear()
+	Mats.set_glass_view(far)
+	t.near(Mats.m("glass").albedo_color.a, float(far.alpha), "Mats aplica a opacidade do vidro claro")
+	t.near(Mats.m("glass_dark").albedo_color.a, float(far.dark_alpha), "Mats aplica a opacidade do vidro escuro")
+	Mats.set_glass_view(near)
+	t.near(Mats.m("glass").albedo_color.a, float(near.alpha), "Mats volta ao vidro transparente perto")
+	t.near(Mats.m("glass").metallic_specular, float(near.specular), "Mats aplica o reflexo")
+	Mats.clear()
+
+static func _bounce(t) -> void:
+	# rebote do piso: o chão do dia é quente (bege), e o ambiente efetivo continua neutro
+	var w := LightingProfile.natural(0.0, 0.0)
+	var gh: Color = w.ground_horizon
+	t.ok(gh.r > gh.b, "o rebote do piso de dia é quente (R %.2f > B %.2f)" % [gh.r, gh.b])
+	t.ok(LightingProfile.blue_ratio(w.ground_bottom) < 1.0, "a parte de baixo do céu também é quente")
+	t.ok(LightingProfile.blue_ratio(LightingProfile.effective_ambient(w)) <= 1.10, "o ambiente continua neutro com o rebote quente")
+
+static func _pbr(t) -> void:
+	Mats.clear()
+	for k in ["marble", "floor_lobby", "granite", "wood_warm", "concrete", "paving", "floor_office"]:
+		var m := Mats.m(k)
+		t.ok(m.roughness_texture != null, "%s tem mapa de rugosidade" % k)
+		t.ok(m.normal_texture != null and m.albedo_texture != null, "%s tem albedo e normal" % k)
+		t.ok(m.roughness > 0.0 and m.roughness <= 1.0, "%s: rugosidade base válida (%.2f)" % [k, m.roughness])
+	# a média da rugosidade final fica perto da pedida (mármore 0,14; tapete 0,96)
+	var marble := Mats.m("marble")
+	var img := marble.roughness_texture.get_image()
+	var sum := 0.0
+	var mn := 1.0
+	var mx := 0.0
+	var cnt := 0
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			var v := img.get_pixel(x, y).r
+			sum += v
+			mn = minf(mn, v)
+			mx = maxf(mx, v)
+			cnt += 1
+	var eff := marble.roughness * (sum / float(cnt))
+	t.ok(absf(eff - 0.14) < 0.03, "rugosidade média do mármore perto de 0,14 (%.3f)" % eff)
+	t.ok(mx - mn > 0.15, "o mármore varia de verdade (polido e manchado: %.2f)" % (mx - mn))
+	t.ok(Mats.m("c:808080:0.5").roughness_texture == null and Mats.m("plastic_white").roughness_texture == null, "cores simples continuam uniformes")
+	t.ok(Mats.m("glass").roughness_texture == null, "vidro não tem mapa de rugosidade")
+	Mats.clear()
+
+static func _room_emit(t) -> void:
+	Mats.clear()
+	var a := Mats.m("emit_room:escritorio_a")
+	var b := Mats.m("emit_room:andar_a")
+	t.ok(a != b, "cada ambiente tem o seu material de LED")
+	t.ok(a.emission_enabled and a.emission_energy_multiplier > 1.0, "LED aceso emite")
+	t.ok(LightingProfile.blue_ratio(a.emission) < 1.0, "o LED do teto é branco quente, não azul-claro (B/R %.2f)" % LightingProfile.blue_ratio(a.emission))
+	Mats.set_room_emit("escritorio_a", false)
+	t.ok(a.emission_energy_multiplier < 0.2, "LED apagado quase não emite")
+	t.near(b.emission_energy_multiplier, Mats.ROOM_EMIT, "apagar um ambiente não apaga o outro")
+	Mats.set_emissive_scale(1.7)
+	t.ok(a.emission_energy_multiplier < 0.2, "a noite não reacende um LED apagado")
+	t.near(b.emission_energy_multiplier, Mats.ROOM_EMIT * 1.7, "à noite o LED aceso brilha mais")
+	Mats.set_room_emit("escritorio_a", true)
+	t.near(a.emission_energy_multiplier, Mats.ROOM_EMIT * 1.7, "religar devolve o brilho atual")
+	Mats.set_emissive_scale(1.0)
+	Mats.clear()

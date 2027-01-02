@@ -9,10 +9,19 @@ extends RefCounted
 static var tex_size: int = 256
 static var _cache: Dictionary = {}
 static var _tex: Dictionary = {}
+static var _emit_scale: float = 1.0
+static var _rooms_off: Dictionary = {}   # id do ambiente -> true quando a luz dele está apagada
+
+## Quanto a rugosidade varia dentro de cada superfície (0 = uniforme). Polidos variam mais (manchas de uso e polimento).
+const ROUGH_AMP := {
+	"porcelain": 0.30, "marble": 0.35, "granite": 0.30, "grain": 0.25, "slat": 0.25, "leather": 0.25,
+	"concrete": 0.20, "paving": 0.20, "grass": 0.10, "foliage": 0.10, "carpet": 0.05, "ceiling": 0.05, "weave": 0.05,
+}
 
 static func clear() -> void:
 	_cache.clear()
 	_tex.clear()
+	_rooms_off.clear()
 
 static func m(key: String) -> StandardMaterial3D:
 	if _cache.has(key):
@@ -36,6 +45,11 @@ static func _textured(kind: String, tile: float, tint: Color, rough: float, meta
 	var t := _texset(kind)
 	var mat := _std(tint, rough, metal)
 	mat.albedo_texture = t.a
+	if t.r != null:
+		# rugosidade final = base × mapa (mapa entre 1-amp e 1): a média continua na rugosidade pedida
+		mat.roughness_texture = t.r
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		mat.roughness = minf(rough / (1.0 - float(t.ra) * 0.5), 1.0)
 	if t.n != null:
 		mat.normal_enabled = true
 		mat.normal_texture = t.n
@@ -165,6 +179,12 @@ static func _make(key: String) -> StandardMaterial3D:
 			return _emit(Color(1.0, 1.0, 1.0), 3.0)
 		"emit_blue":
 			return _emit(Color(0.25, 0.6, 1.0), 3.5)
+		"emit_room":
+			# faixa de LED do teto na cor (Kelvin) do ambiente; "emit_room:<id>" liga e apaga junto com a luz dele
+			var rc := LightingProfile.kelvin_color(LightingProfile.kelvin_of(String(p[1])))
+			var rm := _emit(rc, ROOM_EMIT)
+			rm.emission_energy_multiplier = _room_energy(String(p[1]))
+			return rm
 		_:
 			push_warning("Mats: material desconhecido: " + key)
 			return _std(Color(1, 0, 1), 0.5)
@@ -176,8 +196,42 @@ static func _emit(c: Color, energy: float) -> StandardMaterial3D:
 	e.emission_energy_multiplier = energy
 	return e
 
+const ROOM_EMIT := 2.6
+
+static func _room_energy(id: String) -> float:
+	return ROOM_EMIT * _emit_scale * (0.03 if _rooms_off.has(id) else 1.0)
+
+## Liga ou apaga o LED do teto de um ambiente (acompanha `Building.set_room_light`).
+static func set_room_emit(id: String, on: bool) -> void:
+	if on:
+		_rooms_off.erase(id)
+	else:
+		_rooms_off[id] = true
+	var key := "emit_room:" + id
+	if _cache.has(key):
+		(_cache[key] as StandardMaterial3D).emission_energy_multiplier = _room_energy(id)
+
+## Vidro claro e escuro conforme a distância da câmera (parâmetros de `LightingProfile.glass`).
+static func set_glass_view(p: Dictionary) -> void:
+	var g := m("glass")
+	var gc: Color = p.tint
+	gc.a = float(p.alpha)
+	g.albedo_color = gc
+	g.roughness = float(p.rough)
+	g.metallic_specular = float(p.specular)
+	var d := m("glass_dark")
+	var dc := d.albedo_color
+	dc.a = float(p.dark_alpha)
+	d.albedo_color = dc
+	d.roughness = float(p.rough) + 0.01
+	d.metallic_specular = float(p.specular)
+
 ## Intensidade das superfícies emissivas (usada pelo ciclo dia/noite).
 static func set_emissive_scale(s: float) -> void:
+	_emit_scale = s
+	for k in _cache.keys():
+		if String(k).begins_with("emit_room:"):
+			(_cache[k] as StandardMaterial3D).emission_energy_multiplier = _room_energy(String(k).substr(10))
 	for k in ["emit_warm", "emit_cool", "emit_white", "emit_blue"]:
 		var mat := m(k)
 		var base := 3.0
@@ -212,6 +266,10 @@ static func _texset(kind: String) -> Dictionary:
 	rgb.resize(S * S * 3)
 	var hgt := PackedByteArray()
 	hgt.resize(S * S)
+	var amp: float = float(ROUGH_AMP.get(kind, 0.0))
+	var rgh := PackedByteArray()
+	if amp > 0.0:
+		rgh.resize(S * S)
 	var need_normal := true
 	for y in S:
 		for x in S:
@@ -224,9 +282,15 @@ static func _texset(kind: String) -> Dictionary:
 			rgb[i * 3 + 1] = int(clampf(px.y, 0.0, 1.0) * 255.0)
 			rgb[i * 3 + 2] = int(clampf(px.z, 0.0, 1.0) * 255.0)
 			hgt[i] = int(clampf(px.w, 0.0, 1.0) * 255.0)
+			if amp > 0.0:
+				rgh[i] = int(clampf(1.0 - amp * (0.6 * b + 0.4 * a), 0.0, 1.0) * 255.0)
 	var ai := Image.create_from_data(S, S, false, Image.FORMAT_RGB8, rgb)
 	ai.generate_mipmaps()
-	var res := {"a": ImageTexture.create_from_image(ai), "n": null}
+	var res := {"a": ImageTexture.create_from_image(ai), "n": null, "r": null, "ra": amp}
+	if amp > 0.0:
+		var ri := Image.create_from_data(S, S, false, Image.FORMAT_L8, rgh)
+		ri.generate_mipmaps()
+		res.r = ImageTexture.create_from_image(ri)
 	if need_normal:
 		var hi := Image.create_from_data(S, S, false, Image.FORMAT_L8, hgt)
 		hi.bump_map_to_normal_map(4.0)

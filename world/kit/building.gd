@@ -320,13 +320,18 @@ func _upper_floor() -> void:
 	u.box("wood_slat", Vector3(-10.0, 3.725, -6.0), Vector3(19.6, 0.03, 10.6))
 	for k in 7:
 		u.box("emit_warm", Vector3(-18.0 + float(k) * 2.6, 3.7, -6.0), Vector3(0.05, 0.02, 10.4))
-	for zz in [-3.0, -9.5, -16.0, -22.5]:
-		u.box("emit_cool", Vector3(10.0, 3.73, zz), Vector3(17.0, 0.02, 0.18))
-	u.box("emit_cool", Vector3(-10.0, 3.73, -16.0), Vector3(17.0, 0.02, 0.18))
-	u.box("emit_cool", Vector3(-10.0, 3.73, -22.5), Vector3(17.0, 0.02, 0.18))
+	# LEDs do forro do térreo, cada trecho na cor e no liga/desliga do ambiente (antes eram todos azul-claro)
+	for zz in [-3.0, -9.5]:
+		u.box("emit_room:escritorio_a", Vector3(5.5, 3.73, zz), Vector3(8.0, 0.02, 0.18))
+		u.box("emit_room:escritorio_b", Vector3(14.0, 3.73, zz), Vector3(9.0, 0.02, 0.18))
+	for zz in [-16.0, -22.5]:
+		u.box("emit_room:escritorio_c", Vector3(5.5, 3.73, zz), Vector3(8.0, 0.02, 0.18))
+		u.box("emit_room:escritorio_d", Vector3(14.0, 3.73, zz), Vector3(9.0, 0.02, 0.18))
+		u.box("emit_room:showroom", Vector3(-10.0, 3.73, zz), Vector3(17.0, 0.02, 0.18))
 	u.box("ceiling", Vector3(0, TOP - 0.05, -D / 2.0), Vector3(2 * W, 0.05, D))
 	for zz in [-4.0, -11.0, -18.0, -24.0]:
-		u.box("emit_cool", Vector3(0, TOP - 0.09, zz), Vector3(30.0, 0.02, 0.2))
+		u.box("emit_room:andar_a", Vector3(-7.5, TOP - 0.09, zz), Vector3(15.0, 0.02, 0.2))
+		u.box("emit_room:andar_b", Vector3(7.5, TOP - 0.09, zz), Vector3(15.0, 0.02, 0.2))
 	_upper_wall_glass(gl, u)
 	# mobiliário do 1º andar
 	_put(u, "plant:areca", Vector3(-18.5, SLAB, -2.0))
@@ -455,6 +460,7 @@ func set_room_light(id: String, on: bool) -> bool:
 	if not room_lights.has(id):
 		return false
 	room_lights[id].on = on
+	Mats.set_room_emit(id, on)
 	_refresh_room_lights()
 	return true
 

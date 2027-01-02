@@ -27,7 +27,10 @@ var build_ctl: BuildController
 var _thumbs: ItemThumbs
 var _pre_build_cut: int = 0
 var night: float = 0.0
-var _night_target: float = 0.0
+## Relógio visual do dia (0–24 h). AUTO anda com o tempo do jogo; DAY e NIGHT levam a hora até a meta fixa.
+var hour: float = DayCycle.HOUR_DAY
+var time_mode: int = DayCycle.Mode.DAY
+var _glass_t: float = 0.0
 var _world: Node3D
 var _diag_on: bool = false
 var _t_diag: float = 0.0
@@ -274,7 +277,7 @@ func _build_camera_and_ui() -> void:
 	_publish_world_info()
 	hud.settings.set_label("qualidade", "Qualidade: " + String(prof.name))
 	hud.settings.set_label("corte", "Corte: Fechado")
-	hud.settings.set_label("hora", "Dia")
+	_update_time_label()
 
 # ------------------------------------------------------------------ modo construção
 
@@ -358,10 +361,53 @@ func _apply_cut() -> void:
 	if hud:
 		hud.settings.set_label("corte", ["Corte: Fechado", "Corte: Sem telhado", "Corte: Térreo aberto"][cut_state])
 
+## Botão de hora: Dia -> Noite -> Auto (relógio do jogo) -> Dia.
 func toggle_time() -> void:
-	_night_target = 0.0 if _night_target > 0.5 else 1.0
-	if hud:
-		hud.settings.set_label("hora", "Noite" if _night_target > 0.5 else "Dia")
+	set_time_mode((time_mode + 1) % 3)
+
+func set_time_mode(mode: int) -> void:
+	time_mode = mode
+	if mode == DayCycle.Mode.AUTO and hour == DayCycle.HOUR_DAY:
+		hour = DayCycle.START_HOUR
+	_update_time_label()
+
+func _update_time_label() -> void:
+	if hud == null:
+		return
+	var txt := DayCycle.mode_name(time_mode)
+	if time_mode == DayCycle.Mode.AUTO:
+		txt += " " + DayCycle.label(hour)
+	hud.settings.set_label("hora", txt)
+
+## Avança a hora conforme o modo e aplica a luz.
+func _tick_clock(delta: float) -> void:
+	if menu_mode:
+		return
+	if time_mode == DayCycle.Mode.AUTO:
+		hour = DayCycle.advance(hour, delta, session.state.speed, session.state.paused)
+	else:
+		hour = DayCycle.step_toward(hour, DayCycle.target_hour(time_mode), delta)
+	var n := DayCycle.night_factor(hour)
+	var g := DayCycle.golden_factor(hour)
+	if absf(n - night) > 0.0005 or absf(g - golden) > 0.0005 or int(hour * 60.0) != _last_clock_min:
+		golden = g
+		_apply_time(n)
+		var mins := int(hour * 60.0)
+		if mins != _last_clock_min:
+			_last_clock_min = mins
+			if time_mode == DayCycle.Mode.AUTO and mins % 5 == 0:
+				_update_time_label()
+
+var _last_clock_min: int = -1
+
+## Vidro conforme a distância da câmera ao centro do prédio (no máx. 10 vezes por segundo).
+func _tick_glass(delta: float) -> void:
+	_glass_t += delta
+	if _glass_t < 0.1 or cam == null:
+		return
+	_glass_t = 0.0
+	var d := cam.global_position.distance_to(Vector3(0.0, 2.5, -13.0))
+	Mats.set_glass_view(LightingProfile.glass(d, night))
 
 func _apply_time(n: float) -> void:
 	night = n
@@ -372,8 +418,10 @@ func _apply_time(n: float) -> void:
 	sky_mat.ground_bottom_color = w.ground_bottom
 	sun.light_energy = w.sun_energy
 	sun.light_color = w.sun_color
-	if golden > 0.0:
+	if menu_mode:
 		sun.rotation = Vector3(deg_to_rad(-17.0), deg_to_rad(52.0), 0.0)   # fim de tarde do menu: sol baixo, sombras longas
+	else:
+		sun.rotation = Vector3(deg_to_rad(-DayCycle.sun_elevation(hour)), deg_to_rad(28.0), 0.0)
 	env.ambient_light_color = w.ambient_color
 	env.ambient_light_sky_contribution = w.ambient_sky
 	env.ambient_light_energy = w.ambient_energy
@@ -422,8 +470,8 @@ func _process(delta: float) -> void:
 	if _t_lod > 0.3:
 		_t_lod = 0.0
 		_update_human_lod()
-	if absf(night - _night_target) > 0.001:
-		_apply_time(move_toward(night, _night_target, delta * 0.8))
+	_tick_clock(delta)
+	_tick_glass(delta)
 	if menu_mode:
 		if not UserSettings.reduce_motion:
 			cam.yaw += delta * 0.025
