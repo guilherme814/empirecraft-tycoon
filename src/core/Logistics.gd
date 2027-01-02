@@ -97,13 +97,23 @@ static func tick(c: Company) -> void:
 				p.orders.erase(o)
 				var qty := int(o.qty)
 				var risk := float(c.mfr_stats(p.mfr).risk)
-				var bad := int(round(float(qty) * risk))
-				add_stock(p, qty - bad, float(o.unit))
+				var bad := mini(qty, int(round(float(qty) * risk)))
+				var good := qty - bad
+				if p.state == Product.STATE_RETIRED:
+					# A encomenda foi paga antes da retirada. Não reintroduz estoque vendável:
+					# liquida as unidades boas pelo mesmo valor de recuperação da retirada normal.
+					if good > 0:
+						c._cash_in(float(good) * float(o.unit) * 0.4, "inventory")
+					c._pl_expense(float(qty) * float(o.unit), "writeoff")
+					c.add_log("Pedido pendente de %s liquidado após retirada de linha" % p.pname, "info")
+				else:
+					add_stock(p, good, float(o.unit))
+					if bad > 0:
+						c._pl_expense(float(bad) * float(o.unit), "writeoff")
+					if p.state == Product.STATE_RELEASED:
+						c.add_log("Chegaram %d un. de %s%s" % [good, p.pname, (" (%d com defeito descartadas)" % bad) if bad > 0 else ""], "info")
 				if bad > 0:
 					p.defects_total += bad
-					c._pl_expense(float(bad) * float(o.unit), "writeoff")
-				if p.state == Product.STATE_RELEASED:
-					c.add_log("Chegaram %d un. de %s%s" % [qty - bad, p.pname, (" (%d com defeito descartadas)" % bad) if bad > 0 else ""], "info")
 	for p in c.released_products():
 		if p.auto_stock:
 			_auto(c, p)
