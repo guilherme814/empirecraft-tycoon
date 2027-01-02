@@ -1101,17 +1101,23 @@ func test_logistics() -> void:
 	# Os registros atuais são reiniciados no fechamento mensal; some também o último período
 	# para que a chegada do lote continue mensurável quando o pedido cruza essa fronteira.
 	var cash_items_before_arrival := float(rc.cash_items.get("inventory", 0.0)) + float(rc.cash_items_last.get("inventory", 0.0))
-	var writeoff_before_arrival := float(rc.ledger.get("writeoff", 0.0)) + float(rc.ledger_last.get("writeoff", 0.0))
+	# Acumula a variação diária: ledger_last é uma janela móvel e pode ser substituído
+	# em cada fechamento mensal, portanto somar apenas os dois dicionários perde períodos antigos.
+	var writeoff_delta := 0.0
 	for i in int(pending.wait) + 2:
+		var writeoff_current_before := float(rc.ledger.get("writeoff", 0.0))
 		rc.advance_day()
+		if rc.day % 30 == 0:
+			writeoff_delta += float(rc.ledger_last.get("writeoff", 0.0)) - writeoff_current_before
+		else:
+			writeoff_delta += float(rc.ledger.get("writeoff", 0.0)) - writeoff_current_before
 	check(rp2.state == Product.STATE_RETIRED, "produto continua retirado após chegada do pedido")
 	check(Logistics.pipeline(rp2) == 0, "pedido pendente é encerrado")
 	check(rp2.stock == 0, "pedido de produto retirado não cria estoque encalhado")
 	var expected_recovery := float(good) * float(pending.unit) * 0.4
 	var actual_recovery := float(rc.cash_items.get("inventory", 0.0)) + float(rc.cash_items_last.get("inventory", 0.0)) - cash_items_before_arrival
 	check(is_equal_approx(actual_recovery, expected_recovery), "pedido retirado recupera 40% das unidades boas sem nova cobrança")
-	var writeoff_after := float(rc.ledger.get("writeoff", 0.0)) + float(rc.ledger_last.get("writeoff", 0.0))
-	check(is_equal_approx(writeoff_after - writeoff_before_arrival, float(order_qty) * float(pending.unit)), "custo integral do pedido retirado é baixado no resultado")
+	check(is_equal_approx(writeoff_delta, float(order_qty) * float(pending.unit)), "custo integral do pedido retirado é baixado no resultado")
 	check(rp2.defects_total >= bad, "defeitos do pedido retirado são contabilizados")
 
 func test_tutorial() -> void:
